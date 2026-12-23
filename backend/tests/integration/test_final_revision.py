@@ -10,6 +10,11 @@ from .conftest import API, SECTIONS, FakeCli, RunningApp, events_of
 
 REWRITTEN = "편집을 거친 문장입니다."
 REQUEST = "예시를 하나 더 넣어 주세요"
+SVG_TEXT = "다시 그린 그림"
+SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300">'
+    f'<text x="40" y="150">{SVG_TEXT}</text></svg>'
+)
 
 
 async def _waiting(app: RunningApp) -> tuple[int, int]:
@@ -38,9 +43,46 @@ async def test_only_chosen_sections_change(app: RunningApp, cli: FakeCli) -> Non
     changed = [REWRITTEN in section for section in split_sections(await _body(app, article_id))]
     assert changed == [False, True, False]
     report = await app.get(f"/articles/{article_id}/validations")
-    assert report["revision"] == {"request": REQUEST, "sections": [2], "kept_reason": ""}
+    assert report["revision"] == {
+        "request": REQUEST,
+        "sections": [2],
+        "figures": 0,
+        "kept_reason": "",
+    }
     assert report["outdated"] is False
     assert len(await app.get(f"/articles/{article_id}/versions")) == 1
+
+
+async def test_figure_follows_the_revised_section(app: RunningApp, cli: FakeCli) -> None:
+    article_id, run_id = await _waiting(app)
+    before = await _body(app, article_id)
+    assert "](images/arch.svg)" in split_sections(before)[1]
+    cli.behave(figure={"svg": SVG})
+
+    await _ask(app, run_id, sections=[2])
+
+    assert SVG_TEXT not in cli.prompts("figure")[0]
+    assert "](images/arch-2.svg)" in split_sections(await _body(app, article_id))[1]
+    redrawn = await app.client.get(f"{API}/articles/{article_id}/images/arch-2.svg")
+    assert SVG_TEXT in redrawn.text
+    # 앞 버전의 본문은 앞 그림을 보여 준다.
+    assert (await app.client.get(f"{API}/articles/{article_id}/images/arch.svg")).status_code == 200
+    report = await app.get(f"/articles/{article_id}/validations")
+    assert (report["revision"]["sections"], report["revision"]["figures"]) == ([2], 1)
+
+
+async def test_unusable_figure_keeps_the_old_one_and_says_why(
+    app: RunningApp, cli: FakeCli
+) -> None:
+    article_id, run_id = await _waiting(app)
+    cli.behave(figure={"svg": "그릴 수 없습니다"})
+
+    await _ask(app, run_id, sections=[2])
+
+    assert "](images/arch.svg)" in split_sections(await _body(app, article_id))[1]
+    report = await app.get(f"/articles/{article_id}/validations")
+    assert (report["revision"]["sections"], report["revision"]["figures"]) == ([2], 0)
+    assert "그림" in report["revision"]["kept_reason"]
 
 
 async def test_every_section_is_asked_when_none_is_chosen(app: RunningApp, cli: FakeCli) -> None:
