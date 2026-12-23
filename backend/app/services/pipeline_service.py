@@ -303,6 +303,7 @@ class PipelineService:
             article_id=article.id,
             slug=article.slug,
             topic=article.topic,
+            title=article.title,
             format_id=article.format_id,
             format_selected=run.format_selected,
             length=article.length,

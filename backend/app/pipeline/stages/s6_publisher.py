@@ -1,3 +1,7 @@
+import asyncio
+from pathlib import Path
+
+from app.exceptions import DomainError
 from app.images.mermaid_renderer import render_diagrams
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.services.obsidian_service import ObsidianService
@@ -59,34 +63,34 @@ class PublisherStage(Stage):
                 error=f"Tistory HTML 변환 실패: {e}",
             )
 
-        obsidian_saved = False
-        obsidian = self._user_settings.obsidian
-        try:
-            if obsidian.auto_save:
-                result = ObsidianService(self._fm, obsidian).save_article(stage_input.slug)
-                obsidian_saved = result.get("success", False)
-        except Exception as e:
-            logger.error("Obsidian 저장 실패: %s", e)
-            return StageOutput(
-                stage_name=self.name,
-                success=False,
-                error=f"Obsidian 저장 실패: {e}",
-            )
-
+        note, obsidian_error = await self._save_note(stage_input)
         logger.info(
-            "Publisher 완료: obsidian=%s, diagrams=%d, html=생성됨",
-            obsidian_saved,
-            rendered_count,
+            "Publisher 완료: obsidian=%s, diagrams=%d, html=생성됨", note, rendered_count
         )
 
         return StageOutput(
             stage_name=self.name,
             success=True,
             data={
-                "obsidian_saved": obsidian_saved,
+                "obsidian_saved": note is not None,
+                "obsidian_error": obsidian_error,
                 "tistory_ready": True,
                 "html_path": f"{stage_input.slug}/{EXPORT_FILE}",
                 "content_path": f"{stage_input.slug}/{CONTENT_FILE}",
                 "diagrams_rendered": rendered_count,
             },
         )
+
+    async def _save_note(self, stage_input: StageInput) -> tuple[Path | None, str]:
+        """노트를 저장하지 못해도 글은 이미 준비됐다. 이유만 화면에 넘긴다."""
+        options = self._user_settings.obsidian
+        service = ObsidianService(self._fm, options)
+        if not options.auto_save or not service.vault_configured:
+            return None, ""
+        try:
+            return await asyncio.to_thread(
+                service.save_article, stage_input.slug, title=stage_input.title
+            ), ""
+        except (DomainError, OSError) as e:
+            logger.error("Obsidian 저장 실패: %s", e)
+            return None, str(e)

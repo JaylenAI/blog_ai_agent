@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 from httpx import AsyncClient
 
 from app.dependencies import get_file_manager
+from app.exceptions import InvalidStateError
 from tests.mocks import mock_file_manager
 
 
@@ -464,10 +465,7 @@ async def test_save_obsidian_success(client: AsyncClient) -> None:
     article_id = await _create_article(client, "옵시디언 저장 테스트")
 
     mock_obsidian = MagicMock()
-    mock_obsidian.save_article.return_value = {
-        "success": True,
-        "path": "/vault/test.md",
-    }
+    mock_obsidian.save_article.return_value = Path("/vault/test.md")
 
     with patch(
         "app.api.v1.publishing.ObsidianService",
@@ -480,7 +478,7 @@ async def test_save_obsidian_success(client: AsyncClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["success"] is True
-    assert body["data"]["path"] == "/vault/test.md"
+    assert body["data"] == {"path": "/vault/test.md", "name": "test.md"}
 
 
 async def test_save_obsidian_failure(client: AsyncClient) -> None:
@@ -490,10 +488,7 @@ async def test_save_obsidian_failure(client: AsyncClient) -> None:
     article_id = await _create_article(client, "옵시디언 실패 테스트")
 
     mock_obsidian = MagicMock()
-    mock_obsidian.save_article.return_value = {
-        "success": False,
-        "error": "vault 경로를 찾을 수 없습니다",
-    }
+    mock_obsidian.save_article.side_effect = InvalidStateError("Obsidian 폴더가 없습니다")
 
     with patch(
         "app.api.v1.publishing.ObsidianService",

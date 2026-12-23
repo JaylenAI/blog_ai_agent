@@ -93,7 +93,10 @@ async def save_to_obsidian(
     fm: FileManager = Depends(get_file_manager),
     user_settings: UserSettings = Depends(get_user_settings),
 ) -> ApiResponse[dict]:
-    result = ObsidianService(fm, user_settings.obsidian).save_article(article.slug)
-    if not result["success"]:
-        raise HTTPException(status_code=400, detail=result.get("error", "저장 실패"))
-    return ApiResponse(success=True, data=result)
+    note = await run_in_threadpool(
+        ObsidianService(fm, user_settings.obsidian).save_article,
+        article.slug,
+        title=article.title,
+        published_url=article.published_url or "",
+    )
+    return ApiResponse(success=True, data={"path": str(note), "name": note.name})
