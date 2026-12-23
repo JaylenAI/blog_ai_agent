@@ -36,6 +36,16 @@ export const PIPELINE = {
   LOG_ROWS: 7,
 } as const;
 
+/** 이보다 빨리 끝나는 일에는 기다리라는 표시를 하지 않는다. */
+export const LOADING_NOTICE_MS = 150;
+
+export const SECTION_INDEX = {
+  /** 섹션이 이보다 적은 글에는 옆 눈금을 두지 않는다. */
+  MIN_SECTIONS: 3,
+  /** 본문 위쪽에서 이만큼 안으로 들어온 제목부터 그 섹션을 읽는 것으로 본다. */
+  READING_LINE_PX: 120,
+} as const;
+
 export const CONTENT_PREVIEW = {
   MAX_CHARS: 500,
   MAX_HEIGHT_PX: 384,

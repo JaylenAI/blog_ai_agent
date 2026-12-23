@@ -67,6 +67,8 @@ class ArticleUpdate(BaseModel):
 
 class ContentUpdate(BaseModel):
     content: str = Field(min_length=1, max_length=CONTENT_MAX_LENGTH)
+    # 앞서 저장하고 받은 revision. 같은 편집을 이어 저장하면 이전 판을 또 남기지 않는다.
+    continues: str = Field(default="", max_length=64)
 
 
 class ArticleVersion(BaseModel):

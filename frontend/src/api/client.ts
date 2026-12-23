@@ -136,10 +136,10 @@ export const api = {
       `${API_BASE_URL}/articles/${id}/images/${encodeURIComponent(filename)}`,
     delete: (id: number) =>
       request<{ deleted: boolean }>(`/articles/${id}`, { method: "DELETE" }),
-    updateContent: (id: number, content: string) =>
-      request<{ word_count: number }>(`/articles/${id}/content`, {
+    updateContent: (id: number, content: string, continues = "") =>
+      request<{ word_count: number; revision: string }>(`/articles/${id}/content`, {
         method: "PUT",
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, continues }),
       }),
     saveObsidian: (id: number) =>
       request<{ path: string; name: string }>(`/articles/${id}/save-obsidian`, {

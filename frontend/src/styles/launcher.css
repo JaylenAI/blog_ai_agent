@@ -7,7 +7,7 @@
   font-family: var(--font-serif); font-style: italic; font-size: var(--fs-mark);
   font-weight: 500; box-shadow: var(--shadow);
 }
-.launcher h1 { font-family: var(--font-serif); font-weight: 500; font-size: clamp(24px, 5cqi, 38px); letter-spacing: -0.015em; margin: 0 0 10px; word-break: keep-all; line-height: 1.15; }
+.launcher h1 { font-weight: 600; font-size: clamp(24px, 5cqi, 38px); letter-spacing: -0.015em; margin: 0 0 10px; word-break: keep-all; line-height: 1.15; }
 .launcher .sub { margin: 0 0 32px; font-size: var(--fs-lg); line-height: 1.55; color: var(--text-muted); word-break: keep-all; }
 /* ===== 글을 시작하는 상자 ===== */
 .composer {

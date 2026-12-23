@@ -6,3 +6,4 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const checklistKey = (runId: number) => `gate2-checklist-${runId}`;
+export const draftKey = (articleId: number) => `blog-agent:draft:${articleId}`;

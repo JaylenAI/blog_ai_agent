@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { lazyPart } from "../../services/lazy-part";
-import { LoadingSpinner } from "../common/LoadingSpinner";
+import { Pending } from "../common/LoadingArea";
 
 const MarkdownRenderer = lazyPart(
   () => import("./MarkdownRenderer"),
@@ -16,7 +16,7 @@ interface Props {
 
 export function LazyMarkdownRenderer(props: Props) {
   return (
-    <Suspense fallback={<LoadingSpinner message="본문을 준비하는 중..." />}>
+    <Suspense fallback={<Pending message="본문을 준비하는 중" />}>
       <MarkdownRenderer {...props} />
     </Suspense>
   );

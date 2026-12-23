@@ -3,7 +3,7 @@
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Iowan Old Style", Georgia, serif;
 
   /* 글자 크기. 가장 작은 글자가 12px 이다. */
   --fs-xs: 0.75rem;
@@ -76,6 +76,7 @@
   --t-gauge: 600ms cubic-bezier(0.22, 1, 0.36, 1); /* 점수만큼 차는 고리 */
   --t-shake: 360ms ease-out; /* 받아들이지 않은 입력 */
   --t-reveal: 420ms cubic-bezier(0.22, 1, 0.36, 1); /* 테마 */
+  --t-swap: 400ms ease-out; /* 뼈대에서 내용으로 */
   --stagger: 30ms;
 
   --sidebar-w: clamp(240px, 16vw, 320px);

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Editor } from "../editor/Editor";
+import { keptDraft } from "../../services/drafts";
 import { EMPTY_RUN } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
-import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
 import { makeEvent, openArticleWithEvents } from "../../test/run-fixtures";
 import type { Article } from "../../types/article";
@@ -13,7 +13,7 @@ vi.mock("../../api/client", () => ({
   api: {
     articles: {
       get: vi.fn().mockResolvedValue({ success: true, data: null }),
-      updateContent: vi.fn().mockResolvedValue({ success: true, data: { word_count: 1 } }),
+      updateContent: vi.fn().mockResolvedValue({ success: true, data: { word_count: 1, revision: "r1" } }),
       getContent: vi.fn().mockResolvedValue(null),
     },
     formats: {
@@ -62,6 +62,7 @@ describe("Editor", () => {
     });
     usePipelineStore.getState().reset();
     useUIStore.setState({ editDrafts: {} });
+    localStorage.clear();
   });
 
   it("renders article title", () => {
@@ -93,7 +94,7 @@ describe("Editor", () => {
 
   it("renders image count", () => {
     render(<Editor article={baseArticle} />);
-    expect(screen.getByText(/이미지 3장/)).toBeInTheDocument();
+    expect(screen.getByText("그림 3장")).toBeInTheDocument();
   });
 
   it("shows pipeline mode label when active", () => {
@@ -134,45 +135,82 @@ describe("Editor", () => {
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByRole("button", { name: "편집" }));
     expect(screen.getByRole("textbox")).toHaveValue("# Content");
-    expect(screen.getByLabelText("편집 취소")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "닫기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "저장" })).toBeInTheDocument();
   });
 
-  it("closes without asking when nothing changed", () => {
+  it("closes without a trace when nothing changed", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByRole("button", { name: "편집" }));
-    fireEvent.click(screen.getByLabelText("편집 취소"));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/저장하지 않은 수정/)).not.toBeInTheDocument();
   });
 
-  it("asks before throwing away unsaved changes", () => {
+  it("offers unsaved changes again after closing", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 수정" } });
-    fireEvent.click(screen.getByLabelText("편집 취소"));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "계속 편집" }));
-    expect(screen.getByRole("textbox")).toHaveValue("# 수정");
-
-    fireEvent.click(screen.getByLabelText("편집 취소"));
-    fireEvent.click(screen.getByRole("button", { name: "버리기" }));
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByTestId("md-renderer")).toHaveTextContent("# Content");
+    fireEvent.click(screen.getByRole("button", { name: "이어서 쓰기" }));
+    expect(screen.getByRole("textbox")).toHaveValue("# 수정");
   });
 
-  it("saves the edited text and shows it", async () => {
+  it("brings back changes that were removed by mistake", () => {
+    useArticleStore.setState({ articleContent: "# Content" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 수정" } });
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "지우기" }));
+    expect(keptDraft(1)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(keptDraft(1)?.text).toBe("# 수정");
+  });
+
+  it("saves in place and keeps the editor open", async () => {
     useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
-    await waitFor(() => {
-      expect(api.articles.updateContent).toHaveBeenCalledWith(1, "# Updated");
-      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    });
+    expect(await screen.findByText("저장했습니다")).toBeInTheDocument();
+    expect(api.articles.updateContent).toHaveBeenCalledWith(1, "# Updated", "");
+    expect(screen.getByRole("textbox")).toHaveValue("# Updated");
+    expect(keptDraft(1)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.getByTestId("md-renderer")).toHaveTextContent("# Updated");
+  });
+
+  it("tells the server that the next save continues the same edit", async () => {
+    useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 하나" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await screen.findByText("저장했습니다");
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 둘" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() =>
+      expect(api.articles.updateContent).toHaveBeenLastCalledWith(1, "# 둘", "r1"),
+    );
+  });
+
+  it("does not save an empty body", () => {
+    useArticleStore.setState({ articleContent: "# Content" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  " } });
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
   });
 
   it("keeps the draft and shows the reason when saving is refused", async () => {
@@ -187,9 +225,7 @@ describe("Editor", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
-    await waitFor(() => {
-      expect(useToastStore.getState().toasts.at(-1)?.message).toContain("디스크 공간 부족");
-    });
+    expect(await screen.findByText(/디스크 공간 부족/)).toBeInTheDocument();
     expect(screen.getByRole("textbox")).toHaveValue("# Updated");
   });
 
@@ -204,10 +240,11 @@ describe("Editor", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 하나" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 하나 둘" } });
-    finish({ success: true, data: { word_count: 1 } } as never);
+    finish({ success: true, data: { word_count: 1, revision: "r1" } } as never);
 
     await waitFor(() => expect(useArticleStore.getState().articleContent).toBe("# 하나"));
     expect(screen.getByRole("textbox")).toHaveValue("# 하나 둘");
+    expect(keptDraft(1)).toMatchObject({ text: "# 하나 둘", base: "# 하나" });
   });
 
   it("does not leak a draft into another article", () => {
@@ -229,14 +266,14 @@ describe("Editor", () => {
     expect(screen.getByText("테스트 주제")).toBeInTheDocument();
   });
 
-  it("renders meta grid for articles with word count", () => {
-    render(<Editor article={baseArticle} />);
-    expect(screen.getByText("참고자료")).toBeInTheDocument();
-    expect(screen.getByText("대섹션")).toBeInTheDocument();
+  it("leaves out counts of what the article does not have yet", () => {
+    render(<Editor article={{ ...baseArticle, section_count: 0, image_count: 0 }} />);
+    expect(screen.queryByText(/섹션|그림/)).not.toBeInTheDocument();
   });
 
-  it("shows reference count in meta grid", () => {
+  it("shows section and reference counts", () => {
     render(<Editor article={baseArticle} />);
-    expect(screen.getByText("10")).toBeInTheDocument();
+    expect(screen.getByText("섹션 7개")).toBeInTheDocument();
+    expect(screen.getByText("참고자료 10개")).toBeInTheDocument();
   });
 });
