@@ -31,17 +31,18 @@ describe("ErrorBoundary", () => {
         <ThrowError shouldThrow={true} />
       </ErrorBoundary>,
     );
-    expect(screen.getByText("오류가 발생했습니다")).toBeTruthy();
-    expect(screen.getByText("페이지를 표시하는 중 문제가 발생했습니다. 다시 시도해 주세요.")).toBeTruthy();
+    expect(screen.getByText("화면을 표시하지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("테스트 오류")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "화면 새로 고침" })).toBeTruthy();
   });
 
   it("renders custom fallback when provided", () => {
     render(
-      <ErrorBoundary fallback={<div>커스텀 에러</div>}>
+      <ErrorBoundary fallback={(error) => <div>커스텀: {error.message}</div>}>
         <ThrowError shouldThrow={true} />
       </ErrorBoundary>,
     );
-    expect(screen.getByText("커스텀 에러")).toBeTruthy();
+    expect(screen.getByText("커스텀: 테스트 오류")).toBeTruthy();
   });
 
   it("retry button resets error state", () => {
