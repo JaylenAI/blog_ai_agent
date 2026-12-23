@@ -45,6 +45,9 @@ class Settings(BaseSettings):
 
     # 한꺼번에 쓰는 글 수. 나머지는 차례를 기다린다.
     max_concurrent_runs: int = 1
+    # 이 시간(초) 안에 새로 시작할 수 있는 실행 수. 잘못된 반복 호출만 막는 값이라 넉넉하다.
+    start_window_seconds: int = 60
+    max_starts_per_window: int = 20
     # 조용한 동안에도 연결이 살아 있음을 알리는 간격(초). 화면은 이 신호가 끊기면 다시 잇는다.
     sse_ping_seconds: int = 5
     min_references: int = 8

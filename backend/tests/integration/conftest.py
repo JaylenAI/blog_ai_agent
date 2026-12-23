@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -17,6 +18,7 @@ from app.config import settings
 from app.main import create_app
 from app.models.base import Base
 from app.services.run_manager import RunManager
+from app.services.start_limiter import StartLimiter
 
 FAKE_CLI = Path(__file__).parents[1] / "fakes" / "claude_cli.py"
 API = "/api/v1"
@@ -67,8 +69,12 @@ def _alive(pid: int) -> bool:
 @dataclass(frozen=True)
 class RunningApp:
     client: AsyncClient
+    api: FastAPI
     runs: RunManager
     sessions: async_sessionmaker[AsyncSession]
+
+    def limit_starts(self, limiter: StartLimiter) -> None:
+        self.api.state.start_limiter = limiter
 
     async def article(self, topic: str = "주제") -> int:
         response = await self.client.post(f"{API}/articles", json={"topic": topic})
@@ -144,5 +150,5 @@ async def app(
     api = create_app()
     api.state.runs = runs = RunManager(sessions)
     async with AsyncClient(transport=ASGITransport(app=api), base_url="http://test") as client:
-        yield RunningApp(client, runs, sessions)
+        yield RunningApp(client, api, runs, sessions)
     await runs.shutdown()

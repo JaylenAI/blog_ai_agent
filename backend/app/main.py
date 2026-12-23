@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.middleware.error_handler import register_error_handlers
-from app.api.middleware.rate_limiter import RateLimiterMiddleware
 from app.api.middleware.request_logger import RequestLoggerMiddleware
 from app.api.router import api_router
 from app.config import settings
@@ -16,6 +15,7 @@ from app.formats import get_format_registry
 from app.services.legacy_files import adopt_legacy_settings, adopt_legacy_webhooks
 from app.services.run_manager import RunManager
 from app.services.search_indexer import SearchIndexer
+from app.services.start_limiter import StartLimiter
 from app.services.user_settings import UserSettings
 from app.services.webhook_delivery import finish_sending
 from app.utils.logger import get_logger, set_log_level, setup_logging
@@ -66,7 +66,6 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.add_middleware(RateLimiterMiddleware, limit=60, window=60)
     app.add_middleware(RequestLoggerMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -80,6 +79,7 @@ def create_app() -> FastAPI:
     )
 
     app.state.runs = RunManager()
+    app.state.start_limiter = StartLimiter()
     app.state.search_index = SearchIndexer()
     register_error_handlers(app)
     app.include_router(api_router, prefix="/api")

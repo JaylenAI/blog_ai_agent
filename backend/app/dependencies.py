@@ -17,6 +17,7 @@ from app.services.obsidian_service import ObsidianService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
 from app.services.run_manager import RunManager
+from app.services.start_limiter import StartLimiter
 from app.services.user_settings import UserSettings
 from app.services.webhook_service import WebhookService
 from app.utils.file_manager import FileManager
@@ -122,3 +123,10 @@ def get_run_manager(request: Request) -> RunManager:
     """서버가 켜질 때 하나만 만든다. 도는 실행의 목록을 요청끼리 나눠 봐야 하기 때문이다."""
     manager: RunManager = request.app.state.runs
     return manager
+
+
+def get_start_limiter(request: Request) -> StartLimiter:
+    """실행을 시작할 수 있을 때만 돌려준다. 글이나 실행의 상태를 바꾸기 전 에 막아야 한다."""
+    limiter: StartLimiter = request.app.state.start_limiter
+    limiter.check()
+    return limiter
