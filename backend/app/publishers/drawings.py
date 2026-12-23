@@ -8,6 +8,7 @@ import hashlib
 from dataclasses import dataclass
 
 from app.publishers.html_converter import markdown_to_html
+from app.utils.markdown import section_heading, split_sections, without_number
 
 MERMAID = "mermaid"
 KEY_LENGTH = 16
@@ -17,6 +18,8 @@ KEY_LENGTH = 16
 class DiagramSource:
     name: str
     code: str
+    # 그림이 보이지 않을 때 읽는 설명
+    alt: str
 
     @property
     def key(self) -> str:
@@ -30,10 +33,15 @@ def drawing_key(source: str) -> str:
 def find_diagrams(content: str) -> list[DiagramSource]:
     """변환기가 코드 블록으로 읽는 것과 같은 기준으로 찾는다."""
     found: list[DiagramSource] = []
+    title = ""
 
     def collect(lang: str, code: str) -> None:
         if lang == MERMAID and code.strip():
-            found.append(DiagramSource(name=f"다이어그램 {len(found) + 1}", code=code))
+            name = f"다이어그램 {len(found) + 1}"
+            alt = f"{title} 다이어그램" if title else name
+            found.append(DiagramSource(name=name, code=code, alt=alt))
 
-    markdown_to_html(content, render_code=collect)
+    for section in split_sections(content) or [content]:
+        title = without_number(section_heading(section).lstrip("# "))
+        markdown_to_html(section, render_code=collect)
     return found

@@ -20,3 +20,9 @@ def test_key_follows_the_code_not_the_position() -> None:
     moved = find_diagrams("```mermaid\ngraph LR\n```\n\n- 목록\n\n  ```mermaid\n  graph TD\n  ```")
 
     assert moved[1].key == first.key
+
+
+def test_the_section_title_describes_the_diagram() -> None:
+    text = "## 2. 구성요소: WAL 파일\n\n### 2-1. 흐름\n\n```mermaid\ngraph TD\n```"
+    assert find_diagrams(text)[0].alt == "구성요소: WAL 파일 다이어그램"
+    assert find_diagrams("```mermaid\ngraph TD\n```")[0].alt == "다이어그램 1"

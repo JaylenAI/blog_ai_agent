@@ -5,9 +5,10 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from app.utils.markdown import without_number
+
 _FENCE = "```"
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*$")
-_LEADING_NUMBER = re.compile(r"^\d+(\.\d+)*\.?\s*")
 _BREAKS_ALT = str.maketrans({"[": "(", "]": ")"})
 
 
@@ -92,7 +93,7 @@ def _plain(heading: str) -> str:
 
 
 def _without_number(heading: str) -> str:
-    return _LEADING_NUMBER.sub("", _plain(heading))
+    return without_number(_plain(heading))
 
 
 def _reference(image: dict[str, Any]) -> str:
