@@ -1,9 +1,9 @@
-from pathlib import Path
-
 from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse
 
+from app.config import settings
 from app.dependencies import get_article_service, get_user_settings
+from app.exceptions import NotFoundError
 from app.schemas.common import ApiResponse
 from app.schemas.settings import (
     BatchUpdateRequest,
@@ -19,14 +19,13 @@ from app.utils.logger import set_log_level
 
 router = APIRouter()
 
-STYLE_GUIDE_PATH = Path(__file__).resolve().parents[4] / "docs" / "style-guide" / "blog-style.md"
-
 
 @router.get("/style-guide", response_class=PlainTextResponse)
 async def get_style_guide() -> str:
-    if not STYLE_GUIDE_PATH.exists():
-        return "스타일 가이드 파일을 찾을 수 없습니다."
-    return STYLE_GUIDE_PATH.read_text(encoding="utf-8")
+    try:
+        return settings.style_guide_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise NotFoundError(f"스타일 가이드 파일이 없습니다: {settings.style_guide_path}") from None
 
 
 @router.get("/profile")

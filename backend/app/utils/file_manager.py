@@ -152,9 +152,8 @@ class FileManager:
         return result
 
     def get_version_content(self, slug: str, version_id: str) -> str | None:
-        safe_id = version_id.replace("..", "").replace("/", "")
-        version_file = self._base / slug / "versions" / f"{safe_id}.md"
-        if not version_file.exists():
+        version_file = self._base / slug / "versions" / f"{version_id}.md"
+        if version_file.name != f"{version_id}.md" or not version_file.is_file():
             return None
         return version_file.read_text(encoding="utf-8")
 

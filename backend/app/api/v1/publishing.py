@@ -1,6 +1,6 @@
 """글 하나를 발행하는 데 필요한 것 — 발행 준비 묶음, HTML, 그림, Obsidian 저장."""
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
@@ -11,7 +11,7 @@ from app.dependencies import (
     get_obsidian_service,
     get_publish_service,
 )
-from app.exceptions import DomainError
+from app.exceptions import DomainError, NotFoundError, TooLargeError
 from app.models.article import Article
 from app.schemas.article import ArticleResponse
 from app.schemas.common import ApiResponse
@@ -56,7 +56,7 @@ async def get_article_html(
 ) -> ApiResponse[str]:
     html = await run_in_threadpool(service.html, article.slug, mode=images, article=article)
     if html is None:
-        raise HTTPException(status_code=404, detail="아직 만들어진 본문이 없습니다")
+        raise NotFoundError("아직 만들어진 본문이 없습니다")
     return ApiResponse(success=True, data=html)
 
 
@@ -79,7 +79,7 @@ async def save_drawing(
     async for chunk in request.stream():
         png += chunk
         if len(png) > settings.drawing_max_bytes:
-            raise HTTPException(status_code=413, detail="그림이 너무 큽니다")
+            raise TooLargeError("그림이 너무 큽니다")
     await run_in_threadpool(service.save_drawing, article.slug, key, bytes(png))
     return ApiResponse(success=True, data={"url": f"{_article_url(article)}/drawings/{key}"})
 
