@@ -1,21 +1,12 @@
 import { useEffect } from "react";
 import { useAppStore } from "../../stores/app-store";
-import { loadValidations } from "../../services/pipeline/validations";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../editor/LazyMarkdownRenderer";
 import { api } from "../../api/client";
 
-interface ContentPreviewProps {
-  runId: number;
-}
-
-export function ContentPreview({ runId }: ContentPreviewProps) {
+export function ContentPreview() {
   const articleContent = useAppStore((s) => s.articleContent);
   const activeArticle = useAppStore((s) => s.activeArticle);
   const setArticleContent = useAppStore((s) => s.setArticleContent);
-
-  useEffect(() => {
-    void loadValidations(runId);
-  }, [runId]);
 
   useEffect(() => {
     if (!articleContent && activeArticle) {
