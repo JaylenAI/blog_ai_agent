@@ -210,12 +210,12 @@ curl -s http://localhost:8000/api/v1/health/detailed | python3 -m json.tool
 
 ## API 엔드포인트
 
-50개 REST API 엔드포인트를 제공합니다.
+52개 REST API 엔드포인트를 제공합니다.
 
 | 그룹 | 주요 엔드포인트 | 설명 |
 |------|----------------|------|
 | **Health** | `GET /api/v1/health/detailed` | DB, CLI, Mermaid, Obsidian 상태 확인 (2개) |
-| **Articles** | `POST /api/v1/articles` | 아티클 CRUD + 제목·본문 검색 + 통계 + 버전 관리 + Obsidian 연동 (17개) |
+| **Articles** | `POST /api/v1/articles` | 아티클 CRUD + 제목·본문 검색 + 통계 + 버전 관리 + 발행 기록 + Obsidian 연동 (19개) |
 | **Pipeline** | `POST /api/v1/pipeline/start/stream` | 파이프라인 실행, 승인/거부, 재시도 (13개) |
 | **Formats** | `GET /api/v1/formats` | 9개 포맷 조회 + 주제별 추천 (3개) |
 | **Settings** | `GET /api/v1/settings/general` | 설정 조회/변경 + 스타일 가이드 (8개) |

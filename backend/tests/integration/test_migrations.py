@@ -13,7 +13,14 @@ from app.db import migrate
 from app.db.migrate import alembic_config, is_compared, upgrade_database
 from app.models.base import Base
 
-OLD_REVISIONS = ["cf295f11de6e", "512f6dbb53f5", "b0f36a26b832", "a4c9d27e1f36", "b7e1f04a92cd"]
+OLD_REVISIONS = [
+    "cf295f11de6e",
+    "512f6dbb53f5",
+    "b0f36a26b832",
+    "a4c9d27e1f36",
+    "b7e1f04a92cd",
+    "e5a2c8d1f047",
+]
 ARTICLE = (
     "INSERT INTO articles (slug, title, topic, category, status, content_path, word_count,"
     " image_count) VALUES ('rag', '글', '주제', '', 'DRAFT', '', 0, 0)"
@@ -111,6 +118,33 @@ async def test_runs_left_by_the_old_server_become_resumable(db: Path) -> None:
 
     after = _run(db, "SELECT status FROM pipeline_runs ORDER BY id")
     assert after == [("INTERRUPTED",), ("INTERRUPTED",), ("PAUSED",)]
+
+
+@pytest.mark.parametrize(
+    ("runs", "expected"),
+    [
+        ([], "DRAFT"),
+        ([("COMPLETED", "PUBLISHER", "ARTICLE")], "READY"),
+        ([("COMPLETED", "PUBLISHER", "ARTICLE"), ("FAILED", "ROUTER", "ARTICLE")], "FAILED"),
+        ([("PAUSED", "GATE_ONE", "ARTICLE")], "GATE_ONE"),
+        ([("PAUSED", "GATE_TWO", "ARTICLE")], "REVIEW"),
+        ([("CANCELLED", "GATE_TWO", "ARTICLE")], "DRAFT"),
+        ([("CANCELLED", "ROUTER", "ARTICLE"), ("COMPLETED", "VALIDATOR", "VALIDATION")], "DRAFT"),
+    ],
+)
+async def test_article_status_is_taken_from_the_last_run(
+    db: Path, runs: list[tuple[str, str, str]], expected: str
+) -> None:
+    _build_at(db, "e5a2c8d1f047")
+    for status, stage, kind in runs:
+        _run(
+            db,
+            "INSERT INTO pipeline_runs (article_id, kind, current_stage, status, error_message,"
+            " retry_count, auto_gate_one, format_selected, stage_durations)"
+            f" VALUES (1, '{kind}', '{stage}', '{status}', '', 0, 0, 0, '{{}}')",
+        )
+    await upgrade_database(_url(db))
+    assert _run(db, "SELECT status FROM articles") == [(expected,)]
 
 
 async def test_failed_upgrade_restores_the_previous_database(

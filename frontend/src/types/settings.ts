@@ -44,4 +44,6 @@ export interface BatchUpdateResult {
   updated: number;
   /** 그 사이에 지워져 고치지 못한 글. */
   not_found: number[];
+  /** 만들고 있어 상태를 바꿀 수 없는 글. */
+  being_written: number[];
 }

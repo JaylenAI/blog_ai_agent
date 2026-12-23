@@ -3,7 +3,7 @@ import { isGateKey, stageInfo } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useToastStore } from "../../stores/toast-store";
-import type { PipelineEvent } from "../../types/pipeline";
+import type { EventType, PipelineEvent } from "../../types/pipeline";
 import { runIdOf } from "./run-state";
 import { loadValidations } from "./validations";
 
@@ -24,6 +24,17 @@ export async function reloadContent(articleId: number): Promise<void> {
   }
 }
 
+/** 이 이벤트가 오면 서버의 글 상태가 바뀌어 있다. 목록과 통계를 다시 읽는다. */
+const STATUS_EVENTS: ReadonlySet<EventType> = new Set<EventType>([
+  "stage_start",
+  "gate_pending",
+  "stage_error",
+  "pipeline_complete",
+  "pipeline_error",
+  "pipeline_cancelled",
+  "pipeline_interrupted",
+]);
+
 /** 이벤트가 화면 밖으로 내는 효과 — 검수 창, 알림, 본문 갱신. 상태 계산은 run-state 가 한다. */
 export function applyRunEffects(articleId: number, event: PipelineEvent): void {
   const { addToast } = useToastStore.getState();
@@ -31,6 +42,7 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
   const name = articleName(articleId);
   const runId = runIdOf(event);
   const ref = { articleId, runId: runId ?? undefined };
+  if (STATUS_EVENTS.has(event.event_type)) useArticleStore.getState().markArticlesChanged();
 
   switch (event.event_type) {
     case "stage_start":

@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
@@ -8,7 +8,7 @@ from sqlalchemy.orm import InstrumentedAttribute, load_only
 from app.db.repositories.article_search_repo import matching_ids
 from app.db.repositories.base import BaseRepository
 from app.models.article import Article, ArticleStatus
-from app.models.pipeline_run import BUSY_STATUSES, PipelineRun
+from app.models.pipeline_run import BUSY_STATUSES, OPEN_STATUSES, PipelineRun, RunKind
 from app.schemas.article import ArticleQuery, ArticleSort
 from app.utils.search_text import words_of
 
@@ -39,6 +39,15 @@ class ArticleRepository(BaseRepository[Article]):
             PipelineRun.article_id == article_id, PipelineRun.status.in_(BUSY_STATUSES)
         )
         return (await self._session.scalar(stmt)) is not None
+
+    async def being_written(self, article_ids: Iterable[int]) -> set[int]:
+        """만들고 있거나 검수를 기다리는 글. 이런 글의 상태는 실행이 정한다."""
+        stmt = select(PipelineRun.article_id).where(
+            PipelineRun.article_id.in_(article_ids),
+            PipelineRun.kind == RunKind.ARTICLE,
+            PipelineRun.status.in_(OPEN_STATUSES),
+        )
+        return set(await self._session.scalars(stmt))
 
     async def slugs_starting_with(self, prefix: str) -> set[str]:
         stmt = select(Article.slug).where(Article.slug.startswith(prefix, autoescape=True))

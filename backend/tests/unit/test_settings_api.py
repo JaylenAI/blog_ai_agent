@@ -209,15 +209,19 @@ async def test_batch_update_changes_the_articles_and_the_publish_tags(
             "article_ids": [articles[0]["id"], articles[1]["id"], 9999],
             "category": "AI/ML",
             "tags": ["python", "ai"],
-            "status": "review",
+            "status": "ready",
         },
     )
-    assert response.json()["data"] == {"updated": 2, "not_found": [9999]}
+    assert response.json()["data"] == {
+        "updated": 2,
+        "not_found": [9999],
+        "being_written": [],
+    }
 
     for article in articles:
         saved = (await client.get(f"/api/v1/articles/{article['id']}")).json()["data"]
         assert saved["category"] == "AI/ML"
-        assert saved["status"] == "review"
+        assert saved["status"] == "ready"
         assert saved["tags"] == ["python", "ai"]
     meta = files.read_json(articles[0]["slug"], "meta.json")
     assert meta == {"title": "제목", "seo_keywords": ["python", "ai"]}

@@ -15,8 +15,9 @@ from app.schemas.article import (
     ArticleStats,
     ArticleUpdate,
 )
-from app.schemas.settings import BatchUpdateRequest
+from app.schemas.settings import BatchUpdateRequest, BatchUpdateResult
 from app.services.article_index import ArticleIndex
+from app.services.article_status import clear_publication, record_publication, set_by_hand
 from app.services.publish_service import CONTENT_FILE
 from app.utils.file_manager import FileManager
 from app.utils.search_text import excerpt, missing_words
@@ -24,6 +25,7 @@ from app.utils.slug import generate_slug
 
 SLUG_ATTEMPTS = 20
 MAX_SAME_TOPIC = 10_000
+BEING_WRITTEN = "만들고 있거나 검수를 기다리는 글입니다. 끝난 뒤에 바꿔 주세요"
 
 
 class ArticleService:
@@ -95,12 +97,30 @@ class ArticleService:
         if not article:
             return None
 
-        for field, value in data.model_dump(exclude_unset=True).items():
+        changes = data.model_dump(exclude_unset=True)
+        if status := changes.pop("status", None):
+            await self._ensure_settled(article)
+            set_by_hand(article, status)
+        for field, value in changes.items():
             setattr(article, field, value)
 
         await self._repo.update(article)
         await self._index.refresh(article)
         return article
+
+    async def record_publication(self, article: Article, url: str) -> Article:
+        await self._ensure_settled(article)
+        record_publication(article, url)
+        return await self._repo.update(article)
+
+    async def clear_publication(self, article: Article) -> Article:
+        await self._ensure_settled(article)
+        clear_publication(article)
+        return await self._repo.update(article)
+
+    async def _ensure_settled(self, article: Article) -> None:
+        if await self._repo.being_written([article.id]):
+            raise ConflictError(BEING_WRITTEN)
 
     async def stats(self) -> ArticleStats:
         counted = await self._repo.count_by_status()
@@ -120,22 +140,25 @@ class ArticleService:
         article.scheduled_at = at
         return await self._repo.update(article)
 
-    async def batch_update(self, data: BatchUpdateRequest) -> tuple[int, list[int]]:
-        """고친 글 수와 찾지 못한 글 id. 태그는 발행 키트가 읽는 meta.json 에도 적는다."""
+    async def batch_update(self, data: BatchUpdateRequest) -> BatchUpdateResult:
+        """여러 글을 한꺼번에 고친다. 태그는 발행 키트가 읽는 meta.json 에도 적는다."""
         changes = ArticleUpdate(
             **data.model_dump(include={"category", "status", "tags"}, exclude_none=True)
         )
-        updated = 0
-        not_found: list[int] = []
-        for article_id in dict.fromkeys(data.article_ids):
+        ids = list(dict.fromkeys(data.article_ids))
+        locked = await self._repo.being_written(ids) if data.status else set()
+        result = BatchUpdateResult(updated=0, not_found=[], being_written=sorted(locked))
+        for article_id in ids:
+            if article_id in locked:
+                continue
             article = await self.update(article_id, changes)
             if article is None:
-                not_found.append(article_id)
+                result.not_found.append(article_id)
                 continue
             if data.tags is not None:
                 self._write_tags(article.slug, data.tags)
-            updated += 1
-        return updated, not_found
+            result.updated += 1
+        return result
 
     def _write_tags(self, slug: str, tags: list[str]) -> None:
         meta = self._fm.read_json(slug, "meta.json")

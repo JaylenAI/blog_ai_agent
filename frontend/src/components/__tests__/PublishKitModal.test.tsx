@@ -67,6 +67,8 @@ const mockKit = {
   thumbnail_url: "/api/v1/articles/1/images/thumbnail.png",
   word_count: 1500,
   status: "published",
+  published_url: "",
+  published_at: null,
 };
 
 describe("PublishKitModal", () => {

@@ -5,7 +5,13 @@ from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.base import BaseRepository
-from app.models.pipeline_run import BUSY_STATUSES, PipelineRun, PipelineStatus, RunKind
+from app.models.pipeline_run import (
+    BUSY_STATUSES,
+    OPEN_STATUSES,
+    PipelineRun,
+    PipelineStatus,
+    RunKind,
+)
 
 
 class PipelineRepository(BaseRepository[PipelineRun]):
@@ -36,7 +42,7 @@ class PipelineRepository(BaseRepository[PipelineRun]):
         """끝나지 않은 실행을 모두 돌려준다. 최근 것부터."""
         stmt = (
             select(PipelineRun)
-            .where(PipelineRun.status.in_((*BUSY_STATUSES, PipelineStatus.PAUSED)))
+            .where(PipelineRun.status.in_(OPEN_STATUSES))
             .order_by(PipelineRun.id.desc())
         )
         return (await self._session.execute(stmt)).scalars().all()

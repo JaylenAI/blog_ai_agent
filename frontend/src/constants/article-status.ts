@@ -4,7 +4,7 @@ import type { ArticleStatus } from "../types/article";
 interface StatusDisplay {
   label: string;
   /** 색을 고르는 CSS 클래스 이름. */
-  tone: "draft" | "active" | "review" | "done" | "failed";
+  tone: "draft" | "active" | "review" | "ready" | "done" | "failed";
 }
 
 export const ARTICLE_STATUS: Record<ArticleStatus, StatusDisplay> = {
@@ -15,6 +15,7 @@ export const ARTICLE_STATUS: Record<ArticleStatus, StatusDisplay> = {
   generating: { label: "생성 중", tone: "active" },
   validating: { label: "검증 중", tone: "active" },
   review: { label: "검수 대기", tone: "review" },
+  ready: { label: "발행 준비 완료", tone: "ready" },
   published: { label: "발행 완료", tone: "done" },
   failed: { label: "실패", tone: "failed" },
 };
@@ -27,4 +28,4 @@ export const UNPUBLISHED: readonly ArticleStatus[] = ARTICLE_STATUSES.filter(
 );
 
 /** 사람이 직접 고를 수 있는 상태. 나머지는 생성 과정이 정한다. */
-export const EDITABLE_STATUSES: readonly ArticleStatus[] = ["draft", "review", "published"];
+export const EDITABLE_STATUSES: readonly ArticleStatus[] = ["draft", "ready", "published"];

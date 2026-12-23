@@ -1,6 +1,11 @@
+from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl, field_validator
+
+from app.models.article import PUBLISHED_URL_LENGTH, ArticleStatus
+from app.schemas.article import ArticleResponse
+from app.utils.links import post_url
 
 
 class ImageMode(StrEnum):
@@ -50,4 +55,29 @@ class PublishKit(BaseModel):
     references: list[ReferenceItem]
     thumbnail_url: str | None
     word_count: int
-    status: str
+    status: ArticleStatus
+    published_url: str
+    published_at: datetime | None
+
+
+class PublicationInput(BaseModel):
+    """블로그에 올린 글의 주소."""
+
+    url: HttpUrl
+
+    @field_validator("url")
+    @classmethod
+    def _points_at_a_post(cls, url: HttpUrl) -> HttpUrl:
+        if len(post_url(str(url))) > PUBLISHED_URL_LENGTH:
+            raise ValueError(f"{PUBLISHED_URL_LENGTH}자까지 쓸 수 있습니다")
+        return url
+
+    @property
+    def address(self) -> str:
+        return post_url(str(self.url))
+
+
+class PublicationResult(BaseModel):
+    article: ArticleResponse
+    # 저장해 둔 Obsidian 노트의 상태를 바꾸지 못한 이유. 발행 기록 자체는 남았다.
+    obsidian_error: str = ""

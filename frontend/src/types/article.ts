@@ -13,6 +13,10 @@ export interface Article {
   reference_count: number;
   section_count: number;
   thumbnail_path: string;
+  published_at: string | null;
+  /** 블로그에 올린 주소. 아직 올리지 않았으면 비어 있다. */
+  published_url: string;
+  scheduled_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -25,6 +29,7 @@ export type ArticleStatus =
   | "validating"
   | "review"
   | "gate_one"
+  | "ready"
   | "published"
   | "failed";
 

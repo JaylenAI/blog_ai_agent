@@ -13,6 +13,7 @@ from app.models.article import Article
 from app.services.article_index import ArticleIndex
 from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
+from app.services.obsidian_service import ObsidianService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
 from app.services.run_manager import RunManager
@@ -93,6 +94,13 @@ def get_publish_service(
     user_settings: UserSettings = Depends(get_user_settings),
 ) -> PublishService:
     return PublishService(fm, user_settings)
+
+
+def get_obsidian_service(
+    fm: FileManager = Depends(get_file_manager),
+    user_settings: UserSettings = Depends(get_user_settings),
+) -> ObsidianService:
+    return ObsidianService(fm, user_settings.obsidian)
 
 
 async def get_content_service(

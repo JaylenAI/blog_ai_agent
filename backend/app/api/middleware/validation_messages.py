@@ -35,7 +35,7 @@ _MESSAGES = {
     "string_too_short": "{min_length}자 이상이어야 합니다",
     "string_too_long": "{max_length}자까지 쓸 수 있습니다",
     "too_short": "{min_length}개 이상 골라야 합니다",
-    "url_parsing": "주소 형식이 올바르지 않습니다",
+    "url_parsing": "형식이 올바르지 않습니다",
     "url_scheme": "http 나 https 주소만 쓸 수 있습니다",
     "too_long": "{max_length}개까지 고를 수 있습니다",
     "enum": "쓸 수 없는 값입니다",
@@ -43,6 +43,7 @@ _MESSAGES = {
     "int_parsing": "정수로 적어 주세요",
     "int_from_float": "정수로 적어 주세요",
     "json_invalid": "JSON 형식이 올바르지 않습니다",
+    "value_error": "{error}",
 }
 
 

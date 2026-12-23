@@ -18,6 +18,9 @@ const mockArticle: Article = {
   reference_count: 0,
   section_count: 0,
   thumbnail_path: "",
+  published_at: null,
+  published_url: "",
+  scheduled_at: null,
   created_at: "2026-01-01",
   updated_at: "2026-01-01",
 };
@@ -49,6 +52,15 @@ describe("useArticleStore", () => {
     const s = useArticleStore.getState();
     expect(s.activeArticle).toEqual(mockArticle);
     expect(s.articleContent).toBeNull();
+  });
+
+  it("열어 둔 글을 다시 고르면 본문이 남는다", () => {
+    act(() => {
+      useArticleStore.getState().setActiveArticle(mockArticle);
+      useArticleStore.getState().setArticleContent("# 본문");
+      useArticleStore.getState().setActiveArticle({ ...mockArticle });
+    });
+    expect(useArticleStore.getState().articleContent).toBe("# 본문");
   });
 
   it("setActiveArticle to null clears article", () => {

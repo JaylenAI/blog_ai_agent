@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { reasonOf } from "../api/errors";
 import { drawMissing } from "../services/publish/drawings";
+import type { Article } from "../types/article";
 import type { PublishKit } from "../types/publish";
 
 interface PublishKitState {
@@ -13,6 +14,11 @@ interface PublishKitState {
   failedDrawings: number;
 }
 
+interface PublishKitHandle extends PublishKitState {
+  /** 이 창에서 바꾼 발행 상태를 다시 읽지 않고 반영한다. */
+  applyArticle: (article: Article) => void;
+}
+
 const INITIAL: PublishKitState = {
   kit: null,
   error: null,
@@ -20,7 +26,7 @@ const INITIAL: PublishKitState = {
   failedDrawings: 0,
 };
 
-export function usePublishKit(articleId: number): PublishKitState {
+export function usePublishKit(articleId: number): PublishKitHandle {
   const [state, setState] = useState<PublishKitState>(INITIAL);
 
   useEffect(() => {
@@ -49,7 +55,16 @@ export function usePublishKit(articleId: number): PublishKitState {
     };
   }, [articleId]);
 
-  return state;
+  const applyArticle = useCallback(
+    ({ status, published_url, published_at }: Article) =>
+      setState((previous) => ({
+        ...previous,
+        kit: previous.kit && { ...previous.kit, status, published_url, published_at },
+      })),
+    [],
+  );
+
+  return { ...state, applyArticle };
 }
 
 async function fetchKit(articleId: number): Promise<PublishKit> {

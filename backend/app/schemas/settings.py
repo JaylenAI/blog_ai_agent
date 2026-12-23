@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from app.models.article import ArticleStatus
+from app.schemas.article import ManualStatus
 from app.utils.tags import Tags
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
@@ -57,4 +57,12 @@ class BatchUpdateRequest(BaseModel):
     article_ids: list[int] = Field(max_length=1000)
     category: str | None = Field(default=None, max_length=100)
     tags: Tags | None = None
-    status: ArticleStatus | None = None
+    status: ManualStatus | None = None
+
+
+class BatchUpdateResult(BaseModel):
+    updated: int
+    # 그 사이에 지워진 글.
+    not_found: list[int]
+    # 만들고 있어 상태를 바꿀 수 없는 글. 다른 값도 고치지 않는다.
+    being_written: list[int]

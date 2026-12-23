@@ -40,6 +40,9 @@ const baseArticle: Article = {
   reference_count: 10,
   section_count: 7,
   thumbnail_path: "",
+  published_at: null,
+  published_url: "",
+  scheduled_at: null,
   created_at: "2026-01-01",
   updated_at: "2026-01-01",
 };

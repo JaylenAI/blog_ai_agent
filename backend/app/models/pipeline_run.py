@@ -44,6 +44,8 @@ class RunKind(enum.StrEnum):
 
 # 서버가 일하고 있는 실행. 글 하나에 하나만 있을 수 있다.
 BUSY_STATUSES = (PipelineStatus.PENDING, PipelineStatus.RUNNING)
+# 아직 끝나지 않은 실행. 사람의 검수를 기다리는 것까지 센다.
+OPEN_STATUSES = (*BUSY_STATUSES, PipelineStatus.PAUSED)
 
 
 class PipelineRun(TimestampMixin, Base):

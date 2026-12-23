@@ -29,6 +29,9 @@ describe("ArticleSchema", () => {
     reference_count: 0,
     section_count: 0,
     thumbnail_path: "",
+    published_at: null,
+    published_url: "",
+    scheduled_at: null,
     created_at: "2026-01-01",
     updated_at: "2026-01-01",
   };
@@ -77,6 +80,9 @@ describe("ArticleListSchema", () => {
           reference_count: 0,
           section_count: 0,
           thumbnail_path: "",
+          published_at: null,
+          published_url: "",
+          scheduled_at: null,
           created_at: "",
           updated_at: "",
           excerpt: "본문에서 찾은 문장",
@@ -253,6 +259,8 @@ describe("PublishKitSchema", () => {
       thumbnail_url: "/api/v1/articles/1/images/thumbnail.png",
       word_count: 5000,
       status: "ready",
+      published_url: "",
+      published_at: null,
     };
     expect(PublishKitSchema.parse(kit).word_count).toBe(5000);
   });
@@ -270,6 +278,8 @@ describe("PublishKitSchema", () => {
       thumbnail_url: null,
       word_count: 0,
       status: "draft",
+      published_url: "",
+      published_at: null,
     };
     expect(PublishKitSchema.parse(kit).markdown).toBeNull();
   });

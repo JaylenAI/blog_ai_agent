@@ -11,7 +11,7 @@ import type {
   PipelineRunLog,
   ValidationReport,
 } from "../types/pipeline";
-import type { ImageMode, PublishKit, ReferenceItem } from "../types/publish";
+import type { ImageMode, PublicationResult, PublishKit, ReferenceItem } from "../types/publish";
 import type {
   BatchUpdateRequest,
   BatchUpdateResult,
@@ -31,6 +31,7 @@ import {
   ValidationReportSchema,
   BlogFormatSchema,
   FormatSuggestionSchema,
+  PublicationResultSchema,
   PublishKitSchema,
   ReferenceItemSchema,
   ObsidianSettingsSchema,
@@ -151,6 +152,13 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify(data),
       }, ArticleSchema),
+    recordPublication: (id: number, url: string) =>
+      request<PublicationResult>(`/articles/${id}/publication`, {
+        method: "PUT",
+        body: JSON.stringify({ url }),
+      }, PublicationResultSchema),
+    clearPublication: (id: number) =>
+      request<PublicationResult>(`/articles/${id}/publication`, { method: "DELETE" }, PublicationResultSchema),
     getReferences: (id: number) =>
       request<ReferenceItem[]>(`/articles/${id}/references`, {}, ReferenceItemSchema.array()),
   },
