@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     database_backups: int = 5
 
     claude_code_path: str = "claude"
+    # 로그인이 풀렸을 때 화면이 알려 주는 명령. 컨테이너 안에서는 부르는 법이 다르다.
+    claude_login_command: str = "claude auth login"
     # 글 · 자료 조사 · 그림을 모두 합쳐 한꺼번에 띄우는 CLI 수. 하나가 수백 MB 를 쓴다.
     max_claude_processes: int = 4
 

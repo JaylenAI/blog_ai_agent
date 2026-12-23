@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.claude.errors import signed_out_message
 from app.config import settings
 from app.schemas.health import CheckStatus, HealthCheck, HealthChecks, HealthReport
 from app.services.user_settings import UserSettings
@@ -20,8 +21,6 @@ from app.utils.logger import get_logger
 from app.version import VERSION
 
 logger = get_logger(__name__)
-
-LOGIN_GUIDE = "Claude 에 로그인하지 않았습니다. 터미널에서 claude auth login 을 실행해 주세요"
 
 # 실행 파일이 바뀌지 않으면 버전도 그대로다. CLI 를 띄우는 데는 수백 ms 가 든다.
 _versions: dict[tuple[str, int], str] = {}
@@ -99,7 +98,7 @@ async def _claude_cli() -> HealthCheck:
     if not version:
         return _error("버전을 답하지 않았습니다", target=path)
     if logged_out:
-        return _error(LOGIN_GUIDE, target=path)
+        return _error(signed_out_message(), target=path)
     return HealthCheck(status=CheckStatus.OK, target=path, version=version)
 
 
@@ -128,7 +127,15 @@ async def _mermaid_cli() -> HealthCheck:
     path = shutil.which(settings.mermaid_cli_path)
     if path is None:
         return _warning("Mermaid CLI 가 없어 다이어그램을 발행 화면에서 그립니다")
-    return HealthCheck(status=CheckStatus.OK, target=path)
+    try:
+        version = await _version(path)
+    except (TimeoutError, OSError) as e:
+        logger.warning("%s 를 실행하지 못했습니다: %r", path, e)
+        version = ""
+    if not version:
+        message = "Mermaid CLI 가 실행되지 않아 다이어그램을 발행 화면에서 그립니다"
+        return _warning(message, target=path)
+    return HealthCheck(status=CheckStatus.OK, target=path, version=version)
 
 
 def _browser() -> HealthCheck:

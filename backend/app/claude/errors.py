@@ -2,6 +2,11 @@
 
 import re
 
+from app.config import settings
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
 DETAIL_MAX_CHARS = 300
 
 _USAGE_LIMIT = re.compile(
@@ -29,15 +34,20 @@ class ClaudeTimeoutError(ClaudeError, TimeoutError):
     """정한 시간 안에 답이 오지 않았다."""
 
 
+def signed_out_message() -> str:
+    return (
+        "Claude 에 로그인되어 있지 않습니다. 터미널에서 실행해 주세요: "
+        f"{settings.claude_login_command}"
+    )
+
+
 def error_from(detail: str, *, code: str = "", exit_code: int = 0) -> ClaudeError:
     """CLI 가 남긴 글과 오류 종류로 어떤 실패인지 가린다."""
     detail = " ".join(detail.split())[:DETAIL_MAX_CHARS]
     if code == "billing_error" or _USAGE_LIMIT.search(detail):
         return ClaudeUnavailableError(f"Claude 사용 한도에 도달했습니다: {detail or code}")
     if code in _SIGNED_OUT_CODES or _SIGNED_OUT.search(detail):
-        return ClaudeUnavailableError(
-            f"Claude 에 로그인되어 있지 않습니다. 터미널에서 claude 를 실행해 로그인해 주세요: "
-            f"{detail or code}"
-        )
+        logger.warning("Claude 로그인이 필요합니다: %s", detail or code)
+        return ClaudeUnavailableError(signed_out_message())
     reason = detail or code or f"이유를 남기지 않고 종료했습니다 (종료 코드 {exit_code})"
     return ClaudeError(f"Claude 가 답하지 못했습니다: {reason}")
