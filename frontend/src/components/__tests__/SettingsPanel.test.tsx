@@ -32,6 +32,7 @@ const GENERAL: GeneralSettings = {
   stage_timeout: 600,
   image_generation_enabled: true,
   max_images_per_article: 4,
+  max_rewrites: 2,
   log_level: "INFO",
 };
 

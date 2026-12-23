@@ -83,6 +83,7 @@ export function makeReport(validations: ValidationItem[] = [makeValidation()]): 
       score: total === 0 ? 0 : passed / total,
       by_category: {},
     },
+    rewrite: null,
   };
 }
 

@@ -57,6 +57,33 @@ describe("applyEvent", () => {
     });
   });
 
+  it("검증 단계의 고쳐 쓰기 진행은 섹션 작성과 따로 담는다", () => {
+    const run = play(
+      start("validator"),
+      makeEvent({
+        event_type: "stage_progress",
+        stage: "validator",
+        data: {
+          rewrite_attempt: 1,
+          max_rewrites: 2,
+          total_sections: 3,
+          completed_sections: 1,
+          section_heading: "구조",
+        },
+      }),
+    );
+    expect(run.sectionProgress).toBeNull();
+    expect(run.rewrite).toEqual({
+      attempt: 1,
+      maxAttempts: 2,
+      totalSections: 3,
+      completedSections: 1,
+      heading: "구조",
+    });
+    expect(runLabel(run)?.text).toBe("Validator · 고쳐 쓰는 중 1/2");
+    expect(applyEvent(run, start("gate_two")).rewrite).toBeNull();
+  });
+
   it("다음 단계로 가면 이전 섹션 진행과 오류를 지운다", () => {
     const failed = play(
       start("generator"),
