@@ -63,6 +63,8 @@ class FormatSpec(BaseModel):
     name_en: str = ""
     description: str = ""
     icon: str = ""
+    # 새 글 화면에서 눌러 쓸 수 있는 주제. 비우면 보여 주지 않는다.
+    example_topic: str = ""
     structure: StructureSpec = Field(default_factory=StructureSpec)
     elements: ElementSpec = Field(default_factory=ElementSpec)
     validation: ValidationSpec = Field(default_factory=ValidationSpec)
@@ -93,6 +95,7 @@ class FormatSummary(BaseModel):
     name_en: str
     description: str
     icon: str
+    example_topic: str
     plans: dict[ArticleLength, LengthPlan]
 
 

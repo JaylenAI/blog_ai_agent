@@ -208,6 +208,7 @@ class TestSubSchemas:
             name_en="EX",
             description="d",
             icon="i",
+            example_topic="t",
             plans={"standard": {"chars": (1000, 2000), "sections": {"min": 3, "max": 5}}},
         )
         assert s.id == "x"
