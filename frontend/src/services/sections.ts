@@ -1,3 +1,4 @@
+import { SECTION_INDEX } from "../constants/ui";
 import { animate } from "./motion";
 
 const LEADING_NUMBER = /^\d+\.\s*/;
@@ -19,6 +20,15 @@ export function sectionHeadings(content: string): readonly string[] {
     if (heading !== undefined) headings.push(plainHeading(heading.trim()));
   }
   return headings;
+}
+
+/** 지금 읽고 있는 섹션의 번호. 첫 섹션보다 앞이면 0. 끝까지 내렸으면 마지막 섹션이다. */
+export function sectionAt(body: Element | null, scroller: HTMLElement): number {
+  const headings = [...(body?.querySelectorAll("h2") ?? [])];
+  const { scrollTop, clientHeight, scrollHeight } = scroller;
+  if (scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1) return headings.length;
+  const line = scroller.getBoundingClientRect().top + SECTION_INDEX.READING_LINE_PX;
+  return headings.filter((heading) => heading.getBoundingClientRect().top <= line).length;
 }
 
 /** 그려 둔 본문에서 그 번호(1부터)의 섹션으로 옮기고 어디인지 잠깐 표시한다. */

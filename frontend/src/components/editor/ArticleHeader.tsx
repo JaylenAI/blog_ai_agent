@@ -9,7 +9,7 @@ import { Icons } from "../common/Icons";
 
 const PRIMARY_TAGS = 2;
 
-export function ArticleHeader({ article, sectionCount }: { article: Article; sectionCount: number }) {
+export function ArticleHeader({ article }: { article: Article }) {
   const label = runLabel(useActiveRun());
   const content = useArticleStore((s) => s.articleContent);
   const setEditDraft = useUIStore((s) => s.setEditDraft);
@@ -17,19 +17,8 @@ export function ArticleHeader({ article, sectionCount }: { article: Article; sec
   return (
     <>
       <div className="editor-meta">
-        {label && (
-          <>
-            <Badge tone="accent">{label.text}</Badge>
-            <span>·</span>
-          </>
-        )}
-        <span>
-          {article.word_count > 0 ? `${article.word_count.toLocaleString()}자` : "분량 미정"}
-        </span>
-        <span>·</span>
-        <span>이미지 {article.image_count}장</span>
-        <span>·</span>
-        <span>편당 비용 $0</span>
+        {label && <Badge tone="accent">{label.text}</Badge>}
+        <Counts article={article} />
         {content && (
           <Button
             size="sm"
@@ -58,25 +47,26 @@ export function ArticleHeader({ article, sectionCount }: { article: Article; sec
           ))}
         </div>
       )}
-
-      {(article.word_count > 0 || article.image_count > 0) && (
-        <div className="meta-grid">
-          <div className="meta-cell">
-            <div className="k">참고자료</div>
-            <div className="v">
-              {article.reference_count}
-              <span className="unit"> / 8~15</span>
-            </div>
-          </div>
-          <div className="meta-cell">
-            <div className="k">대섹션</div>
-            <div className="v">
-              {sectionCount}
-              <span className="unit"> / 7~9</span>
-            </div>
-          </div>
-        </div>
-      )}
     </>
+  );
+}
+
+/** 지금 글에 있는 것의 수. 아직 없는 것은 적지 않는다. 기준에 맞는지는 검증 탭이 말한다. */
+function Counts({ article }: { article: Article }) {
+  const counts = [
+    { count: article.word_count, text: "자" },
+    { name: "섹션", count: article.section_count, text: "개" },
+    { name: "그림", count: article.image_count, text: "장" },
+    { name: "참고자료", count: article.reference_count, text: "개" },
+  ].filter(({ count }) => count > 0);
+  return (
+    <ul className="editor-counts">
+      {counts.map(({ name, count, text }) => (
+        <li key={name ?? text}>
+          {name} {count.toLocaleString()}
+          {text}
+        </li>
+      ))}
+    </ul>
   );
 }

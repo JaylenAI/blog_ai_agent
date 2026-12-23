@@ -7,7 +7,9 @@ import type { Article } from "../../types/article";
 import { ArticleHeader } from "./ArticleHeader";
 import { DraftStart } from "./DraftStart";
 import { EditSession } from "./EditSession";
+import { KeptDraftNotice } from "./KeptDraftNotice";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "./LazyMarkdownRenderer";
+import { SectionIndex } from "./SectionIndex";
 import { GeneratingSections, QueuedSections } from "./SectionProgress";
 
 const EARLY_STAGES: ReadonlySet<StageKey> = new Set(["router", "researcher", "outliner", "gate_one"]);
@@ -21,7 +23,7 @@ export function Editor({ article }: { article: Article }) {
   const draft = useUIStore((s) => s.editDrafts[article.id]);
 
   if (draft !== undefined) {
-    return <EditSession article={article} saved={content ?? ""} draft={draft} />;
+    return <EditSession key={article.id} article={article} saved={content ?? ""} draft={draft} />;
   }
 
   const outline = outlineOf(run)?.sections ?? [];
@@ -29,9 +31,15 @@ export function Editor({ article }: { article: Article }) {
   return (
     <div className="editor">
       <div className="cover" />
-      <ArticleHeader article={article} sectionCount={article.section_count || outline.length} />
+      <ArticleHeader article={article} />
       {content ? (
-        <MarkdownRenderer content={content} articleId={article.id} />
+        <>
+          <KeptDraftNotice key={article.id} articleId={article.id} content={content} />
+          <div className="article-body">
+            <SectionIndex content={content} />
+            <MarkdownRenderer content={content} articleId={article.id} />
+          </div>
+        </>
       ) : neverRun ? (
         <DraftStart article={article} />
       ) : early ? (
