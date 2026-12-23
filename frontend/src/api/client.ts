@@ -192,10 +192,6 @@ export const api = {
 
   pipeline: {
     guide: () => request<PipelineGuide>("/pipeline/guide", {}, PipelineGuideSchema),
-    reject: (runId: number) =>
-      request<{ status: string }>(`/pipeline/runs/${runId}/reject`, {
-        method: "POST",
-      }),
     getRun: (runId: number) => request<PipelineRun>(`/pipeline/runs/${runId}`, {}, PipelineRunSchema),
     getActiveRuns: () =>
       request<PipelineRun[]>("/pipeline/runs/active", {}, PipelineRunSchema.array()),

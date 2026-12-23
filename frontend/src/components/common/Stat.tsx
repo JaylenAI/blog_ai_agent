@@ -17,10 +17,6 @@ export function Stat({ label, value, tone = "neutral" }: StatProps) {
   );
 }
 
-export function StatGrid({ compact = false, children }: { compact?: boolean; children: ReactNode }) {
-  return (
-    <div className="stat-grid" data-compact={compact || undefined}>
-      {children}
-    </div>
-  );
+export function StatGrid({ children }: { children: ReactNode }) {
+  return <div className="stat-grid">{children}</div>;
 }

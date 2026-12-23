@@ -64,7 +64,8 @@ describe("SettingsPanel", () => {
     await waitFor(() => expect(useProfileStore.getState().profile).toEqual(saved));
     expect(settings.updateProfile).toHaveBeenCalledWith({ ...PROFILE, blog_url: "my.tistory.com" });
     expect(screen.getByLabelText("블로그 주소")).toHaveValue("https://my.tistory.com");
-    expect(toasts()).toEqual(["프로필 저장을 마쳤습니다"]);
+    expect(screen.getByText("저장했습니다")).toBeInTheDocument();
+    expect(toasts()).toEqual([]);
   });
 
   it("저장하지 못하면 서버가 말한 이유를 보여 주고 고친 값은 남긴다", async () => {

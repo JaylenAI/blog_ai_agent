@@ -187,10 +187,11 @@ async def approve_gate_stream(run_id: int, service: Service, launch: Launch) -> 
 
 
 @router.post("/runs/{run_id}/reject-and-revise/stream")
-async def revise_outline_stream(
+async def revise_stream(
     run_id: int, body: ReviseRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    return await launch.stream(await service.revise_outline(run_id, body.feedback))
+    """검수에서 적은 수정 요청을 반영하고 다시 검수를 기다린다."""
+    return await launch.stream(await service.revise(run_id, body.feedback, body.sections))
 
 
 @router.post("/runs/{run_id}/retry/stream")

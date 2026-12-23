@@ -6,7 +6,7 @@
   height: var(--h); padding: 0 14px;
   border: 1px solid transparent; border-radius: var(--radius-sm);
   font-size: var(--fs-sm); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
-  transition: background-color var(--t-color), border-color var(--t-color), color var(--t-color);
+  transition: background-color var(--t-color), border-color var(--t-color), color var(--t-color), opacity var(--t-color);
 }
 .btn.sm { --h: var(--control-sm); padding: 0 10px; }
 .btn.xs { --h: var(--control-xs); padding: 0 6px; font-size: var(--fs-xs); }

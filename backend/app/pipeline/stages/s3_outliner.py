@@ -78,4 +78,7 @@ class OutlinerStage(Stage):
             format_id,
         )
 
-        return StageOutput(stage_name=self.name, success=True, data=result)
+        # 검수 창이 무엇을 반영했는지 함께 보여 준다.
+        return StageOutput(
+            stage_name=self.name, success=True, data={**result, "feedback": stage_input.feedback}
+        )

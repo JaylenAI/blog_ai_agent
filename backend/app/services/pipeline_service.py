@@ -14,6 +14,7 @@ from app.db.repositories.validation_repo import ValidationRepository
 from app.exceptions import (
     ArticleNotFoundError,
     ConflictError,
+    InvalidInputError,
     InvalidStateError,
     NotFoundError,
 )
@@ -25,10 +26,17 @@ from app.models.validation import Validation
 from app.pipeline.plan import first_stage, stage_after
 from app.schemas.common import Page
 from app.schemas.pipeline import PipelineRunListItem, PipelineRunQuery, PipelineRunResponse
-from app.schemas.validation import RewriteSummary, ValidationReport
-from app.utils.file_manager import FileManager
+from app.schemas.validation import ValidationReport
+from app.utils.file_manager import CONTENT_FILE, CRITIQUE_FILE, FileManager
+from app.utils.markdown import split_sections
+from app.utils.text import fingerprint
 
 ALREADY_RUNNING = "이미 만들고 있는 글입니다"
+# 검수에서 수정을 요청하면 돌아가는 자리
+REVISED_AT = {
+    PipelineStage.GATE_ONE: PipelineStage.OUTLINER,
+    PipelineStage.GATE_TWO: PipelineStage.VALIDATOR,
+}
 RESUMABLE = (PipelineStatus.FAILED, PipelineStatus.INTERRUPTED, PipelineStatus.CANCELLED)
 
 
@@ -73,14 +81,27 @@ class PipelineService:
     async def approve(self, run_id: int) -> PipelineRun:
         """검수를 통과시키고 다음 스테이지부터 이어 간다."""
         run = await self._waiting_run(run_id)
-        return await self._continue(run, stage_after(run.current_stage))
+        # 앞 검수에서 적은 요청은 이미 반영했다. 다음 스테이지가 또 반영하지 않게 비운다.
+        return await self._continue(
+            run, stage_after(run.current_stage), feedback="", feedback_sections=[]
+        )
 
-    async def revise_outline(self, run_id: int, feedback: str) -> PipelineRun:
-        """수정 요청을 반영해 아웃라인을 다시 짜고 다시 검수를 기다린다."""
+    async def revise(
+        self, run_id: int, feedback: str, sections: Sequence[int] = ()
+    ) -> PipelineRun:
+        """수정 요청을 반영하고 같은 검수를 다시 기다린다.
+
+        아웃라인 검수에서는 아웃라인을 다시 짜고, 최종 검수에서는 고른 섹션을 고쳐 쓴다.
+        """
         run = await self._waiting_run(run_id)
-        if run.current_stage != PipelineStage.GATE_ONE:
-            raise InvalidStateError("아웃라인 검수에서만 다시 짤 수 있습니다")
-        return await self._continue(run, PipelineStage.OUTLINER, feedback=feedback)
+        if run.current_stage == PipelineStage.GATE_TWO:
+            await self._check_sections(run.article_id, sections)
+        return await self._continue(
+            run,
+            REVISED_AT[run.current_stage],
+            feedback=feedback,
+            feedback_sections=sorted(set(sections)),
+        )
 
     async def resume(self, run_id: int) -> PipelineRun:
         """실패했거나 멈춘 실행을 멈춘 스테이지부터 이어 간다."""
@@ -140,10 +161,14 @@ class PipelineService:
         rows = await self._validations.find_latest_for_article(article_id)
         if not rows:
             return None
-        critique = self._fm.read_json(article.slug, "critique.json") or {}
-        rewrite = critique.get("rewrite")
+        critique = self._fm.read_json(article.slug, CRITIQUE_FILE) or {}
+        checked = critique.get("content_hash")
+        content = self._fm.read_text(article.slug, CONTENT_FILE) or ""
         return ValidationReport.from_rows(
-            rows, RewriteSummary.model_validate(rewrite) if rewrite else None
+            rows,
+            rewrite=critique.get("rewrite"),
+            revision=critique.get("revision"),
+            outdated=checked is not None and checked != fingerprint(content),
         )
 
     async def get_validations(self, run_id: int) -> Sequence[Validation]:
@@ -167,6 +192,14 @@ class PipelineService:
         if run.status != PipelineStatus.PAUSED:
             raise ConflictError("검수를 기다리는 실행이 아닙니다. 이미 처리했을 수 있습니다")
         return run
+
+    async def _check_sections(self, article_id: int, sections: Sequence[int]) -> None:
+        article = await self._article(article_id)
+        count = len(split_sections(self._fm.read_text(article.slug, CONTENT_FILE) or ""))
+        if missing := [number for number in sections if number > count]:
+            raise InvalidInputError(
+                f"섹션 {', '.join(map(str, missing))}이 없습니다. 이 글의 섹션은 {count}개입니다"
+            )
 
     async def _add(self, run: PipelineRun) -> PipelineRun:
         """실행을 넣는다. 이때부터 저장할 때까지 다른 쓰기는 기다린다."""

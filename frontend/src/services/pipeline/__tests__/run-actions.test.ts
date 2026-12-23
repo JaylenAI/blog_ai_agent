@@ -11,11 +11,12 @@ import {
   resetRunStores,
   sseResponse as sse,
 } from "../../../test/run-fixtures";
-import { approveGate, cancelRun, rejectGate, retryRun, revalidate, startArticle } from "../run-actions";
+import { checklistKey } from "../../../constants/storage";
+import { approveGate, cancelRun, retryRun, revalidate, reviseContent, startArticle } from "../run-actions";
 
 vi.mock("../../../api/client", () => ({
   api: {
-    pipeline: { cancel: vi.fn(), reject: vi.fn() },
+    pipeline: { cancel: vi.fn() },
     articles: { create: vi.fn(), get: vi.fn(), getContent: vi.fn(), getValidations: vi.fn() },
   },
 }));
@@ -132,14 +133,33 @@ describe("cancelRun", () => {
   });
 });
 
-describe("rejectGate", () => {
-  it("실행을 끝내고 검수 창을 닫는다", async () => {
-    openArticleWithEvents([gatePending(8)], makeArticle({ id: 4 }));
-    useArticleStore.getState().openGateModal({ gate: "gate_one", runId: 8, articleId: 4 });
-    vi.mocked(api.pipeline.reject).mockResolvedValue({ success: true });
-    await rejectGate(4, 8);
-    expect(run(4)?.status).toBe("cancelled");
-    expect(useArticleStore.getState().gateModal).toBeNull();
+describe("reviseContent", () => {
+  const saved = () => JSON.parse(localStorage.getItem(checklistKey(8)) ?? "null");
+
+  beforeEach(() => {
+    openArticleWithEvents([gatePending(8, "gate_two")], makeArticle({ id: 4 }));
+    localStorage.setItem(checklistKey(8), JSON.stringify(["read"]));
+  });
+
+  it("요청과 섹션을 보내고 앞서 확인한 표시를 비운다", async () => {
+    fetchMock.mockResolvedValue(sse([gatePending(8, "gate_two")]));
+    await reviseContent(4, 8, "예시를 더 넣어 주세요", [2, 4]);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toContain("/pipeline/runs/8/reject-and-revise/stream");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      feedback: "예시를 더 넣어 주세요",
+      sections: [2, 4],
+    });
+    expect(run(4)).toMatchObject({ status: "paused", stage: "gate_two" });
+    expect(saved()).toEqual([]);
+  });
+
+  it("서버가 거절하면 검수 대기와 확인한 표시를 되돌린다", async () => {
+    fetchMock.mockResolvedValue(refusal(422, "없는 섹션입니다"));
+    await reviseContent(4, 8, "예시를 더 넣어 주세요", [99]);
+    expect(run(4)).toMatchObject({ status: "paused", stage: "gate_two" });
+    expect(saved()).toEqual(["read"]);
+    expect(toasts()).toEqual([["error", "없는 섹션입니다"]]);
   });
 });
 

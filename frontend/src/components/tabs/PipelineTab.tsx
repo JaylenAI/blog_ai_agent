@@ -3,7 +3,7 @@ import { isBusy, waitingGate, type ArticleRun } from "../../services/pipeline/ru
 import { sectionText } from "../../services/pipeline/run-text";
 import { stageProgress, type StageState } from "../../services/pipeline/stage-rows";
 import { useArticleStore } from "../../stores/article-store";
-import { useActiveRun, useValidation } from "../../stores/pipeline-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import { Button } from "../common/Button";
 import { Icons } from "../common/Icons";
 import { ProgressLine } from "../common/ProgressLine";
@@ -13,7 +13,6 @@ import { ResearchCells } from "../run/ResearchCells";
 import { StageRow } from "../run/StageRow";
 import { StageTimes } from "../run/StageTimes";
 import { RewriteProgressLine } from "../validation/RewriteProgressLine";
-import { ValidationStats } from "../validation/ValidationStats";
 
 /** 연 글을 만드는 과정. */
 export function PipelineTab() {
@@ -72,7 +71,7 @@ function stageDetail(
     case "generator":
       return <SectionLine progress={run.sectionProgress} />;
     case "validator":
-      return <ValidatorDetail articleId={articleId} rewrite={run.rewrite} />;
+      return run.rewrite && <RewriteProgressLine rewrite={run.rewrite} />;
     default:
       return null;
   }
@@ -104,14 +103,4 @@ function SectionLine({ progress }: { progress: ArticleRun["sectionProgress"] }) 
   if (!progress || progress.totalSections === 0) return null;
   const { completedSections, totalSections } = progress;
   return <ProgressLine text={sectionText(progress)} done={completedSections} total={totalSections} />;
-}
-
-function ValidatorDetail({ articleId, rewrite }: { articleId: number; rewrite: ArticleRun["rewrite"] }) {
-  const report = useValidation(articleId)?.report;
-  return (
-    <>
-      {rewrite && <RewriteProgressLine rewrite={rewrite} />}
-      {report && <ValidationStats summary={report.summary} compact />}
-    </>
-  );
 }

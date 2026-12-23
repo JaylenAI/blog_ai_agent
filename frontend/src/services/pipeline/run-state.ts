@@ -1,6 +1,7 @@
 import { isGateKey, isStageKey } from "../../constants/pipeline-stages";
 import type { GateKey, StageKey } from "../../constants/pipeline-stages";
 import { PIPELINE } from "../../constants/ui";
+import { plainHeading } from "../sections";
 import type { PipelineEvent, PipelineRun, PipelineRunLog, RunStatus } from "../../types/pipeline";
 
 export interface SectionProgress {
@@ -19,8 +20,10 @@ export interface SourceResult {
   error: string;
 }
 
-/** 검증 기준에 못 미쳐 걸린 섹션을 고쳐 쓰는 중 */
+/** 걸린 섹션이나 사람이 고른 섹션을 고쳐 쓰는 중 */
 export interface RewriteProgress {
+  /** 최종 검수에서 적은 요청대로 고치는 중. 아니면 기준에 못 미쳐 스스로 고친다. */
+  requested: boolean;
   attempt: number;
   maxAttempts: number;
   totalSections: number;
@@ -96,6 +99,7 @@ function sectionProgressOf(event: PipelineEvent): SectionProgress {
 
 function rewriteProgressOf({ data }: PipelineEvent): RewriteProgress {
   return {
+    requested: data.requested === true,
     attempt: Number(data.rewrite_attempt ?? 1),
     maxAttempts: Number(data.max_rewrites ?? 1),
     totalSections: Number(data.total_sections ?? 0),
@@ -204,27 +208,47 @@ export function lastEvent(
   return undefined;
 }
 
-const LEADING_NUMBER = /^\d+\.\s*/;
-
 /** 모델이 항목을 빠뜨려도 화면이 비지 않게 채운다. 번호는 서버와 같이 순서로 매긴다. */
 function toSection(raw: Partial<OutlineSection>, index: number): OutlineSection {
   const number = index + 1;
   return {
     ...raw,
     section_number: number,
-    heading: raw.heading?.replace(LEADING_NUMBER, "") || `섹션 ${number}`,
+    heading: plainHeading(raw.heading ?? "") || `섹션 ${number}`,
     key_points: raw.key_points ?? [],
+  };
+}
+
+const hasOutline = ({ data }: PipelineEvent) => Array.isArray(data?.outline);
+
+function toOutline({ data }: PipelineEvent): Outline {
+  return {
+    sections: (data.outline as Partial<OutlineSection>[]).map(toSection),
+    totalWords: Number(data.estimated_total_words ?? 0),
   };
 }
 
 /** 가장 최근 이벤트에 실린 아웃라인. 아직 없으면 null. */
 export function outlineOf(run: ArticleRun): Outline | null {
-  const data = lastEvent(run.events, (e) => Array.isArray(e.data?.outline))?.data;
-  if (!data) return null;
-  return {
-    sections: (data.outline as Partial<OutlineSection>[]).map(toSection),
-    totalWords: Number(data.estimated_total_words ?? 0),
-  };
+  const latest = lastEvent(run.events, hasOutline);
+  return latest ? toOutline(latest) : null;
+}
+
+export interface OutlineRevision {
+  readonly request: string;
+  /** 요청하기 전의 아웃라인. 기록이 남지 않았으면 null. */
+  readonly before: Outline | null;
+}
+
+/** 지금 아웃라인이 사람의 요청으로 다시 짠 것이면 그 요청과 앞선 아웃라인. 처음 짠 것이면 null. */
+export function outlineRevisionOf(run: ArticleRun): OutlineRevision | null {
+  const drafts = run.events.filter(
+    (e) => e.event_type === "stage_complete" && e.stage === "outliner" && hasOutline(e),
+  );
+  const request = drafts[drafts.length - 1]?.data.feedback;
+  if (typeof request !== "string" || request === "") return null;
+  const before = drafts[drafts.length - 2];
+  return { request, before: before ? toOutline(before) : null };
 }
 
 /** 이번 실행에서 모은 자료의 수. 아직 다 모으지 않았으면 undefined. */

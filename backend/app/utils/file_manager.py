@@ -13,6 +13,7 @@ logger = get_logger(__name__)
 
 # 지금 보이는 본문
 CONTENT_FILE = "final.md"
+CRITIQUE_FILE = "critique.json"
 
 
 class FileManager:

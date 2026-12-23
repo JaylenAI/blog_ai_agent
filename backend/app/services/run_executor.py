@@ -68,6 +68,7 @@ class RunExecutor:
             format_selected=run.format_selected,
             length=article.length,
             feedback=run.feedback,
+            feedback_sections=run.feedback_sections,
         )
         stages = orchestrator.execute(run, stage_input, session=self._session)
         async with aclosing(stages) as events:
@@ -103,6 +104,7 @@ class RunExecutor:
                 passed=item["passed"],
                 score=item["score"],
                 message=item["message"],
+                sections=item["sections"],
             )
             for item in items
         ]

@@ -10,6 +10,7 @@ import {
   isBusy,
   foundReferences,
   outlineOf,
+  outlineRevisionOf,
   waitingGate,
 } from "../run-state";
 import { eventText, runLabel } from "../run-text";
@@ -81,6 +82,7 @@ describe("applyEvent", () => {
       totalSections: 3,
       completedSections: 1,
       heading: "구조",
+      requested: false,
     });
     expect(runLabel(run)?.text).toBe("고쳐 쓰는 중 1/2");
     expect(applyEvent(run, start("gate_two")).rewrite).toBeNull();
@@ -279,5 +281,25 @@ describe("outlineOf", () => {
       { section_number: 1, heading: "들어가며", key_points: [] },
       { section_number: 2, heading: "섹션 2", key_points: ["요점"] },
     ]);
+  });
+});
+
+describe("outlineRevisionOf", () => {
+  const drafted = (heading: string, feedback = "") =>
+    makeEvent({
+      event_type: "stage_complete",
+      stage: "outliner",
+      data: { outline: [{ section_number: 1, heading, key_points: [] }], feedback },
+    });
+
+  it("요청으로 다시 짠 것이면 요청과 앞선 아웃라인을 준다", () => {
+    const revision = outlineRevisionOf(play(drafted("처음"), drafted("다시", "제목을 바꿔 주세요")));
+    expect(revision?.request).toBe("제목을 바꿔 주세요");
+    expect(revision?.before?.sections[0]?.heading).toBe("처음");
+  });
+
+  it("처음 짠 것이면 비교할 것이 없다", () => {
+    expect(outlineRevisionOf(play(drafted("처음")))).toBeNull();
+    expect(outlineRevisionOf(EMPTY_RUN)).toBeNull();
   });
 });

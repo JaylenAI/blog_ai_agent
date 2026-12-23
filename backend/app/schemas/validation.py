@@ -17,6 +17,8 @@ class ValidationResponse(BaseModel):
     passed: bool
     score: float
     message: str
+    # 고칠 섹션의 번호(1부터). 비어 있으면 글 전체의 문제다.
+    sections: list[int] = []
 
 
 class ValidationSummary(BaseModel):
@@ -39,19 +41,40 @@ class RewriteSummary(BaseModel):
     kept_reason: str = ""
 
 
+class RevisionSummary(BaseModel):
+    """최종 검수에서 사람이 적은 요청을 반영한 기록."""
+
+    request: str
+    # 바뀐 섹션의 번호(1부터)
+    sections: list[int] = []
+    # 원문을 그대로 둔 곳이 있다면 그 이유
+    kept_reason: str = ""
+
+
 class ValidationReport(BaseModel):
     validations: list[ValidationResponse]
     summary: ValidationSummary
-    # 고쳐 쓰지 않았으면 null
+    # 스스로 고쳐 쓰지 않았으면 null
     rewrite: RewriteSummary | None = None
+    # 사람이 고쳐 달라고 하지 않았으면 null
+    revision: RevisionSummary | None = None
+    # 검증한 뒤에 본문이 바뀌었는지
+    outdated: bool = False
 
     @classmethod
     def from_rows(
-        cls, rows: Sequence[Validation], rewrite: RewriteSummary | None = None
+        cls,
+        rows: Sequence[Validation],
+        *,
+        rewrite: dict | None = None,
+        revision: dict | None = None,
+        outdated: bool = False,
     ) -> ValidationReport:
         items = [ValidationResponse.model_validate(row) for row in rows]
         return cls(
             validations=items,
             summary=ValidationSummary(**summarize([item.model_dump() for item in items])),
-            rewrite=rewrite,
+            rewrite=RewriteSummary.model_validate(rewrite) if rewrite else None,
+            revision=RevisionSummary.model_validate(revision) if revision else None,
+            outdated=outdated,
         )

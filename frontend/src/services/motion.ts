@@ -7,7 +7,7 @@ export interface Point {
 }
 
 /** tokens.css 에 적힌 시간과 곡선의 이름. */
-type MotionToken = "--t-enter" | "--t-done" | "--t-shake";
+type MotionToken = "--t-enter" | "--t-done" | "--t-flash" | "--t-shake";
 
 /** 동작 줄이기를 켠 사람에게는 아무것도 움직이지 않는다. */
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

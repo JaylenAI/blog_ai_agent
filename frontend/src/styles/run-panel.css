@@ -101,6 +101,14 @@
   background: var(--bg-elev); color: var(--text-muted);
   font-size: var(--fs-sm); line-height: 1.6;
 }
+.vl-note[data-tone="warn"] { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+.vl-note > .btn { margin-top: 8px; }
+.vl-request { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--border-strong); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.vl-score { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.vl-score-title { font-size: var(--fs-md); font-weight: 600; }
+.vl-score-note { font-size: var(--fs-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.vl-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--fs-xs); color: var(--text-muted); }
+.vl-where .btn { min-width: var(--h); }
 .vl-section { margin-bottom: 16px; }
 .vl-section-title {
   margin: 0 0 6px; font-size: var(--fs-xs); font-weight: 700;

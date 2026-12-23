@@ -3,6 +3,7 @@ import { dataOf } from "../api/response";
 import { useArticleStore } from "../stores/article-store";
 import { useToastStore } from "../stores/toast-store";
 import { reloadArticle, toastError } from "./article-actions";
+import { loadValidations } from "./pipeline/validations";
 
 export function isOpen(articleId: number): boolean {
   return useArticleStore.getState().activeArticle?.id === articleId;
@@ -44,9 +45,10 @@ export async function restoreVersion(articleId: number, versionId: string): Prom
   );
 }
 
-/** 바뀐 분량과 버전 목록을 화면에 반영한다. */
+/** 바뀐 분량과 버전 목록, 옛것이 된 검증 결과를 화면에 반영한다. */
 function settle(articleId: number, message: string): void {
   useToastStore.getState().addToast({ type: "success", message });
   // 이미 저장은 끝났다. 분량을 다시 읽지 못해도 다음에 글을 열 때 맞춰진다.
   void reloadArticle(articleId).catch(() => undefined);
+  void loadValidations(articleId);
 }

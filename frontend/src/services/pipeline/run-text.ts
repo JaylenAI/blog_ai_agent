@@ -16,7 +16,8 @@ export function runLabel(run: ArticleRun): RunLabel | null {
     return { text: "앞선 글이 끝나기를 기다리는 중", tone: "live" };
   }
   if (isBusy(run) && run.stage === "validator" && run.rewrite) {
-    const { attempt, maxAttempts } = run.rewrite;
+    const { requested, attempt, maxAttempts } = run.rewrite;
+    if (requested) return { text: "요청대로 고치는 중", tone: "live" };
     return { text: `고쳐 쓰는 중 ${attempt}/${maxAttempts}`, tone: "live" };
   }
   const stage = stageInfo(run.stage);

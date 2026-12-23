@@ -73,6 +73,7 @@
   --t-done: 300ms cubic-bezier(0.34, 1.56, 0.64, 1); /* 끝났다는 작은 표시에만 */
   --t-line: 320ms cubic-bezier(0.22, 1, 0.36, 1); /* 다음 단계로 이어지는 선 */
   --t-flash: 1200ms ease-out; /* 새로 들어온 줄의 배경 */
+  --t-gauge: 600ms cubic-bezier(0.22, 1, 0.36, 1); /* 점수만큼 차는 고리 */
   --t-shake: 360ms ease-out; /* 받아들이지 않은 입력 */
   --t-reveal: 420ms cubic-bezier(0.22, 1, 0.36, 1); /* 테마 */
   --stagger: 30ms;

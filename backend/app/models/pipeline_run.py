@@ -78,6 +78,10 @@ class PipelineRun(TimestampMixin, Base):
     error_message: Mapped[str] = mapped_column(Text, default="")
     # 검수에서 돌려보내며 적은 수정 요청
     feedback: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # 그 요청이 가리키는 섹션의 번호(1부터). 비어 있으면 글 전체다.
+    feedback_sections: Mapped[list[int]] = mapped_column(
+        JSON, default=list, server_default="[]"
+    )
     auto_gate_one: Mapped[bool] = mapped_column(default=False)
     # 사용자가 형식을 직접 골랐으면 다시 시도할 때도 Router 가 바꾸지 않는다.
     format_selected: Mapped[bool] = mapped_column(default=False)

@@ -43,6 +43,29 @@ a { color: inherit; text-decoration: none; }
 @keyframes pop { from { transform: scale(0.6); } }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 
+/* 얼마나 찼는지 보여 주는 고리. 보는 동안 나온 값은 빈 고리에서부터 찬다. */
+.gauge { --gauge: 64px; position: relative; display: inline-grid; place-items: center; flex-shrink: 0; width: var(--gauge); height: var(--gauge); }
+.gauge[data-size="sm"] { --gauge: 22px; }
+.gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.gauge circle { fill: none; stroke-width: 3; }
+.gauge[data-size="sm"] circle { stroke-width: 4.5; r: 15px; }
+.gauge-track { stroke: var(--border-strong); }
+.gauge-fill { stroke: var(--accent); stroke-dasharray: 1; transition: stroke-dashoffset var(--t-gauge), stroke var(--t-color); }
+.gauge[data-tone="success"] .gauge-fill { stroke: var(--success-fill); }
+.gauge[data-just] .gauge-fill { animation: fill-gauge var(--t-gauge); }
+.gauge-value { position: absolute; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+@keyframes fill-gauge { from { stroke-dashoffset: 1; } }
+
+/* 접어 두는 것. 제자리에서 높이가 열린다. */
+.fold { interpolate-size: allow-keywords; }
+.fold > summary { display: flex; align-items: center; gap: 6px; min-height: var(--control-sm); padding: 0 6px; border-radius: var(--radius-xs); font-size: var(--fs-xs); color: var(--text-muted); cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; width: 6px; height: 6px; margin-right: 2px; border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-enter); }
+.fold[open] > summary::before { transform: rotate(45deg); }
+.fold > summary:hover { background: var(--bg-sub); color: var(--text); }
+.fold::details-content { block-size: 0; overflow: clip; transition: block-size var(--t-enter), content-visibility var(--t-enter) allow-discrete; }
+.fold[open]::details-content { block-size: auto; }
+
 /* 테마는 누른 자리에서 퍼진다. 그동안에도 화면을 쓸 수 있다. */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
