@@ -86,7 +86,6 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 }
 .batch-list {
   display: flex; flex-direction: column; gap: 0;
-  max-height: 220px; overflow-y: auto;
   margin-bottom: 16px;
 }
 .batch-item {
