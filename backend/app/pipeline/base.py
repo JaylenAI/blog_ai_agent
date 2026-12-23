@@ -19,6 +19,8 @@ class StageInput:
     length: str = ArticleLength.STANDARD
     # 검수에서 돌려보내며 적은 수정 요청
     feedback: str = ""
+    # 그 요청이 가리키는 섹션의 번호(1부터). 비어 있으면 글 전체다.
+    feedback_sections: list[int] = field(default_factory=list)
     # 진행 소식 없이 이 시간(초)이 지나면 스테이지가 중단된다.
     time_limit: float | None = None
     data: dict = field(default_factory=dict)
