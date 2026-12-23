@@ -10,3 +10,9 @@ def mock_file_manager() -> MagicMock:
     mock.read_text.return_value = None
     mock.stamp.return_value = ""
     return mock
+
+
+def serve_json(mock: MagicMock, files: dict[str, dict | list]) -> None:
+    """이름이 같은 파일의 내용을 돌려준다. 없는 파일은 진짜처럼 비어 있다."""
+    mock.read_object.side_effect = lambda slug, filename: files.get(filename, {})
+    mock.read_rows.side_effect = lambda slug, filename: files.get(filename, [])

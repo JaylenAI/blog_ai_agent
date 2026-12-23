@@ -1,5 +1,5 @@
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import OUTLINE_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -20,7 +20,7 @@ class GateOneStage(Stage):
         on_progress: ProgressCallback | None = None,
     ) -> StageOutput:
         # 이 자리에서 다시 이어 갈 때는 앞 스테이지의 결과가 파일에만 있다.
-        data = stage_input.data or self._fm.read_json(stage_input.slug, "outline.json") or {}
+        data = stage_input.data or self._fm.read_object(stage_input.slug, OUTLINE_FILE)
         if self._auto_approve:
             logger.info("Gate 1 자동 승인 (auto_gate_one=True)")
             return StageOutput(stage_name=self.name, success=True, data=dict(data))

@@ -19,7 +19,7 @@ class GateTwoStage(Stage):
         on_progress: ProgressCallback | None = None,
     ) -> StageOutput:
         # 이 자리에서 다시 이어 갈 때는 앞 스테이지의 결과가 파일에만 있다.
-        data = stage_input.data or self._fm.read_json(stage_input.slug, CRITIQUE_FILE) or {}
+        data = stage_input.data or self._fm.read_object(stage_input.slug, CRITIQUE_FILE)
         logger.info("Gate 2 최종 검수 대기 (자동 통과 불가)")
         return StageOutput(
             stage_name=self.name, success=True, data={**data, "gate_pending": True}

@@ -2,6 +2,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 from app.pipeline.base import StageInput
 from app.pipeline.stages.s3_outliner import OutlinerStage
+from app.utils.file_manager import META_FILE, OUTLINE_FILE, REFERENCES_FILE
+from tests.mocks import serve_json
 
 MOCK_META = {
     "slug": "what-is-ai",
@@ -63,14 +65,13 @@ def _make_stage(
 
     mock_fm = MagicMock()
 
-    def read_json_side_effect(slug: str, filename: str) -> dict | list | None:
-        if filename == "meta.json":
-            return meta if meta is not None else MOCK_META
-        if filename == "references.json":
-            return refs if refs is not None else MOCK_REFS
-        return None
-
-    mock_fm.read_json.side_effect = read_json_side_effect
+    serve_json(
+        mock_fm,
+        {
+            META_FILE: MOCK_META if meta is None else meta,
+            REFERENCES_FILE: MOCK_REFS if refs is None else refs,
+        },
+    )
 
     return OutlinerStage(mock_claude, mock_fm), mock_claude, mock_fm
 
@@ -141,10 +142,11 @@ async def test_outliner_reads_meta_and_refs() -> None:
     stage, _, mock_fm = _make_stage()
     await stage.execute(_make_input())
 
-    read_calls = mock_fm.read_json.call_args_list
-    filenames = [c[0][1] for c in read_calls]
-    assert "meta.json" in filenames
-    assert "references.json" in filenames
+    assert [call.args[1] for call in mock_fm.read_object.call_args_list] == [
+        META_FILE,
+        OUTLINE_FILE,
+    ]
+    assert [call.args[1] for call in mock_fm.read_rows.call_args_list] == [REFERENCES_FILE]
 
 
 async def test_outliner_handles_missing_meta() -> None:

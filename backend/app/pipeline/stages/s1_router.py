@@ -2,7 +2,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.router import RouterPrompt
 from app.formats import get_format_registry
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import META_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -70,7 +70,7 @@ class RouterStage(Stage):
             "seo_keywords": result["seo_keywords"],
             "estimated_sections": result.get("estimated_sections", 7),
         }
-        self._fm.write_json(stage_input.slug, "meta.json", meta)
+        self._fm.write_json(stage_input.slug, META_FILE, meta)
 
         logger.info(
             "Router 완료: slug=%s, title=%s, format=%s",
