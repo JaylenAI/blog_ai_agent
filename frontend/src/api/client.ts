@@ -4,6 +4,7 @@ import type {
   ArticlePage,
   ArticleQuery,
   ArticleStats,
+  ArticleVersion,
   Page,
 } from "../types/article";
 import type { BlogFormat, FormatSuggestion } from "../types/format";
@@ -143,9 +144,7 @@ export const api = {
         method: "POST",
       }),
     listVersions: (id: number) =>
-      request<{ version_id: string; timestamp: string; size: number; word_count: number }[]>(
-        `/articles/${id}/versions`,
-      ),
+      request<ArticleVersion[]>(`/articles/${id}/versions`),
     getVersionContent: (id: number, versionId: string) =>
       requestText(`/articles/${id}/versions/${versionId}`),
     restoreVersion: (id: number, versionId: string) =>

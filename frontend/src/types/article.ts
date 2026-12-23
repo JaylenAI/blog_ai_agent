@@ -66,6 +66,14 @@ export interface ArticlePage extends Page<ArticleListItem> {
   indexing: boolean;
 }
 
+/** 고치거나 되돌리기 전에 남겨 둔 본문 하나. */
+export interface ArticleVersion {
+  version_id: string;
+  timestamp: string;
+  size: number;
+  word_count: number;
+}
+
 export interface ArticleStats {
   total: number;
   total_words: number;
