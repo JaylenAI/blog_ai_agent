@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
 import type { SidebarPanel } from "../../stores/app-store";
+import { initialsOf, useProfileStore } from "../../stores/profile-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useNotificationStore } from "../../stores/notification-store";
@@ -11,7 +12,7 @@ import type { Article } from "../../types/article";
 
 export function Sidebar({ className = "" }: { className?: string }) {
   const { articles, activeArticle, setActiveArticle, setSidebarPanel, setArticles, addToast } = useAppStore();
-  const userProfile = useUIStore((s) => s.userProfile);
+  const profile = useProfileStore((s) => s.profile);
   const { events } = useActiveRun();
   const [openDrafts, setOpenDrafts] = useState(true);
   const [openPub, setOpenPub] = useState(false);
@@ -72,7 +73,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
       <div className="sidebar-brand">
         <div className="brand-mark">B</div>
         <div className="brand-name">Blog Agent</div>
-        <div className="brand-meta">v0.4</div>
+        <div className="brand-meta">v{__APP_VERSION__}</div>
       </div>
 
       <div className="sidebar-scroll">
@@ -132,7 +133,7 @@ export function Sidebar({ className = "" }: { className?: string }) {
           <div className="sb-section-title">Workspaces</div>
           <SbRow
             icon={<Icons.Folder />}
-            label={`${userProfile.workspaceName} · ${userProfile.displayName}`}
+            label={[profile.blog_name, profile.author].filter(Boolean).join(" · ") || "내 블로그"}
             chev
             openChev
           />
@@ -221,10 +222,10 @@ export function Sidebar({ className = "" }: { className?: string }) {
       )}
 
       <div className="sb-foot">
-        <div className="avatar">{userProfile.avatarInitials}</div>
+        <div className="avatar">{initialsOf(profile)}</div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="sb-foot-name">{userProfile.displayName}</div>
-          <div className="sb-foot-sub">{userProfile.blogUrl}</div>
+          <div className="sb-foot-name">{profile.author || "이름 미설정"}</div>
+          <div className="sb-foot-sub">{profile.blog_url.replace(/^https?:\/\//, "") || "블로그 주소 미설정"}</div>
         </div>
       </div>
     </aside>

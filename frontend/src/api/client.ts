@@ -5,14 +5,15 @@ import type {
   PipelineRun,
   ValidationReport,
 } from "../types/pipeline";
+import type { ImageMode, PublishKit, ReferenceItem } from "../types/publish";
 import type {
-  ImageMode,
-  PublishKit,
-  ReferenceItem,
-  ObsidianSettings,
-  GeneralSettings,
   BatchUpdateRequest,
-} from "../types/publish";
+  BatchUpdateResult,
+  BrandPersona,
+  GeneralSettings,
+  ObsidianSettings,
+  ProfileSettings,
+} from "../types/settings";
 import { ApiError, NetworkError } from "./errors";
 import { API_BASE_URL, errorMessageOf } from "./http";
 import type { z } from "zod";
@@ -27,8 +28,9 @@ import {
   ReferenceItemSchema,
   ObsidianSettingsSchema,
   GeneralSettingsSchema,
+  ProfileSettingsSchema,
+  BrandPersonaSchema,
 } from "./schemas";
-
 
 async function request<T>(
   path: string,
@@ -202,6 +204,20 @@ export const api = {
 
   settings: {
     getStyleGuide: () => requestText("/settings/style-guide"),
+    getProfile: () =>
+      request<ProfileSettings>("/settings/profile", {}, ProfileSettingsSchema),
+    updateProfile: (data: ProfileSettings) =>
+      request<ProfileSettings>("/settings/profile", {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }, ProfileSettingsSchema),
+    getPersona: () =>
+      request<BrandPersona>("/settings/brand-persona", {}, BrandPersonaSchema),
+    updatePersona: (data: BrandPersona) =>
+      request<BrandPersona>("/settings/brand-persona", {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }, BrandPersonaSchema),
     getObsidian: () =>
       request<ObsidianSettings>("/settings/obsidian", {}, ObsidianSettingsSchema),
     updateObsidian: (data: ObsidianSettings) =>
@@ -217,7 +233,7 @@ export const api = {
         body: JSON.stringify(data),
       }, GeneralSettingsSchema),
     batchUpdate: (data: BatchUpdateRequest) =>
-      request<{ updated: number }>("/settings/batch-update", {
+      request<BatchUpdateResult>("/settings/batch-update", {
         method: "POST",
         body: JSON.stringify(data),
       }),
