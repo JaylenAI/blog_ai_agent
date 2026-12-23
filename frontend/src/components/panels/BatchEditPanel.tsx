@@ -55,12 +55,14 @@ export function BatchEditPanel() {
       if (status) request.status = status;
 
       const { data } = await api.settings.batchUpdate(request);
-      const missing = data?.not_found.length ?? 0;
+      const left = [
+        [data?.not_found.length ?? 0, "이미 지워져 고치지 못했습니다"],
+        [data?.being_written.length ?? 0, "만들고 있거나 검수를 기다려 고치지 않았습니다"],
+      ] as const;
+      const reasons = left.filter(([count]) => count > 0).map(([count, why]) => `${count}개는 ${why}`);
       addToast({
-        type: missing > 0 ? "info" : "success",
-        message:
-          `글 ${data?.updated ?? 0}개를 고쳤습니다` +
-          (missing > 0 ? `. ${missing}개는 이미 지워져 고치지 못했습니다` : ""),
+        type: reasons.length > 0 ? "info" : "success",
+        message: [`글 ${data?.updated ?? 0}개를 고쳤습니다`, ...reasons].join(". "),
       });
       const opened = useArticleStore.getState().activeArticle?.id;
       if (opened !== undefined && selected.has(opened)) {

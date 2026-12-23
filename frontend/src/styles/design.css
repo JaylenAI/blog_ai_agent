@@ -1087,6 +1087,7 @@ table.cmp .num { font-variant-numeric: tabular-nums; font-family: var(--font-mon
 .dash-status.draft { background: var(--bg-sub); color: var(--text-muted); }
 .dash-status.active { background: oklch(70% 0.15 200 / 0.15); color: oklch(50% 0.15 200); }
 .dash-status.review { background: oklch(70% 0.1 60 / 0.15); color: oklch(55% 0.1 60); }
+.dash-status.ready { background: var(--accent-soft); color: var(--accent); }
 .dash-status.done { background: oklch(70% 0.15 145 / 0.15); color: oklch(45% 0.15 145); }
 .dash-status.failed { background: oklch(55% 0.2 25 / 0.15); color: oklch(55% 0.2 25); }
 .dash-status-select {

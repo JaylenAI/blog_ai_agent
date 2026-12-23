@@ -4,6 +4,7 @@ import { useAppStore } from "../../stores/app-store";
 import type { PublishKit } from "../../types/publish";
 import { Icons } from "../common/Icons";
 import type { CopyText } from "./copy-text";
+import { PublicationBar } from "./PublicationBar";
 import { HtmlTab } from "./tabs/HtmlTab";
 import { ImagesTab } from "./tabs/ImagesTab";
 import { MarkdownTab } from "./tabs/MarkdownTab";
@@ -41,7 +42,7 @@ interface Props {
 }
 
 export function PublishKitModal({ articleId, onClose }: Props) {
-  const { kit, error, drawingsReady, failedDrawings } = usePublishKit(articleId);
+  const { kit, error, drawingsReady, failedDrawings, applyArticle } = usePublishKit(articleId);
   const [tab, setTab] = useState<Tab>("markdown");
   const addToast = useAppStore((s) => s.addToast);
 
@@ -142,6 +143,10 @@ export function PublishKitModal({ articleId, onClose }: Props) {
             <div className="pk-empty">불러오는 중...</div>
           )}
         </div>
+
+        {kit?.markdown && (
+          <PublicationBar articleId={articleId} kit={kit} onChange={applyArticle} />
+        )}
       </div>
     </div>
   );

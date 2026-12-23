@@ -1,4 +1,4 @@
-import type { ArticleStatus } from "./article";
+import type { Article, ArticleStatus } from "./article";
 
 export interface PublishKitImage {
   name: string;
@@ -45,4 +45,12 @@ export interface PublishKit {
   thumbnail_url: string | null;
   word_count: number;
   status: ArticleStatus;
+  published_url: string;
+  published_at: string | null;
+}
+
+export interface PublicationResult {
+  article: Article;
+  /** 저장해 둔 Obsidian 노트를 고치지 못한 이유. 발행 기록은 남았다. */
+  obsidian_error: string;
 }

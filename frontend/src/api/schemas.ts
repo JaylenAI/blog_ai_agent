@@ -9,6 +9,7 @@ export const ArticleStatusSchema = z.enum([
   "validating",
   "review",
   "gate_one",
+  "ready",
   "published",
   "failed",
 ]);
@@ -28,6 +29,9 @@ export const ArticleSchema = z.object({
   reference_count: z.number(),
   section_count: z.number(),
   thumbnail_path: z.string(),
+  published_at: z.string().nullable(),
+  published_url: z.string(),
+  scheduled_at: z.string().nullable(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -154,6 +158,13 @@ export const PublishKitSchema = z.object({
   thumbnail_url: z.string().nullable(),
   word_count: z.number(),
   status: ArticleStatusSchema,
+  published_url: z.string(),
+  published_at: z.string().nullable(),
+});
+
+export const PublicationResultSchema = z.object({
+  article: ArticleSchema,
+  obsidian_error: z.string(),
 });
 
 export const ObsidianSettingsSchema = z.object({
