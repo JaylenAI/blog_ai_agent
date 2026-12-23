@@ -66,9 +66,14 @@
   --radius-xl: 16px;
   --radius-full: 999px;
 
-  /* 시간. 색이 바뀔 때, 나타날 때 */
+  /* 시간과 곡선. 상태가 바뀔 때만, 한 번에 한 곳만 움직인다. */
   --t-color: 150ms ease;
-  --t-enter: 240ms ease-out;
+  --t-enter: 240ms cubic-bezier(0.22, 1, 0.36, 1); /* 나타남, 자리 옮김 */
+  --t-exit: 160ms ease-in; /* 사라짐은 나타남보다 짧게 */
+  --t-done: 300ms cubic-bezier(0.34, 1.56, 0.64, 1); /* 끝났다는 작은 표시에만 */
+  --t-shake: 360ms ease-out; /* 받아들이지 않은 입력 */
+  --t-reveal: 420ms cubic-bezier(0.22, 1, 0.36, 1); /* 테마 */
+  --stagger: 30ms;
 
   --sidebar-w: clamp(240px, 16vw, 320px);
   --run-w: clamp(340px, 22vw, 480px);
