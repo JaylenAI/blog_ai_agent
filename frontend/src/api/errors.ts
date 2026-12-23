@@ -22,3 +22,8 @@ export class NetworkError extends Error {
     this.name = "NetworkError";
   }
 }
+
+/** 화면에 보여 줄 실패 이유. */
+export function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : "알 수 없는 오류";
+}

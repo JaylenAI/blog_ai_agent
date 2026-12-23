@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/client";
+import { reasonOf } from "../../api/errors";
 import { useArticles } from "../../hooks/use-articles";
 import { useAppStore } from "../../stores/app-store";
 import type { BatchUpdateRequest } from "../../types/settings";
@@ -50,7 +51,7 @@ export function BatchEditPanel() {
       setSelected(new Set());
       await refetch();
     } catch (err) {
-      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      const reason = reasonOf(err);
       addToast({ type: "error", message: `일괄 편집 실패: ${reason}` });
     } finally {
       setSaving(false);

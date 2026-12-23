@@ -6,6 +6,7 @@ import { useArticles } from "../../hooks/use-articles";
 import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
 import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
 import { api } from "../../api/client";
+import { reasonOf } from "../../api/errors";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
 import { Topbar } from "./Topbar";
@@ -66,7 +67,7 @@ export function AppShell() {
   const loadProfile = useProfileStore((s) => s.load);
   useEffect(() => {
     loadProfile().catch((err: unknown) => {
-      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      const reason = reasonOf(err);
       addToast({ type: "error", message: `프로필을 불러오지 못했습니다: ${reason}` });
     });
   }, [loadProfile, addToast]);
@@ -103,7 +104,7 @@ export function AppShell() {
         await startArticle(options);
         void refetch();
       } catch (err) {
-        const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+        const reason = reasonOf(err);
         addToast({ type: "error", message: `글 생성 실패: ${reason}` });
       }
     },

@@ -115,7 +115,7 @@ export const api = {
         body: JSON.stringify({ content }),
       }),
     saveObsidian: (id: number) =>
-      request<{ success: boolean; path?: string }>(`/articles/${id}/save-obsidian`, {
+      request<{ path: string; name: string }>(`/articles/${id}/save-obsidian`, {
         method: "POST",
       }),
     listVersions: (id: number) =>

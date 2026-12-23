@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { reasonOf } from "../api/errors";
 import { drawMissing } from "../services/publish/drawings";
 import type { PublishKit } from "../types/publish";
 
@@ -41,7 +42,7 @@ export function usePublishKit(articleId: number): PublishKitState {
     };
 
     load().catch((error: unknown) => {
-      update({ error: error instanceof Error ? error.message : String(error) });
+      update({ error: reasonOf(error) });
     });
     return () => {
       current = false;
