@@ -32,6 +32,7 @@ _FIELD_LABELS = {
     "hook_id": "웹훅 번호",
     "version_id": "버전 번호",
     "feedback": "고칠 점",
+    "sections": "섹션",
     "tags": "태그",
     "images": "그림을 담는 방식",
     "scheduled_at": "발행 예정일",

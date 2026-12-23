@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -66,6 +66,8 @@ class PipelineStartRequest(BaseModel):
 
 class ReviseRequest(BaseModel):
     feedback: str = Field(min_length=1, max_length=4000)
+    # 최종 검수에서 고칠 섹션의 번호(1부터). 비우면 글 전체에서 고친다.
+    sections: list[Annotated[int, Field(ge=1)]] = []
 
 
 class ValidateOnlyRequest(BaseModel):
@@ -87,9 +89,20 @@ class CheckItem(BaseModel):
     by: Literal["rule", "model"]
 
 
+class PublishCheckItem(BaseModel):
+    """발행하기 전에 사람이 직접 확인하는 것."""
+
+    model_config = {"from_attributes": True}
+
+    id: str
+    label: str
+    hint: str
+
+
 class PipelineGuide(BaseModel):
     """글이 어떤 자료와 기준으로 만들어지는지."""
 
     sources: list[ResearchSourceInfo]
     min_references: int
     checks: list[CheckItem]
+    publish_checklist: list[PublishCheckItem]

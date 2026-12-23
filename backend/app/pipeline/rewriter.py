@@ -1,13 +1,13 @@
-"""검증에 걸린 섹션만 골라 고쳐 쓴다. 나머지 섹션은 한 글자도 바꾸지 않는다."""
+"""완성된 본문에서 필요한 섹션만 골라 고쳐 쓴다. 나머지 섹션은 한 글자도 바꾸지 않는다."""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 
 from app.claude.client import ClaudeClient
-from app.claude.prompts.rewriter import RewriterPrompt
+from app.claude.prompts.rewriter import RevisionPrompt, RewriterPrompt, SectionEditPrompt
 from app.pipeline.brief import ArticleBrief
 from app.pipeline.rule_checks import CHARS_TOLERANCE
 from app.schemas.settings import BrandPersona
@@ -49,13 +49,24 @@ class Rewrite:
 
 # (끝난 수, 전체 수, 방금 끝난 섹션의 제목)
 SectionDone = Callable[[int, int, str], None]
+# (원문, 고친 글, 겨냥한 글자 수) → 받아들일 글. 쓸 수 없으면 ValueError.
+Accept = Callable[[str, str, int], str]
+
+
+@dataclass(frozen=True)
+class _Edit:
+    """섹션을 고치는 방법."""
+
+    prompt: SectionEditPrompt
+    accept: Accept
+    # 지금 분량에 곱해 겨냥할 분량을 정한다.
+    scale: float = 1.0
 
 
 class ArticleRewriter:
     def __init__(self, claude: ClaudeClient, persona: BrandPersona | None = None) -> None:
         self._claude = claude
         self._persona = persona
-        self._prompt = RewriterPrompt()
 
     async def rewrite(
         self,
@@ -63,6 +74,38 @@ class ArticleRewriter:
         findings: Iterable[Finding],
         brief: ArticleBrief,
         *,
+        drafts: Drafts,
+        on_section: SectionDone,
+    ) -> Rewrite:
+        """검증에 걸린 섹션을 고쳐 쓴다."""
+        edit = _Edit(
+            RewriterPrompt(), _accept_fix, _length_scale(len(content), brief.plan.chars)
+        )
+        return await self._apply(content, findings, edit, brief, drafts, on_section)
+
+    async def revise(
+        self,
+        content: str,
+        request: str,
+        sections: Collection[int],
+        brief: ArticleBrief,
+        *,
+        drafts: Drafts,
+        on_section: SectionDone,
+    ) -> Rewrite:
+        """사람이 적은 요청을 반영한다. 섹션을 고르지 않았으면 모든 섹션에 묻는다."""
+        chosen = frozenset(sections or range(len(split_sections(content))))
+        edit = _Edit(RevisionPrompt(), accept_revision)
+        return await self._apply(
+            content, [Finding(request, chosen)], edit, brief, drafts, on_section
+        )
+
+    async def _apply(
+        self,
+        content: str,
+        findings: Iterable[Finding],
+        edit: _Edit,
+        brief: ArticleBrief,
         drafts: Drafts,
         on_section: SectionDone,
     ) -> Rewrite:
@@ -76,15 +119,14 @@ class ArticleRewriter:
             return Rewrite(content)
 
         headings = "\n".join(section_heading(section) for section in sections)
-        scale = _length_scale(len(content), brief.plan.chars)
         done = 0
 
         async def improve(index: int, messages: list[str]) -> str | ValueError | RuntimeError:
             nonlocal done
             # 첫 섹션 앞에 붙은 글 제목은 고치지 않는다.
             lead, section = split_lead(sections[index])
-            target = round(len(section) * scale)
-            prompt = self._prompt.render(
+            target = round(len(section) * edit.scale)
+            prompt = edit.prompt.render(
                 topic=brief.topic,
                 title=brief.title,
                 references=brief.references,
@@ -92,13 +134,13 @@ class ArticleRewriter:
                 format_spec=brief.format_spec,
                 persona=self._persona,
                 headings=headings,
-                findings="\n".join(f"- {message}" for message in messages),
+                notes="\n".join(f"- {message}" for message in messages),
                 section=section,
                 current_chars=f"{len(section):,}",
                 target_chars=f"{target:,}",
             )
             try:
-                return lead + await self._ask(prompt, section, target, drafts)
+                return lead + await self._ask(prompt, section, target, edit.accept, drafts)
             except (ValueError, RuntimeError) as e:
                 logger.warning("섹션 %d 고쳐 쓰기 실패 (원문 유지): %s", index + 1, e)
                 return e
@@ -106,6 +148,7 @@ class ArticleRewriter:
                 done += 1
                 on_section(done, len(by_section), section_heading(section).lstrip("# "))
 
+        on_section(0, len(by_section), "")
         order = sorted(by_section)
         answers = await asyncio.gather(*(improve(index, by_section[index]) for index in order))
         rewritten, failures = [], {}
@@ -117,14 +160,21 @@ class ArticleRewriter:
                 rewritten.append(index)
         return Rewrite("\n\n".join(sections) if rewritten else content, rewritten, failures)
 
-    async def _ask(self, prompt: str, section: str, target: int, drafts: Drafts) -> str:
+    async def _ask(
+        self, prompt: str, section: str, target: int, accept: Accept, drafts: Drafts
+    ) -> str:
         if (saved := drafts.find(prompt)) is not None:
             return saved
         response = await self._claude.run(prompt)
-        answer = strip_wrapping_code_fence(response.text.strip()).strip()
-        kept = keep_structure(section, answer, min_chars=round(target * MIN_KEPT_SHARE))
+        # 「고친 섹션입니다」 처럼 소제목 앞에 붙인 말은 글이 아니다.
+        _, answer = split_lead(strip_wrapping_code_fence(response.text.strip()).strip())
+        kept = accept(section, answer, target)
         drafts.keep(prompt, kept)
         return kept
+
+
+def _accept_fix(before: str, after: str, target: int) -> str:
+    return keep_structure(before, after, min_chars=round(target * MIN_KEPT_SHARE))
 
 
 def keep_structure(before: str, after: str, *, min_chars: int) -> str:
@@ -145,6 +195,19 @@ def keep_structure(before: str, after: str, *, min_chars: int) -> str:
     if len(after) < min_chars:
         raise ValueError(f"내용이 너무 줄었습니다 ({len(after):,}자)")
     return replace_code_blocks(after, originals)
+
+
+def accept_revision(before: str, after: str, _target: int = 0) -> str:
+    """사람이 요청한 수정은 넓게 받아들인다. 글이 깨지는 것만 막는다."""
+    if len(split_sections(after)) != 1:
+        raise ValueError("섹션 하나로 돌아오지 않았습니다")
+    if not after.partition("\n")[2].strip():
+        raise ValueError("본문 없이 소제목만 돌아왔습니다")
+    if after.count("```") % 2:
+        raise ValueError("답이 코드 블록 중간에서 끊겼습니다")
+    if set(image_paths(after)) - set(image_paths(before)):
+        raise ValueError("없는 이미지를 넣었습니다")
+    return after
 
 
 def _length_scale(chars: int, allowed: tuple[int, int]) -> float:

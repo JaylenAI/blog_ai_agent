@@ -1,6 +1,6 @@
 import pytest
 
-from app.pipeline.rewriter import keep_structure
+from app.pipeline.rewriter import accept_revision, keep_structure
 
 BEFORE = """## 2. 구조
 
@@ -41,3 +41,23 @@ def test_answer_that_lost_something_is_refused(old: str, new: str, reason: str) 
 def test_answer_that_shrank_too_much_is_refused() -> None:
     with pytest.raises(ValueError, match="너무 줄었습니다"):
         keep_structure(BEFORE, BEFORE, min_chars=len(BEFORE) + 1)
+
+
+def test_requested_change_may_touch_heading_and_code() -> None:
+    after = BEFORE.replace("구조", "새 구조", 1).replace('print("원문")', 'print("새 예제")')
+    assert accept_revision(BEFORE, after) == after
+
+
+@pytest.mark.parametrize(
+    ("after", "reason"),
+    [
+        ("바꿀 곳이 없습니다", "섹션 하나"),
+        (f"{BEFORE}\n\n## 3. 나눈 섹션\n\n내용", "섹션 하나"),
+        ("## 2. 구조\n", "소제목만"),
+        ("## 2. 구조\n\n```python\nprint(", "코드 블록"),
+        ("## 2. 구조\n\n![새 그림](images/none.svg)", "없는 이미지"),
+    ],
+)
+def test_requested_change_that_breaks_the_article_is_refused(after: str, reason: str) -> None:
+    with pytest.raises(ValueError, match=reason):
+        accept_revision(BEFORE, after)

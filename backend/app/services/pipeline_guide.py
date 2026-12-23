@@ -4,9 +4,10 @@ from app.claude.prompts.validator import CLAUDE_VALIDATION_ITEMS
 from app.config import settings
 from app.formats import get_format_registry
 from app.formats.registry import DEFAULT_FORMAT
+from app.pipeline.gates.publish_checklist import PUBLISH_CHECKLIST
 from app.pipeline.rule_checks import rule_items
 from app.pipeline.sources import RESEARCH_SOURCES
-from app.schemas.pipeline import CheckItem, PipelineGuide, ResearchSourceInfo
+from app.schemas.pipeline import CheckItem, PipelineGuide, PublishCheckItem, ResearchSourceInfo
 
 
 def pipeline_guide() -> PipelineGuide:
@@ -22,4 +23,5 @@ def pipeline_guide() -> PipelineGuide:
                 for category, item in CLAUDE_VALIDATION_ITEMS
             ),
         ],
+        publish_checklist=[PublishCheckItem.model_validate(check) for check in PUBLISH_CHECKLIST],
     )
