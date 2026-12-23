@@ -41,27 +41,37 @@ function textResponse(text: string, status = 200): Response {
 }
 
 describe("api.articles", () => {
-  it("list fetches with default pagination", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: { items: [], total: 0, page: 1, limit: 20 } }),
-    );
-    const res = await api.articles.list();
-    expect(res.success).toBe(true);
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining("/articles?page=1&limit=20"),
-      expect.any(Object),
-    );
+  const emptyPage = { items: [], total: 0, page: 1, limit: 20, indexing: false };
+
+  it("목록 조건을 주소에 담고 빈 조건은 뺀다", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: emptyPage }));
+    const res = await api.articles.list({
+      q: "C# 입문",
+      status: ["draft", "failed"],
+      sort: "newest",
+      page: 3,
+      limit: undefined,
+    });
+    expect(res.data).toEqual(emptyPage);
+    const url = new URL(String(mockFetch.mock.calls[0]?.[0]), "http://test");
+    expect(url.pathname).toMatch(/\/articles$/);
+    expect([...url.searchParams]).toEqual([
+      ["q", "C# 입문"],
+      ["sort", "newest"],
+      ["page", "3"],
+      ["status", "draft"],
+      ["status", "failed"],
+    ]);
   });
 
-  it("list passes custom page and limit", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: { items: [], total: 0, page: 3, limit: 10 } }),
-    );
-    await api.articles.list(3, 10);
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining("/articles?page=3&limit=10"),
-      expect.any(Object),
-    );
+  it("화면이 그만둔 요청은 연결 오류로 바꾸지 않는다", async () => {
+    const abort = new AbortController();
+    const aborted = new DOMException("그만둠", "AbortError");
+    mockFetch.mockImplementationOnce(() => {
+      abort.abort();
+      return Promise.reject(aborted);
+    });
+    await expect(api.articles.list({}, abort.signal)).rejects.toBe(aborted);
   });
 
   it("get fetches a single article", async () => {

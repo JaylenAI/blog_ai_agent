@@ -92,16 +92,6 @@ describe("useUIStore", () => {
     expect(useArticleStore.getState().articleContent).toBeNull();
   });
 
-  it("addArticle prepends to articles array", () => {
-    const a1 = makeArticle({ id: 1, slug: "a1", topic: "first" });
-    const a2 = makeArticle({ id: 2, slug: "a2", topic: "second" });
-    useArticleStore.getState().addArticle(a1);
-    useArticleStore.getState().addArticle(a2);
-    const articles = useArticleStore.getState().articles;
-    expect(articles).toHaveLength(2);
-    expect(articles[0]!.id).toBe(2);
-  });
-
   it("openGateModal and closeGateModal work correctly", () => {
     useArticleStore.getState().openGateModal({ gate: "gate_one", runId: 42, articleId: 1 });
     expect(useArticleStore.getState().gateModal).toEqual({ gate: "gate_one", runId: 42, articleId: 1 });
