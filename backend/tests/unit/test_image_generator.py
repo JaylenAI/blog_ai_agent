@@ -135,7 +135,7 @@ def mock_claude() -> AsyncMock:
 def mock_fm(tmp_path: Path) -> MagicMock:
     fm = MagicMock()
     fm.write_json = MagicMock()
-    fm.images_dir = MagicMock(return_value=tmp_path)
+    fm.make_images_dir = MagicMock(return_value=tmp_path)
     return fm
 
 
@@ -285,7 +285,7 @@ async def test_generate_all_mixed_results(
         mock_settings.image_generation_timeout = 120
         mock_settings.image_allowed_tools = "Write,Bash"
         gen = ImageGenerator(mock_claude, mock_fm)
-        gen._fm.images_dir = MagicMock(return_value=tmp_path)
+        gen._fm.make_images_dir = MagicMock(return_value=tmp_path)
 
     ok_file = tmp_path / "ok.svg"
     ok_file.write_text(

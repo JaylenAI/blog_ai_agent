@@ -65,11 +65,8 @@ async def test_get_calendar_with_articles(client: AsyncClient) -> None:
 
 async def test_schedule_article_success(client: AsyncClient) -> None:
     article = _make_article(1, "글1", "주제1")
-    mock_session = AsyncMock()
     mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=article)
-    mock_service._repo = MagicMock()
-    mock_service._repo._session = mock_session
+    mock_service.schedule = AsyncMock(return_value=article)
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service
@@ -88,7 +85,7 @@ async def test_schedule_article_success(client: AsyncClient) -> None:
 
 async def test_schedule_article_not_found(client: AsyncClient) -> None:
     mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=None)
+    mock_service.schedule = AsyncMock(return_value=None)
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service
@@ -105,12 +102,9 @@ async def test_schedule_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_unschedule_article_success(client: AsyncClient) -> None:
-    article = _make_article(1, "글1", "주제1", scheduled_at=datetime(2026, 6, 1))
-    mock_session = AsyncMock()
+    article = _make_article(1, "글1", "주제1")
     mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=article)
-    mock_service._repo = MagicMock()
-    mock_service._repo._session = mock_session
+    mock_service.schedule = AsyncMock(return_value=article)
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service
@@ -126,7 +120,7 @@ async def test_unschedule_article_success(client: AsyncClient) -> None:
 
 async def test_unschedule_article_not_found(client: AsyncClient) -> None:
     mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=None)
+    mock_service.schedule = AsyncMock(return_value=None)
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service

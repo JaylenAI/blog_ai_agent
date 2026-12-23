@@ -72,7 +72,7 @@ class ImageGenerator:
     async def generate_image(
         self, slug: str, spec: dict, topic: str
     ) -> dict:
-        images_dir = self._fm.images_dir(slug)
+        images_dir = self._fm.make_images_dir(slug)
         filename = spec.get("filename", "image.svg")
 
         try:

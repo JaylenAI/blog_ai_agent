@@ -7,21 +7,22 @@ def _make_manager(tmp_path: Path) -> FileManager:
     return FileManager(base_dir=tmp_path)
 
 
-def test_article_dir_created(tmp_path: Path) -> None:
+def test_reading_does_not_create_folders(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
-    path = fm.article_dir("test-slug")
 
-    assert path.exists()
+    assert fm.read_text("test-slug", "final.md") is None
+    assert fm.exists("test-slug", "final.md") is False
+    assert fm.list_images("test-slug") == []
+    assert fm.backup_content("test-slug") is None
+    assert fm.has_article("test-slug") is False
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_make_images_dir_creates_folder(tmp_path: Path) -> None:
+    path = _make_manager(tmp_path).make_images_dir("test-slug")
+
+    assert path == tmp_path / "test-slug" / "images"
     assert path.is_dir()
-    assert path.name == "test-slug"
-
-
-def test_images_dir_created(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    path = fm.images_dir("test-slug")
-
-    assert path.exists()
-    assert path.name == "images"
 
 
 def test_write_and_read_text(tmp_path: Path) -> None:

@@ -50,13 +50,9 @@ async def schedule_article(
     data: ScheduleRequest,
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[CalendarEntry]:
-    article = await service.get_by_id(article_id)
+    article = await service.schedule(article_id, data.scheduled_at)
     if not article:
         return ApiResponse(success=False, error="아티클을 찾을 수 없습니다")
-
-    article.scheduled_at = data.scheduled_at
-    await service._repo._session.flush()
-    await service._repo._session.commit()
 
     return ApiResponse(
         success=True,
@@ -76,12 +72,8 @@ async def unschedule_article(
     article_id: int,
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[dict]:
-    article = await service.get_by_id(article_id)
+    article = await service.schedule(article_id, None)
     if not article:
         return ApiResponse(success=False, error="아티클을 찾을 수 없습니다")
-
-    article.scheduled_at = None
-    await service._repo._session.flush()
-    await service._repo._session.commit()
 
     return ApiResponse(success=True, data={"article_id": article_id, "scheduled_at": None})

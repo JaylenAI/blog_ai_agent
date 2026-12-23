@@ -1,4 +1,6 @@
-from app.utils.slug import generate_slug
+from pathlib import Path
+
+from app.utils.slug import MAX_SLUG_BYTES, generate_slug
 
 
 def test_basic_slug() -> None:
@@ -35,3 +37,11 @@ def test_max_length() -> None:
     long_text = "a" * 300
     slug = generate_slug(long_text)
     assert len(slug) <= 200
+
+
+def test_long_korean_topic_fits_in_a_folder_name(tmp_path: Path) -> None:
+    slug = generate_slug("가" * 500)
+
+    assert len(slug.encode()) <= MAX_SLUG_BYTES
+    assert set(slug) == {"가"}
+    (tmp_path / f"{slug}-10000").mkdir()

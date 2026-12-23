@@ -35,7 +35,7 @@ async def article(client: AsyncClient, tmp_path: Path) -> tuple[str, str, FileMa
     slug = data["slug"]
     fm.write_text(slug, "final.md", MARKDOWN)
     fm.write_json(slug, "meta.json", {"seo_keywords": ["AI", "RAG"], "category": "기술"})
-    (fm.images_dir(slug) / "arch.svg").write_text(SVG)
+    (fm.make_images_dir(slug) / "arch.svg").write_text(SVG)
     return f"/api/v1/articles/{data['id']}", slug, fm
 
 

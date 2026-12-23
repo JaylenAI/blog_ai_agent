@@ -8,6 +8,7 @@ from app.dependencies import get_claude_client, get_file_manager, get_pipeline_s
 from app.models.pipeline_run import PipelineStage, PipelineStatus
 from app.models.validation import ValidationCategory
 from app.pipeline.base import PipelineEvent
+from tests.mocks import mock_file_manager
 
 MOCK_ROUTER_RESPONSE = {
     "slug": "what-is-ai",
@@ -172,7 +173,7 @@ def _setup_mocks(
             MOCK_VALIDATOR_RESPONSE,
         ]
 
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
 
     if full_pipeline:
 
@@ -266,7 +267,7 @@ async def test_start_pipeline_returns_run_id(client: AsyncClient) -> None:
 
 async def test_start_pipeline_article_not_found(client: AsyncClient) -> None:
     mock_claude = AsyncMock()
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
 
     client._transport.app.dependency_overrides[get_claude_client] = lambda: mock_claude
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm
@@ -282,7 +283,7 @@ async def test_start_pipeline_article_not_found(client: AsyncClient) -> None:
 async def test_start_pipeline_claude_failure(client: AsyncClient) -> None:
     mock_claude = AsyncMock()
     mock_claude.run_json.side_effect = RuntimeError("CLI not found")
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
 
     client._transport.app.dependency_overrides[get_claude_client] = lambda: mock_claude
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm

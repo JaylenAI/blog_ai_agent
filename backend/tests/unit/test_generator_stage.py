@@ -102,7 +102,7 @@ def _make_stage(
         return None
 
     mock_fm.read_json.side_effect = read_json_side_effect
-    mock_fm.images_dir.return_value = MagicMock()
+    mock_fm.make_images_dir.return_value = MagicMock()
 
     stage = GeneratorStage(mock_claude, mock_fm)
 

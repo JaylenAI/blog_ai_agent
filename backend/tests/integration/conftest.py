@@ -16,6 +16,7 @@ from app.dependencies import get_db
 from app.main import create_app
 from app.models.base import Base
 from app.utils.file_manager import FileManager
+from tests.mocks import mock_file_manager
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -302,7 +303,7 @@ def build_mock_claude(*, full_pipeline: bool = False) -> AsyncMock:
 def build_mock_file_manager(
     *, with_content: bool = False
 ) -> MagicMock:
-    mock = MagicMock(spec=FileManager)
+    mock = mock_file_manager()
     if with_content:
         def read_json_effect(
             slug: str, filename: str
