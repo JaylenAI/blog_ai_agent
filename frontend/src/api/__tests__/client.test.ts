@@ -89,7 +89,7 @@ describe("api.articles", () => {
       jsonResponse({ success: true, data: { id: 1, topic: "MCP" } }),
     );
     await api.articles.create("MCP", "제목", "concept");
-    const [, opts] = mockFetch.mock.calls[0];
+    const [, opts] = mockFetch.mock.lastCall ?? [];
     expect(opts.method).toBe("POST");
     const body = JSON.parse(opts.body);
     expect(body.topic).toBe("MCP");
@@ -133,7 +133,7 @@ describe("api.articles", () => {
   it("getHtml asks for the image mode and unwraps the HTML", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: "<h1>test</h1>" }));
     const result = await api.articles.getHtml(1, "placeholder");
-    expect(mockFetch.mock.calls[0][0]).toContain("/articles/1/html?images=placeholder");
+    expect(mockFetch.mock.lastCall?.[0]).toContain("/articles/1/html?images=placeholder");
     expect(result.data).toBe("<h1>test</h1>");
   });
 
