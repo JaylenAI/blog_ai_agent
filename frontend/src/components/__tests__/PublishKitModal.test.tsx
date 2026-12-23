@@ -1,12 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { clickBackdrop, pressEscape } from "../../test/dialog";
+import { makeGuide } from "../../test/run-fixtures";
 import { PublishKitModal } from "../publish/PublishKitModal";
 import { shortenDataUris } from "../publish/tabs/HtmlTab";
 
 const mockGet = vi.fn();
 const mockGetHtml = vi.fn();
 const mockDraw = vi.fn();
+const mockGuide = vi.fn();
 
 vi.mock("../../services/publish/drawings", () => ({
   drawMissing: (...args: unknown[]) => mockDraw(...args),
@@ -14,6 +16,7 @@ vi.mock("../../services/publish/drawings", () => ({
 
 vi.mock("../../api/client", () => ({
   api: {
+    pipeline: { guide: () => mockGuide() },
     publishKit: { get: (...args: unknown[]) => mockGet(...args) },
     articles: { getHtml: (...args: unknown[]) => mockGetHtml(...args) },
   },
@@ -78,6 +81,7 @@ describe("PublishKitModal", () => {
     mockGet.mockResolvedValue({ success: true, data: mockKit });
     mockGetHtml.mockResolvedValue({ success: true, data: "<h1>테스트</h1>" });
     mockDraw.mockResolvedValue({ drawn: 0, failed: 0 });
+    mockGuide.mockResolvedValue({ success: true, data: makeGuide() });
   });
 
   it("renders header with title and word count", async () => {
@@ -140,7 +144,7 @@ describe("PublishKitModal", () => {
     await waitFor(() => screen.getByText("참고자료"));
     fireEvent.click(screen.getByText("참고자료"));
     await waitFor(() => {
-      expect(screen.getByText("공식")).toBeInTheDocument();
+      expect(screen.getByText("공식 문서")).toBeInTheDocument();
       expect(screen.getByText("GitHub")).toBeInTheDocument();
     });
   });

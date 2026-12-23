@@ -102,7 +102,7 @@ describe("Editor", () => {
       baseArticle,
     );
     render(<Editor article={baseArticle} />);
-    expect(screen.getByText("Researcher · 자료수집 중")).toBeInTheDocument();
+    expect(screen.getByText("자료 조사 중")).toBeInTheDocument();
   });
 
   it("renders markdown content when available", () => {

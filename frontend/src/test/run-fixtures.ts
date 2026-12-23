@@ -1,6 +1,7 @@
 import type { ApiResponse, Article, ArticleListItem, ArticlePage, Page } from "../types/article";
 import type {
   PipelineEvent,
+  PipelineGuide,
   PipelineRun,
   PipelineRunListItem,
   ValidationItem,
@@ -58,6 +59,24 @@ export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun
     status: "running",
     started_at: "2026-01-01T00:00:00Z",
     completed_at: null,
+    stage_durations: {},
+    ...overrides,
+  };
+}
+
+/** 자료를 찾는 곳과 검증 항목 API 의 답. */
+export function makeGuide(overrides: Partial<PipelineGuide> = {}): PipelineGuide {
+  return {
+    sources: [
+      { id: "official", label: "공식 문서", description: "공식 가이드" },
+      { id: "github", label: "GitHub", description: "예제 코드" },
+      { id: "blog", label: "영문 블로그", description: "해외 기술 블로그" },
+    ],
+    min_references: 8,
+    checks: [
+      { category: "seo", item: "제목 길이", by: "rule" },
+      { category: "geo", item: "인용할 만한 문장", by: "model" },
+    ],
     ...overrides,
   };
 }

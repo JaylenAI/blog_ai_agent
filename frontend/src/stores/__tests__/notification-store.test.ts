@@ -15,14 +15,14 @@ describe("useNotificationStore", () => {
     act(() =>
       useNotificationStore.getState().addNotification({
         type: "gate",
-        title: "Gate 1",
+        title: "아웃라인 검수",
         message: "검수 대기",
       }),
     );
     const notifs = useNotificationStore.getState().notifications;
     expect(notifs).toHaveLength(1);
     expect(notifs[0].type).toBe("gate");
-    expect(notifs[0].title).toBe("Gate 1");
+    expect(notifs[0].title).toBe("아웃라인 검수");
     expect(notifs[0].read).toBe(false);
     expect(notifs[0].id).toBeTruthy();
     expect(notifs[0].timestamp).toBeGreaterThan(0);

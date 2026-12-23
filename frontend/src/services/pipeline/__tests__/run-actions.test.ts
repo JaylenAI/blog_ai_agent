@@ -89,7 +89,7 @@ describe("다른 글을 보고 있을 때", () => {
     const state = useArticleStore.getState();
     expect(state.gateModal).toBeNull();
     expect(state.articleContent).toBe("# 5번 글");
-    expect(toasts()).toEqual([["info", "「뒤에서 도는 글」 Gate 2 검수를 기다립니다"]]);
+    expect(toasts()).toEqual([["info", "「뒤에서 도는 글」 최종 검수를 기다립니다"]]);
     expect(useNotificationStore.getState().notifications[0]).toMatchObject({ articleId: 4, runId: 8 });
     expect(run(5)).toBeUndefined();
   });
