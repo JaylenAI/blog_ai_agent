@@ -11,9 +11,9 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
-/** load 나 version 이 바뀔 때마다 다시 읽는다. 그 전에 보낸 요청은 그만둔다. */
+/** load 나 version 이 바뀔 때마다 다시 읽는다. 그 전에 보낸 요청은 그만둔다. load 가 null 이면 기다린다. */
 export function useLoaded<T>(
-  load: (signal: AbortSignal) => Promise<ApiResponse<T>>,
+  load: ((signal: AbortSignal) => Promise<ApiResponse<T>>) | null,
   version: number,
 ): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
@@ -22,6 +22,7 @@ export function useLoaded<T>(
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!load) return;
     const abort = new AbortController();
     setLoading(true);
     load(abort.signal)
