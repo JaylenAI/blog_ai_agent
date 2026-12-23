@@ -79,7 +79,7 @@ async def test_publisher_no_final_md() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "final.md" in result.error
+    assert result.error == "발행할 본문이 없습니다"
 
 
 @patch("app.pipeline.stages.s6_publisher.render_diagrams", return_value=0)

@@ -106,7 +106,7 @@ async def test_validator_no_final_md() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "final.md" in result.error
+    assert result.error == "검증할 본문이 없습니다"
 
 
 async def test_validator_saves_critique_json() -> None:
