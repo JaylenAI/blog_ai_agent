@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Dialog } from "../common/Dialog";
 import { ToastContainer } from "../common/ToastContainer";
+import { TOAST } from "../../constants/ui";
 import { useToastStore } from "../../stores/toast-store";
 
 describe("ToastContainer", () => {
@@ -89,6 +90,24 @@ describe("ToastContainer", () => {
     expect(useToastStore.getState().toasts).toHaveLength(1);
 
     vi.advanceTimersByTime(5000);
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+
+    vi.useRealTimers();
+  });
+
+  it("올려 둔 채로 창이 닫혀도 알림은 때가 되면 사라진다", () => {
+    vi.useFakeTimers();
+    const dialog = (
+      <Dialog label="창" onClose={() => {}}>
+        내용
+      </Dialog>
+    );
+    const { rerender } = render(<>{dialog}<ToastContainer /></>);
+    act(() => useToastStore.getState().addToast({ type: "error", message: "실패" }));
+    fireEvent.pointerEnter(screen.getByRole("region", { name: "알림" }));
+
+    rerender(<>{null}<ToastContainer /></>);
+    act(() => vi.advanceTimersByTime(TOAST.AUTO_DISMISS_MS));
     expect(useToastStore.getState().toasts).toHaveLength(0);
 
     vi.useRealTimers();

@@ -39,6 +39,19 @@ export function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
   // 창이 떠 있으면 그 밖은 누를 수 없다. 알림을 맨 위 창 안에 그려 가려지지 않게 한다.
   const topDialog = useDialogStore((s) => s.stack[s.stack.length - 1]);
+
+  if (toasts.length === 0) return null;
+  return createPortal(
+    <ToastRegion toasts={toasts} topDialog={topDialog} />,
+    topDialog ?? document.body,
+  );
+}
+
+/**
+ * 알림이 놓이는 자리. 그리는 곳이 바뀌면 통째로 새로 만들어진다.
+ * 올려 둔 채로 창이 닫히면 벗어났다는 신호가 오지 않으므로, 읽는 중이라는 상태도 여기에 둔다.
+ */
+function ToastRegion({ toasts, topDialog }: { toasts: Toast[]; topDialog: Element | undefined }) {
   const region = useRef<HTMLDivElement>(null);
   const [reading, setReading] = useState(false);
 
@@ -48,9 +61,7 @@ export function ToastContainer() {
     region.current?.style.setProperty("--covered", `${Math.max(0, covered)}px`);
   }, [toasts, topDialog]);
 
-  if (toasts.length === 0) return null;
-
-  return createPortal(
+  return (
     <div
       ref={region}
       className="toasts"
@@ -64,8 +75,7 @@ export function ToastContainer() {
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} paused={reading} />
       ))}
-    </div>,
-    topDialog ?? document.body,
+    </div>
   );
 }
 
