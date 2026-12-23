@@ -91,6 +91,9 @@ export const PipelineGuideSchema = z.object({
   checks: z.array(
     z.object({ category: ValidationCategorySchema, item: z.string(), by: z.enum(["rule", "model"]) }),
   ),
+  publish_checklist: z.array(
+    z.object({ id: z.string(), label: z.string(), hint: z.string() }),
+  ),
 });
 
 export const ValidationItemSchema = z.object({
@@ -99,6 +102,7 @@ export const ValidationItemSchema = z.object({
   passed: z.boolean(),
   score: z.number(),
   message: z.string(),
+  sections: z.array(z.number()),
 });
 
 export const ValidationSummarySchema = z.object({
@@ -120,10 +124,18 @@ export const RewriteSummarySchema = z.object({
   kept_reason: z.string(),
 });
 
+export const RevisionSummarySchema = z.object({
+  request: z.string(),
+  sections: z.array(z.number()),
+  kept_reason: z.string(),
+});
+
 export const ValidationReportSchema = z.object({
   validations: z.array(ValidationItemSchema),
   summary: ValidationSummarySchema,
   rewrite: RewriteSummarySchema.nullable(),
+  revision: RevisionSummarySchema.nullable(),
+  outdated: z.boolean(),
 });
 
 const LengthPlanSchema = z.object({

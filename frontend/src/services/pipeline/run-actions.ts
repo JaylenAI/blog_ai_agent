@@ -2,12 +2,14 @@ import { api } from "../../api/client";
 import { ApiError, reasonOf } from "../../api/errors";
 import { dataOf } from "../../api/response";
 import type { StageKey } from "../../constants/pipeline-stages";
+import { checklistKey } from "../../constants/storage";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { ArticleLength } from "../../types/article";
 import type { EventType, PipelineEvent } from "../../types/pipeline";
 import { openArticle, reloadArticle } from "../article-actions";
+import { readSaved, save } from "../saved";
 import { restoreArticleRun } from "./restore";
 import { applyRunEffects } from "./run-effects";
 import { EMPTY_RUN, withServerRun, type ArticleRun } from "./run-state";
@@ -103,17 +105,36 @@ export async function approveGate(articleId: number, runId: number): Promise<voi
   });
 }
 
+/** 아웃라인을 요청대로 다시 짜고 검수로 돌아온다. */
 export async function reviseOutline(
   articleId: number,
   runId: number,
   feedback: string,
 ): Promise<void> {
-  await follow(
-    articleId,
-    `/pipeline/runs/${runId}/reject-and-revise/stream`,
-    { feedback },
-    { ...currentRun(articleId), stage: "outliner", status: "pending" },
-  );
+  await revise(articleId, runId, "outliner", { feedback });
+}
+
+/** 고른 섹션을 요청대로 고치고 다시 검증한 뒤 최종 검수로 돌아온다. 고르지 않으면 글 전체에서 고친다. */
+export async function reviseContent(
+  articleId: number,
+  runId: number,
+  feedback: string,
+  sections: readonly number[],
+): Promise<void> {
+  // 본문이 바뀌면 앞서 확인한 것도 다시 봐야 한다.
+  const key = checklistKey(runId);
+  const checked = readSaved(key);
+  save(key, []);
+  const accepted = await revise(articleId, runId, "validator", { feedback, sections });
+  if (!accepted) save(key, checked);
+}
+
+function revise(articleId: number, runId: number, stage: StageKey, body: object): Promise<boolean> {
+  return follow(articleId, `/pipeline/runs/${runId}/reject-and-revise/stream`, body, {
+    ...currentRun(articleId),
+    stage,
+    status: "pending",
+  });
 }
 
 /** 실패했거나 멈춘 단계부터 이어 간다. 앞 단계의 결과는 그대로 쓴다. */
@@ -132,18 +153,6 @@ export async function continueRun(articleId: number, runId: number): Promise<voi
   // 앞서 끝낸 단계부터 보이도록 지난 기록을 먼저 되살린다.
   await restoreArticleRun(articleId).catch(() => undefined);
   await retryRun(articleId, runId);
-}
-
-/** 검수를 거절하고 실행을 끝낸다. 만들어진 글은 그대로 남는다. */
-export async function rejectGate(articleId: number, runId: number): Promise<void> {
-  try {
-    const res = await api.pipeline.reject(runId);
-    if (!res.success) throw new Error(res.error ?? "서버가 요청을 거부했습니다");
-    usePipelineStore.getState().patchRun(articleId, { status: "cancelled" });
-    useArticleStore.getState().closeGateModal();
-  } catch (err) {
-    useToastStore.getState().addToast({ type: "error", message: `거절 실패: ${reasonOf(err)}` });
-  }
 }
 
 export async function cancelRun(articleId: number, runId: number): Promise<boolean> {

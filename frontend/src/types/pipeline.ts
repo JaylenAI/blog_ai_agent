@@ -39,6 +39,8 @@ export interface ValidationItem {
   passed: boolean;
   score: number;
   message: string;
+  /** 고칠 섹션의 번호(1부터). 비어 있으면 글 전체의 문제다. */
+  sections: number[];
 }
 
 export interface ValidationReport {
@@ -46,6 +48,10 @@ export interface ValidationReport {
   summary: ValidationSummary;
   /** 기준에 못 미쳐 스스로 고쳐 쓴 기록. 고쳐 쓰지 않았으면 null. */
   rewrite: RewriteSummary | null;
+  /** 최종 검수에서 적은 요청을 반영한 기록. 요청하지 않았으면 null. */
+  revision: RevisionSummary | null;
+  /** 검증한 뒤에 본문이 바뀌었다. */
+  outdated: boolean;
 }
 
 export interface RewriteSummary {
@@ -55,6 +61,14 @@ export interface RewriteSummary {
   /** 바뀐 섹션의 번호(1부터) */
   sections: number[];
   /** 원문을 그대로 두었다면 그 이유 */
+  kept_reason: string;
+}
+
+export interface RevisionSummary {
+  request: string;
+  /** 바뀐 섹션의 번호(1부터) */
+  sections: number[];
+  /** 원문을 그대로 둔 곳이 있다면 그 이유 */
   kept_reason: string;
 }
 
@@ -106,6 +120,8 @@ export interface PipelineGuide {
   /** 이보다 적게 모이면 글을 쓰지 않고 멈춘다. */
   min_references: number;
   checks: CheckItem[];
+  /** 발행하기 전에 사람이 직접 확인하는 것. */
+  publish_checklist: PublishCheck[];
 }
 
 export interface ResearchSource {
@@ -119,4 +135,10 @@ export interface CheckItem {
   item: string;
   /** 규칙으로 재는지, 모델에게 묻는지 */
   by: "rule" | "model";
+}
+
+export interface PublishCheck {
+  id: string;
+  label: string;
+  hint: string;
 }

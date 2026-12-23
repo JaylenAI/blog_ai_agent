@@ -43,6 +43,8 @@ export const CONTENT_PREVIEW = {
 
 export const INPUT_LIMITS = {
   AVATAR_INITIALS_MAX: 4,
+  /** 검수에서 적는 수정 요청. 서버도 이만큼만 받는다. */
+  FEEDBACK_MAX: 4_000,
   MAX_IMAGES_PER_ARTICLE: 10,
   MAX_TAGS: 10,
 } as const;
