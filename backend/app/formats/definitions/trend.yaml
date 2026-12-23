@@ -3,6 +3,7 @@ name: 트렌드 분석형
 name_en: Trend Analysis
 description: 기술 동향과 산업 변화를 데이터 기반으로 분석하는 형식
 icon: "\U0001F4CA"
+example_topic: "한국어 LLM 파인튜닝 비용 분석"
 
 structure:
   intro_style: "최근 뉴스/데이터 인용으로 변화의 신호 제시 → 이 변화가 왜 중요한지 → 분석 범위"

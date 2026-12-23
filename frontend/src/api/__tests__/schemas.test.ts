@@ -208,6 +208,7 @@ describe("BlogFormatSchema", () => {
       name_en: "Concept",
       description: "개념 해설",
       icon: "📚",
+      example_topic: "RAG 완벽 가이드",
       plans: {
         standard: { chars: [6000, 8000], sections: { min: 7, max: 9 } },
         long: { chars: [10000, 13000], sections: { min: 9, max: 11 } },
@@ -224,6 +225,7 @@ describe("BlogFormatSchema", () => {
         name_en: "x",
         description: "",
         icon: "",
+        example_topic: "",
         plans: { standard: { chars: [1000, 2000], sections: { min: 1, max: 2 } } },
       }),
     ).toThrow();

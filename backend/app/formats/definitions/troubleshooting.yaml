@@ -3,6 +3,7 @@ name: 트러블슈팅형
 name_en: Troubleshooting Guide
 description: 에러 해결과 디버깅 과정을 체계적으로 정리하는 형식
 icon: "\U0001F527"
+example_topic: "Docker 빌드 캐시가 적용되지 않을 때 해결하기"
 
 structure:
   intro_style: "에러 메시지 직접 인용 → 이 에러를 만나는 전형적인 상황 설명"

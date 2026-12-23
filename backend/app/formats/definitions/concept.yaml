@@ -3,6 +3,7 @@ name: 개념 해설형
 name_en: Concept Explainer
 description: 새로운 기술이나 개념을 깊이 있게 소개하는 형식
 icon: "\U0001F4A1"
+example_topic: "에이전틱 RAG 완벽 가이드"
 
 structure:
   intro_style: "독자의 pain point 공감 → 이 개념이 왜 중요한지 설득 → 글에서 다룰 범위 선언"

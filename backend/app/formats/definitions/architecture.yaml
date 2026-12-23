@@ -3,6 +3,7 @@ name: 아키텍처 설계형
 name_en: Architecture Design Guide
 description: 시스템 설계 의사결정과 인프라 구성을 다루는 형식
 icon: "\U0001F3D7️"
+example_topic: "하루 천만 건을 처리하는 알림 서버 설계"
 
 structure:
   intro_style: "설계 시 가장 먼저 결정해야 할 것 → 잘못된 설계의 대가 → 이 글에서 다루는 설계 범위"

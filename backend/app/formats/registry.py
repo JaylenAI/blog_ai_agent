@@ -61,6 +61,7 @@ class FormatRegistry:
                 name_en=f.name_en,
                 description=f.description,
                 icon=f.icon,
+                example_topic=f.example_topic,
                 plans={length: f.plan(length) for length in ArticleLength},
             )
             for f in self._formats.values()

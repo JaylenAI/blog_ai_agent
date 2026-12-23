@@ -12,6 +12,8 @@ export interface BlogFormat {
   name_en: string;
   description: string;
   icon: string;
+  /** 새 글 화면에서 눌러 쓸 수 있는 주제. 없으면 비어 있다. */
+  example_topic: string;
   plans: Record<ArticleLength, LengthPlan>;
 }
 

@@ -3,6 +3,7 @@ name: 도구 체험기형
 name_en: Tool Review
 description: 새로운 도구나 서비스를 직접 써보고 솔직하게 리뷰하는 형식
 icon: "\U0001F50D"
+example_topic: "Claude Code 한 달 사용 후기"
 
 structure:
   intro_style: "'직접 써보고 나서야 알게 된 것들' → 이 도구를 테스트하게 된 계기 → 리뷰 범위"

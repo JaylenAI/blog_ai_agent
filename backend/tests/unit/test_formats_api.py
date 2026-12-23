@@ -13,6 +13,7 @@ async def test_list_formats(client: AsyncClient) -> None:
     first = body["data"][0]
     assert "id" in first
     assert "name" in first
+    assert all(f["example_topic"] for f in body["data"])
     assert set(first["plans"]) == {"standard", "long"}
     assert set(first["plans"]["long"]) == {"chars", "sections"}
 

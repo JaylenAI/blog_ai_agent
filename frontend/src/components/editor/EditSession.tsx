@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { saveContent } from "../../services/article-content";
+import { MOD_KEY } from "../../services/shortcut";
 import { articleTitle } from "../../stores/article-store";
 import { isDialogOpen } from "../../stores/dialog-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -68,10 +69,10 @@ export function EditSession({ article, saved, draft }: EditSessionProps) {
           tone="primary"
           icon={<Icons.Check s={12} w={2} />}
           onClick={() => void save()}
-          disabled={saving}
-          title="Ctrl+S"
+          busy={saving}
+          tip={`${MOD_KEY} S`}
         >
-          {saving ? "저장 중..." : "저장"}
+          저장
         </Button>
       </div>
       <MarkdownEditor
