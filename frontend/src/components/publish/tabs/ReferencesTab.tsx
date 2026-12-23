@@ -33,7 +33,7 @@ export function ReferencesTab({
   }, {});
 
   return (
-    <div className="pk-references-tab">
+    <div className="pk-scroll">
       <div className="pk-ref-summary">
         총 {references.length}건의 참고자료
         <button
@@ -52,7 +52,7 @@ export function ReferencesTab({
         <div key={type} className="pk-ref-group">
           <div className="pk-ref-group-title">
             {SOURCE_LABELS[type] ?? type}
-            <span className="pk-tab-badge">{refs.length}</span>
+            <span className="tab-badge">{refs.length}</span>
           </div>
           {refs.map((ref, i) => (
             <div key={`${ref.url}-${i}`} className="pk-ref-card">

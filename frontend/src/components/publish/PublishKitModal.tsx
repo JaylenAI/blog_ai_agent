@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { usePublishKit } from "../../hooks/use-publish-kit";
 import { useToastStore } from "../../stores/toast-store";
 import type { PublishKit } from "../../types/publish";
+import { Dialog, DialogHeader } from "../common/Dialog";
 import { Icons } from "../common/Icons";
+import { LoadingSpinner } from "../common/LoadingSpinner";
+import { tabPanelProps, Tabs, type TabItem } from "../common/Tabs";
 import type { CopyText } from "./copy-text";
 import { PublicationBar } from "./PublicationBar";
 import { HtmlTab } from "./tabs/HtmlTab";
@@ -13,12 +16,9 @@ import { ReferencesTab } from "./tabs/ReferencesTab";
 
 type Tab = "markdown" | "html" | "meta" | "references" | "images";
 
-const TABS: {
-  id: Tab;
-  label: string;
-  icon: React.ReactNode;
-  count?: (kit: PublishKit) => number;
-}[] = [
+const PANEL_ID = "publish-kit";
+
+const TABS: readonly (Omit<TabItem<Tab>, "badge"> & { count?: (kit: PublishKit) => number })[] = [
   { id: "markdown", label: "Markdown", icon: <Icons.Doc s={14} /> },
   { id: "html", label: "HTML", icon: <Icons.Hash s={14} /> },
   { id: "meta", label: "메타 정보", icon: <Icons.Tag s={14} /> },
@@ -58,13 +58,7 @@ export function PublishKitModal({ articleId, onClose }: Props) {
     [addToast],
   );
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  const tabs = TABS.map(({ count, ...item }) => ({ ...item, badge: (kit && count?.(kit)) || undefined }));
 
   const renderTab = (loaded: PublishKit) => {
     switch (tab) {
@@ -90,64 +84,30 @@ export function PublishKitModal({ articleId, onClose }: Props) {
   };
 
   return (
-    <div className="pk-overlay" onClick={onClose}>
-      <div
-        className="pk-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pk-modal-title"
-        onClick={(e) => e.stopPropagation()}
+    <Dialog size="xl" className="dialog-tall" onClose={onClose}>
+      <DialogHeader
+        lead={<Icons.Send s={16} />}
+        note={kit && `${kit.title} · ${kit.word_count.toLocaleString()}자`}
       >
-        <div className="pk-header">
-          <div className="pk-header-left">
-            <Icons.Send s={16} />
-            <span className="pk-header-title" id="pk-modal-title">
-              발행 준비
-            </span>
-            {kit && (
-              <span className="pk-header-sub">
-                {kit.title} · {kit.word_count.toLocaleString()}자
-              </span>
-            )}
+        발행 준비
+      </DialogHeader>
+      <div className="dialog-tabs">
+        <Tabs label="발행 준비" panelId={PANEL_ID} items={tabs} value={tab} onChange={setTab} />
+      </div>
+      <div className="dialog-body pk-body" key={tab} {...tabPanelProps(PANEL_ID, tab)}>
+        {kit ? (
+          renderTab(kit)
+        ) : error ? (
+          <div className="empty" role="alert">
+            발행에 쓸 내용을 읽지 못했습니다. {error}
           </div>
-          <button className="pk-close" onClick={onClose} aria-label="닫기">
-            <Icons.X s={16} />
-          </button>
-        </div>
-
-        <div className="pk-tabs">
-          {TABS.map(({ id, label, icon, count }) => {
-            const badge = kit && count ? count(kit) : 0;
-            return (
-              <button
-                key={id}
-                className={`pk-tab ${tab === id ? "active" : ""}`}
-                onClick={() => setTab(id)}
-              >
-                {icon}
-                {label}
-                {badge > 0 && <span className="pk-tab-badge">{badge}</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="pk-body">
-          {kit ? (
-            renderTab(kit)
-          ) : error ? (
-            <div className="pk-empty" role="alert">
-              발행에 쓸 내용을 읽지 못했습니다. {error}
-            </div>
-          ) : (
-            <div className="pk-empty">불러오는 중...</div>
-          )}
-        </div>
-
-        {kit?.markdown && (
-          <PublicationBar articleId={articleId} kit={kit} onChange={applyArticle} />
+        ) : (
+          <LoadingSpinner message="발행에 쓸 내용을 불러오는 중..." />
         )}
       </div>
-    </div>
+      {kit?.markdown && (
+        <PublicationBar articleId={articleId} kit={kit} onChange={applyArticle} />
+      )}
+    </Dialog>
   );
 }

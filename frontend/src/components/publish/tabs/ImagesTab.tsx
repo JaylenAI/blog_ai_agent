@@ -44,7 +44,7 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
   }
 
   return (
-    <div className="pk-images-tab">
+    <div className="pk-scroll">
       {kit.thumbnail_url && (
         <>
           <div className="pk-images-section-title">썸네일</div>
