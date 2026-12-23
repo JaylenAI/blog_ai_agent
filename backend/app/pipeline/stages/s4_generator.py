@@ -84,7 +84,7 @@ class GeneratorStage(Stage):
                 section=section,
                 section_number=i + 1,
                 total_sections=total,
-                previous_sections=sections[-3:],
+                previous_sections=list(sections),
                 references=brief.references,
                 seo_keywords=brief.keywords_text,
                 format_spec=brief.format_spec,

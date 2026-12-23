@@ -7,7 +7,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
-from app.utils.markdown import strip_wrapping_code_fence
+from app.utils.markdown import code_blocks, strip_wrapping_code_fence
 
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec, LengthPlan
@@ -17,6 +17,8 @@ logger = get_logger(__name__)
 
 MAX_SECTION_RETRIES = 2
 MIN_SECTION_CHARS = 100
+# 바로 앞의 이만큼은 글 전체를, 그보다 앞은 코드만 보여 준다.
+RECENT_SECTIONS = 3
 
 
 def _planned_chars(section: dict[str, Any]) -> int | None:
@@ -65,10 +67,10 @@ class SectionWriter:
             f"  - {p}" for p in section.get("key_points", [])
         )
 
-        prev_text = ""
-        if previous_sections:
-            recent = previous_sections[-3:]
-            prev_text = "\n\n---\n\n".join(recent)
+        prev_text = "\n\n---\n\n".join(previous_sections[-RECENT_SECTIONS:])
+        earlier_code = "\n\n".join(
+            block for text in previous_sections[:-RECENT_SECTIONS] for block in code_blocks(text)
+        )
 
         prompt_text = self._prompt.render_section(
             topic=topic,
@@ -78,6 +80,7 @@ class SectionWriter:
             section_number=section_number,
             total_sections=total_sections,
             previous_sections_text=prev_text,
+            earlier_code=earlier_code,
             references=references,
             seo_keywords=seo_keywords,
             format_spec=format_spec,

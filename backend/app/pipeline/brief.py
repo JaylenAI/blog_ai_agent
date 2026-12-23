@@ -22,6 +22,10 @@ def reference_list(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines) or NO_REFERENCES
 
 
+def keyword_list(keywords: list[str]) -> str:
+    return ", ".join(keywords) or NO_KEYWORDS
+
+
 @dataclass(frozen=True)
 class ArticleBrief:
     topic: str
@@ -34,7 +38,7 @@ class ArticleBrief:
 
     @property
     def keywords_text(self) -> str:
-        return ", ".join(self.seo_keywords) or NO_KEYWORDS
+        return keyword_list(self.seo_keywords)
 
     @classmethod
     def load(cls, files: FileManager, stage_input: StageInput) -> ArticleBrief:

@@ -1,6 +1,8 @@
 import pytest
 
+from app.claude.prompts.validator import H2_KEYWORDS_ITEM
 from app.config import settings
+from app.pipeline.reviewer import Review
 from app.pipeline.validation_items import (
     normalize_model_items,
     not_evaluated,
@@ -95,3 +97,13 @@ def test_pass_rate_ignores_what_was_not_evaluated() -> None:
     items = [_raw(), _raw(passed=False), not_evaluated("AI 평가", "시간 초과")]
     assert pass_rate(items) == 0.5
     assert pass_rate([]) == 0.0
+
+
+def test_headings_settled_in_the_outline_are_not_sent_to_the_rewriter() -> None:
+    items = [
+        _raw(item=H2_KEYWORDS_ITEM, passed=False, message="제목", sections=[1]),
+        _raw(item="격식체", passed=False, message="말투", sections=[0]),
+    ]
+    review = Review("본문", items, section_count=3, oracle_used=False)
+    assert [finding.message for finding in review.findings] == ["격식체: 말투"]
+    assert [row["sections"] for row in review.rows] == [[2], [1]]

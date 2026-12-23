@@ -16,6 +16,7 @@ class OutlinerPrompt(PromptTemplate):
         category: str,
         target_audience: str,
         references: str,
+        seo_keywords: str,
         format_spec: FormatSpec,
         plan: LengthPlan,
         feedback: str = "",
@@ -51,6 +52,9 @@ class OutlinerPrompt(PromptTemplate):
 - 섹션 수: {section_min}~{section_max}개
 - 총 분량: {char_min:,}~{char_max:,}자 목표
 - 각 섹션에 다룰 핵심 포인트 3~5개
+- 대섹션 제목: 첫 번째 SEO 키워드나 그 변형에 독자의 검색 의도를 더합니다
+- 들어가며와 마치며를 뺀 제목의 절반 이상에 키워드를 넣되, 되풀이가 어색하면 뺍니다
+  예: "2. 에이전틱 RAG란? 정의와 작동 원리"
 - 참고자료 URL을 관련 섹션에 매핑
 - FAQ 섹션 제외
 - 참고 자료 목록 섹션 제외
@@ -79,6 +83,9 @@ class OutlinerPrompt(PromptTemplate):
 주제: {topic}
 카테고리: {category}
 대상 독자: {target_audience}
+
+[SEO KEYWORDS]
+{seo_keywords}
 
 [REFERENCES]
 {references}
