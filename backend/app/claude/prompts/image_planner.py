@@ -1,5 +1,8 @@
 from app.claude.prompts.base import PromptTemplate
 
+# 블로그 양식이 정한 최소 장수. 설정에서 더 적게 정하면 그 수를 따른다.
+STANDARD_MIN_IMAGES = 3
+
 
 class ImagePlannerPrompt(PromptTemplate):
     def render(self, **kwargs: str) -> str:
@@ -14,14 +17,14 @@ class ImagePlannerPrompt(PromptTemplate):
 
 [RULES]
 - Mermaid 다이어그램은 별도 처리됨 — 여기서 Mermaid를 쓰지 마세요
-- 이미지 3~4장 계획 (블로그 양식 표준)
+- 이미지 {_how_many(kwargs["max_images"])} 계획
 - 각 이미지에 SEO용 한국어 alt 텍스트 포함
 - 파일명은 영문 kebab-case 에 .svg 확장자 (예: architecture-overview.svg)
 - chart 는 본문에 수치가 있을 때만 쓰고, description 에 그릴 값을 모두 적으세요
 - 본문에서 가장 핵심적인 개념/비교/데이터를 시각화하세요
 
 [BLOG CONTENT]
-{kwargs["content"][:6000]}
+{kwargs["content"]}
 
 [TOPIC]
 {kwargs["topic"]}
@@ -40,3 +43,9 @@ class ImagePlannerPrompt(PromptTemplate):
   ]
 }}
 ```"""
+
+
+def _how_many(maximum: int) -> str:
+    if maximum <= STANDARD_MIN_IMAGES:
+        return f"{maximum}장"
+    return f"{STANDARD_MIN_IMAGES}~{maximum}장"

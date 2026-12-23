@@ -3,6 +3,7 @@ from __future__ import annotations
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.images.image_generator import ImageGenerator
+from app.images.placement import place_images
 from app.images.playwright_renderer import render_thumbnail
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.brief import ArticleBrief
@@ -139,7 +140,7 @@ class GeneratorStage(Stage):
                 if successful:
                     # 그림을 그리는 동안 사람이 본문을 고쳤으면 고친 본문에 넣는다.
                     latest = self._fm.read_text(stage_input.slug, CONTENT_FILE) or content
-                    content = _insert_image_references(latest, successful)
+                    content = place_images(latest, successful)
                     self._fm.write_text(stage_input.slug, CONTENT_FILE, content)
             except Exception as e:
                 logger.warning("이미지 생성 실패 (본문은 유지): %s", e)
@@ -195,48 +196,3 @@ class GeneratorStage(Stage):
                 message=message,
                 data=data,
             ))
-
-
-def _insert_image_references(content: str, image_results: list[dict]) -> str:
-    used_positions: set[int] = set()
-
-    for img in image_results:
-        alt = img.get("alt", img["filename"])
-        ref = f"\n![{alt}](images/{img['filename']})\n"
-
-        heading = img.get("insert_after_heading", "")
-        inserted = False
-
-        if heading:
-            search_start = 0
-            while True:
-                idx = content.find(heading, search_start)
-                if idx == -1:
-                    break
-                if idx in used_positions:
-                    search_start = idx + len(heading)
-                    continue
-                used_positions.add(idx)
-                end_of_heading = idx + len(heading)
-                next_newline = content.find("\n", end_of_heading)
-                if next_newline != -1:
-                    para_end = content.find("\n\n", next_newline + 1)
-                    insert_pos = para_end if para_end != -1 else next_newline
-                    content = content[:insert_pos] + "\n" + ref + content[insert_pos:]
-                else:
-                    content = content + ref
-                inserted = True
-                break
-
-        if not inserted:
-            last_heading = content.rfind("\n## ")
-            if last_heading != -1:
-                para_end = content.find("\n\n", last_heading)
-                if para_end != -1:
-                    content = content[:para_end] + "\n" + ref + content[para_end:]
-                else:
-                    content = content + ref
-            else:
-                content = content + ref
-
-    return content

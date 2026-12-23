@@ -30,7 +30,7 @@ class ImageGenerator:
     async def plan_images(
         self, slug: str, content: str, topic: str, *, drafts: Drafts, max_images: int
     ) -> list[dict]:
-        prompt = self._planner.render(content=content, topic=topic)
+        prompt = self._planner.render(content=content, topic=topic, max_images=max_images)
         if saved := drafts.find(prompt):
             images = json.loads(saved)
         else:
