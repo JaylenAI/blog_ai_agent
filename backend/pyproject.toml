@@ -37,6 +37,9 @@ known-third-party = ["alembic"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=80"
+# 끝나지 않는 시험이 메모리를 다 쓰기 전에 멈추고, 멈춘 자리를 보여 준다.
+faulthandler_timeout = 60
+faulthandler_exit_on_timeout = true
 
 [tool.mypy]
 python_version = "3.12"

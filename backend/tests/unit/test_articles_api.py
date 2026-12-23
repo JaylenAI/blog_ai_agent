@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 from httpx import AsyncClient
 
 from app.dependencies import get_file_manager
+from tests.mocks import mock_file_manager
 
 
 def _override_fm(client: AsyncClient, mock_fm: MagicMock) -> None:
@@ -115,7 +116,7 @@ async def test_delete_article(client: AsyncClient) -> None:
 
 
 async def test_get_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = "# 테스트 콘텐츠\n\n본문입니다."
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm
 
@@ -131,7 +132,7 @@ async def test_get_content_success(client: AsyncClient) -> None:
 
 
 async def test_get_content_not_generated(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = None
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm
 
@@ -172,7 +173,7 @@ async def test_delete_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_update_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = "기존 콘텐츠"
     mock_fm.exists.return_value = False
     _override_fm(client, mock_fm)
@@ -201,7 +202,7 @@ async def test_update_content_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_update_content_empty_body(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "빈 콘텐츠 테스트")
@@ -214,7 +215,7 @@ async def test_update_content_empty_body(client: AsyncClient) -> None:
 
 
 async def test_update_content_missing_content_key(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "키 누락 테스트")
@@ -230,7 +231,7 @@ async def test_update_content_missing_content_key(client: AsyncClient) -> None:
 
 
 async def test_list_images_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_images.return_value = ["img1.png", "img2.jpg"]
     _override_fm(client, mock_fm)
 
@@ -244,7 +245,7 @@ async def test_list_images_success(client: AsyncClient) -> None:
 
 
 async def test_list_images_empty(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_images.return_value = []
     _override_fm(client, mock_fm)
 
@@ -264,7 +265,7 @@ async def test_list_images_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     images_dir = tmp_path / "images"
     images_dir.mkdir()
     image_file = images_dir / "test.png"
@@ -281,7 +282,7 @@ async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
 
 
 async def test_get_image_not_found(client: AsyncClient, tmp_path: Path) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     images_dir = tmp_path / "images"
     images_dir.mkdir()
     mock_fm.images_dir.return_value = images_dir
@@ -302,7 +303,7 @@ async def test_get_image_article_not_found(client: AsyncClient) -> None:
 
 async def test_get_image_path_traversal(client: AsyncClient, tmp_path: Path) -> None:
     """경로 순회 공격 방어 확인"""
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     images_dir = tmp_path / "images"
     images_dir.mkdir()
     mock_fm.images_dir.return_value = images_dir
@@ -320,7 +321,7 @@ async def test_get_image_path_traversal(client: AsyncClient, tmp_path: Path) -> 
 
 
 async def test_list_versions_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_versions.return_value = [
         {
             "version_id": "1716000000000",
@@ -342,7 +343,7 @@ async def test_list_versions_success(client: AsyncClient) -> None:
 
 
 async def test_list_versions_empty(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_versions.return_value = []
     _override_fm(client, mock_fm)
 
@@ -362,7 +363,7 @@ async def test_list_versions_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_get_version_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.get_version_content.return_value = "# 이전 버전 콘텐츠"
     _override_fm(client, mock_fm)
 
@@ -377,7 +378,7 @@ async def test_get_version_content_success(client: AsyncClient) -> None:
 
 
 async def test_get_version_content_not_found(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.get_version_content.return_value = None
     _override_fm(client, mock_fm)
 
@@ -398,7 +399,7 @@ async def test_get_version_content_article_not_found(client: AsyncClient) -> Non
 
 
 async def test_restore_version_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = True
     mock_fm.read_text.return_value = "# 복원된 콘텐츠 내용"
     _override_fm(client, mock_fm)
@@ -416,7 +417,7 @@ async def test_restore_version_success(client: AsyncClient) -> None:
 
 
 async def test_restore_version_not_found(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = False
     _override_fm(client, mock_fm)
 
@@ -439,7 +440,7 @@ async def test_restore_version_no_content_after_restore(
     client: AsyncClient,
 ) -> None:
     """복원 후 final.md가 없는 경우 word_count=0"""
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = True
     mock_fm.read_text.return_value = None
     _override_fm(client, mock_fm)
@@ -457,7 +458,7 @@ async def test_restore_version_no_content_after_restore(
 
 
 async def test_save_obsidian_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "옵시디언 저장 테스트")
@@ -483,7 +484,7 @@ async def test_save_obsidian_success(client: AsyncClient) -> None:
 
 
 async def test_save_obsidian_failure(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "옵시디언 실패 테스트")
