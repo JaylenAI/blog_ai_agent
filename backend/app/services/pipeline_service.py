@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator, Sequence
+from contextlib import aclosing
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -276,18 +277,20 @@ class PipelineService:
         이벤트를 내보내기 «전에» 저장한다. 화면은 이벤트를 받자마자 다시 조회한다.
         """
         orchestrator = PipelineOrchestrator(stages)
-        async for event in orchestrator.execute(
+        execution = orchestrator.execute(
             pipeline_run=run,
             topic=article.topic,
             slug=article.slug,
             format_id=format_id or article.format_id,
             session=self._session,
-        ):
-            if event.event_type == "stage_complete" and event.stage == PipelineStage.VALIDATOR:
-                await self._save_validations(run.id, event.data.get("validations", []))
-            if event.event_type in _SETTLING_EVENTS:
-                await self._persist_metadata(article)
-            yield event
+        )
+        async with aclosing(execution) as events:
+            async for event in events:
+                if event.event_type == "stage_complete" and event.stage == PipelineStage.VALIDATOR:
+                    await self._save_validations(run.id, event.data.get("validations", []))
+                if event.event_type in _SETTLING_EVENTS:
+                    await self._persist_metadata(article)
+                yield event
 
     async def get_article_validations(self, article_id: int) -> Sequence[Validation]:
         if await self._article_repo.find_by_id(article_id) is None:
