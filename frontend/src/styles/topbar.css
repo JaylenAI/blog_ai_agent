@@ -10,7 +10,7 @@
 }
 .topbar[data-size="compact"] { padding: 0 8px; gap: 6px; }
 .crumbs { flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.crumb { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.crumb { font-size: var(--fs-sm); color: var(--text-muted); white-space: nowrap; }
 .crumb.last { flex: 0 1 auto; min-width: 0; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .crumb + .crumb::before { content: "/"; margin-right: 6px; color: var(--text-faint); font-weight: 400; }
 .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -20,8 +20,8 @@
 .pipeline-pill {
   display: inline-flex; align-items: center; gap: 6px;
   min-width: 0; height: 28px; padding: 0 10px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-xs);
   font-weight: 500;
   background: var(--bg-sub);
   color: var(--text-soft);

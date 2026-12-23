@@ -1,8 +1,8 @@
 /* Error banner */
-.error-banner { flex-shrink: 0; padding: 8px 16px; overflow-wrap: anywhere; font-size: 13px; background: var(--danger-soft); color: var(--danger); }
+.error-banner { flex-shrink: 0; padding: 8px 16px; overflow-wrap: anywhere; font-size: var(--fs-sm); background: var(--danger-soft); color: var(--danger); }
 
 /* Empty */
-.empty { text-align: center; padding: 32px 16px; color: var(--text-faint); font-size: 12.5px; }
+.empty { text-align: center; padding: 32px 16px; color: var(--text-faint); font-size: var(--fs-sm); }
 
 /* ===== Error Boundary ===== */
 .error-boundary {
@@ -10,13 +10,13 @@
   min-height: 200px; padding: 32px; text-align: center;
 }
 .error-boundary-title {
-  font-size: 18px; font-weight: 600; color: var(--danger);
+  font-size: var(--fs-2xl); font-weight: 600; color: var(--danger);
   margin: 0 0 8px;
 }
 .error-boundary-msg {
-  font-size: 14px; color: var(--text-muted); margin: 0 0 16px;
+  font-size: var(--fs-md); color: var(--text-muted); margin: 0 0 16px;
 }
-.error-boundary-reason { font-size: 12px; overflow-wrap: anywhere; }
+.error-boundary-reason { font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .error-boundary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 /* ===== LoadingSpinner ===== */
@@ -27,7 +27,7 @@
   gap: 10px;
   padding: 32px 16px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .spinner {
   width: 20px;
@@ -49,20 +49,20 @@
   gap: 10px;
   padding: 32px 16px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   text-align: center;
 }
 .error-state-msg {
-  color: oklch(65% 0.18 25);
+  color: var(--danger);
 }
 .error-state-retry {
   padding: 5px 14px;
   border-radius: var(--radius);
   background: var(--bg-sub);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--text-soft);
-  transition: background 0.15s;
+  transition: background-color var(--t-color);
 }
 .error-state-retry:hover {
   background: var(--bg-hover);
@@ -82,7 +82,7 @@
   display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
   border: 1px solid var(--border); border-radius: var(--radius); border-left: 3px solid var(--accent);
   background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-lg);
-  font-size: 13px; line-height: 1.5;
+  font-size: var(--fs-sm); line-height: 1.5;
 }
 .toast.success { border-left-color: var(--success); }
 .toast.error { border-left-color: var(--danger); }

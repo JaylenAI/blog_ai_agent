@@ -1,29 +1,26 @@
 /* ===== 사이드바에서 여는 창 ===== */
-.sb-panel-empty {
-  color: var(--text-muted); text-align: center; padding: 32px 0;
-}
 .sb-panel-pre {
   white-space: pre-wrap; word-break: break-word;
-  font-size: 12px; line-height: 1.6; margin: 0;
-  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-xs); line-height: 1.6; margin: 0;
+  font-family: var(--font-mono);
 }
 .sb-panel-info { display: flex; flex-direction: column; gap: 12px; }
 .sb-panel-note {
-  font-size: 12px; color: var(--text-soft);
+  font-size: var(--fs-xs); color: var(--text-soft);
   line-height: 1.6; margin: 8px 0 0;
 }
 /* 알림 */
 .notifications { margin: 0; padding: 0; list-style: none; }
 .notification {
   display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px; text-align: left;
-  border-radius: var(--radius); transition: background 150ms ease;
+  border-radius: var(--radius); transition: background-color var(--t-color);
 }
 .notification:hover:not(:disabled) { background: var(--bg-hover); }
 .notification:disabled { cursor: default; }
 .notification.fresh { box-shadow: inset 3px 0 0 var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }
-.notification-title { font-size: 13px; font-weight: 600; color: var(--text); }
-.notification-message { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
-.notification-time { font-size: 12px; color: var(--text-faint); }
+.notification-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.notification-message { font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted); }
+.notification-time { font-size: var(--fs-xs); color: var(--text-faint); }
 
 .sp-cards { display: flex; flex-direction: column; gap: 10px; }
 .sp-card {
@@ -33,28 +30,25 @@
 .sp-card-head {
   display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
 }
-.sp-card-icon { font-size: 16px; line-height: 1; flex-shrink: 0; }
-.sp-card-name { font-size: 13px; font-weight: 600; color: var(--text); }
-.sp-card-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.sp-card-icon { font-size: var(--fs-xl); line-height: 1; flex-shrink: 0; }
+.sp-card-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.sp-card-desc { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
 .sp-status-badge {
-  display: inline-block; padding: 1px 7px; border-radius: 999px;
-  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  display: inline-block; padding: 1px 7px; border-radius: var(--radius-full);
+  font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.04em; margin-left: auto; flex-shrink: 0;
-}
-.sp-status-badge.active {
-  background: oklch(70% 0.15 145 / 0.15); color: oklch(55% 0.15 145);
 }
 .sp-status-badge.disabled {
   background: var(--bg-hover); color: var(--text-muted);
 }
-.sp-status-badge.ok { background: var(--success-soft); color: var(--success); }
+.sp-status-badge:is(.active, .ok) { background: var(--success-soft); color: var(--success); }
 .sp-status-badge.warning { background: var(--warn-soft); color: var(--warn); }
 .sp-status-badge.error { background: var(--danger-soft); color: var(--danger); }
 
-.health-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.health-row { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
 .health-row-head { display: flex; align-items: center; font-weight: 600; color: var(--text); }
 .health-retry { align-self: flex-start; }
-.health-row-detail { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
+.health-row-detail { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* Skills pipeline rows */
 .sp-skills { display: flex; flex-direction: column; gap: 0; }
@@ -68,12 +62,12 @@
   width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
   background: var(--bg-sub); border: 1.5px solid var(--border-strong);
   display: grid; place-items: center;
-  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700;
   color: var(--text-muted);
 }
 .sp-skill-body { flex: 1; min-width: 0; }
-.sp-skill-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
-.sp-skill-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+.sp-skill-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.sp-skill-desc { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
 
 /* Eval harness grid */
 .sp-eval { display: flex; flex-direction: column; gap: 12px; }
@@ -87,20 +81,20 @@
   margin-bottom: 4px;
 }
 .sp-eval-card-name {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700;
   color: var(--text); text-transform: uppercase; letter-spacing: 0.04em;
 }
 .sp-eval-card-count {
-  font-size: 11px; color: var(--text-muted); background: var(--bg-hover);
-  padding: 1px 6px; border-radius: 999px;
+  font-size: var(--fs-xs); color: var(--text-muted); background: var(--bg-hover);
+  padding: 1px 6px; border-radius: var(--radius-full);
 }
 .sp-eval-total {
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 14px; border-radius: var(--radius);
-  background: var(--accent-soft); font-size: 13px; font-weight: 500;
+  background: var(--accent-soft); font-size: var(--fs-sm); font-weight: 500;
   color: var(--accent-strong);
 }
 .sp-eval-total-num {
-  font-family: var(--font-serif); font-size: 20px; font-weight: 600;
+  font-family: var(--font-serif); font-size: var(--fs-2xl); font-weight: 600;
   font-style: italic;
 }
