@@ -90,7 +90,7 @@ export function PageSizeSelect() {
   const pageSize = useListStore((s) => s.pageSize);
   return (
     <select
-      className="select"
+      className="input"
       aria-label="한 쪽에 보여 줄 수"
       value={pageSize}
       onChange={(e) => {
