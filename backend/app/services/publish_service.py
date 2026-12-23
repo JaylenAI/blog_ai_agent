@@ -2,6 +2,7 @@ import base64
 import mimetypes
 from html import escape
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote
 
 from app.config import settings
@@ -20,7 +21,13 @@ from app.schemas.publish import (
 from app.services.article_metadata import tags_of
 from app.services.user_settings import UserSettings
 from app.utils.clock import blog_time
-from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
+from app.utils.file_manager import (
+    CONTENT_FILE,
+    META_FILE,
+    REFERENCES_FILE,
+    THUMBNAIL_FILE,
+    FileManager,
+)
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import count_characters
 
@@ -70,9 +77,6 @@ class PublishService:
         return find_diagrams(self._content(slug) or "")
 
     def references(self, slug: str) -> list[ReferenceItem]:
-        rows = self._fm.read_json(slug, "references.json")
-        if not isinstance(rows, list):
-            return []
         return [
             ReferenceItem(
                 url=row["url"],
@@ -81,14 +85,14 @@ class PublishService:
                 relevance_score=float(row.get("relevance_score", 0)),
                 source_type=row.get("source_type", ""),
             )
-            for row in rows
-            if isinstance(row, dict) and row.get("url")
+            for row in self._fm.read_rows(slug, REFERENCES_FILE)
+            if row.get("url")
         ]
 
     def kit(self, article: Article, base_url: str) -> PublishKit:
         """base_url 은 이 글의 API 주소다. 그림 주소를 그 아래로 만든다."""
         slug = article.slug
-        meta = self._read_meta(slug)
+        meta = self._fm.read_object(slug, META_FILE)
         markdown = self._content(slug)
         return PublishKit(
             title=article.title or article.topic,
@@ -167,12 +171,8 @@ class PublishService:
         exists = self._fm.drawing_path(slug, key).is_file()
         return f"{base_url}/drawings/{key}" if exists else None
 
-    def _read_meta(self, slug: str) -> dict:
-        meta = self._fm.read_json(slug, "meta.json")
-        return meta if isinstance(meta, dict) else {}
-
-    def _meta(self, slug: str, article: Article | None) -> dict:
-        meta = self._read_meta(slug)
+    def _meta(self, slug: str, article: Article | None) -> dict[str, Any]:
+        meta = self._fm.read_object(slug, META_FILE)
         if article is None:
             return meta
         meta = {

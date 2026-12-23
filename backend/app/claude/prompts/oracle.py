@@ -13,7 +13,7 @@ ORACLE_CRITERIA = [
 
 
 class OraclePrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+    def render(self, *, content: str, seo_keywords: str, section_numbers: str) -> str:
         criteria_text = "\n".join(
             f"  {i+1}. [{cat}] {name}: {desc}"
             for i, (cat, name, desc) in enumerate(ORACLE_CRITERIA)
@@ -46,13 +46,13 @@ class OraclePrompt(PromptTemplate):
 - message: passed 가 false 면 무엇을 어떻게 고쳐야 하는지 구체적으로 적습니다
 
 [SECTION NUMBERS]
-{kwargs["section_numbers"]}
+{section_numbers}
 
 [SEO KEYWORDS]
-{kwargs.get("seo_keywords", "없음")}
+{seo_keywords}
 
 [BLOG CONTENT]
-{kwargs["content"]}
+{content}
 
 [REQUEST]
 각 기준에 대해 엄격하게 평가하세요.

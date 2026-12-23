@@ -1,3 +1,5 @@
+from abc import ABC, abstractmethod
+
 from app.claude.prompts.base import PromptTemplate
 
 _OUTPUT_FORMAT = """[OUTPUT FORMAT]
@@ -26,8 +28,13 @@ def _relevance_rule(topic: str) -> str:
 주제에 더 적합한 검색어를 자체적으로 만들어 추가 검색하세요."""
 
 
-class OfficialLibrarianPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+class LibrarianPrompt(PromptTemplate, ABC):
+    @abstractmethod
+    def render(self, *, topic: str, queries: str) -> str: ...
+
+
+class OfficialLibrarianPrompt(LibrarianPrompt):
+    def render(self, *, topic: str, queries: str) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 자료조사 에이전트(Official Librarian)입니다.
 
@@ -38,10 +45,10 @@ class OfficialLibrarianPrompt(PromptTemplate):
 {_OUTPUT_FORMAT}
 
 [SEARCH QUERY HINTS]
-{kwargs["queries"]}
+{queries}
 
 [REQUEST]
-주제: {kwargs["topic"]}
+주제: {topic}
 
 다음 유형의 자료를 5-8개 찾아주세요:
 - 주제를 직접 다루는 공식 튜토리얼/가이드 (단순 API 레퍼런스 페이지 X)
@@ -52,12 +59,12 @@ class OfficialLibrarianPrompt(PromptTemplate):
 **제외 대상**: 단순 API 레퍼런스 페이지(예: pygame.Rect, numpy.array 등),
 도구의 일반 홈페이지, 설치 가이드
 
-{_relevance_rule(kwargs["topic"])}
+{_relevance_rule(topic)}
 {_FOOTER}"""
 
 
-class GithubLibrarianPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+class GithubLibrarianPrompt(LibrarianPrompt):
+    def render(self, *, topic: str, queries: str) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 자료조사 에이전트(GitHub Librarian)입니다.
 
@@ -68,10 +75,10 @@ class GithubLibrarianPrompt(PromptTemplate):
 {_OUTPUT_FORMAT}
 
 [SEARCH QUERY HINTS]
-{kwargs["queries"]}
+{queries}
 
 [REQUEST]
-주제: {kwargs["topic"]}
+주제: {topic}
 
 다음 유형의 GitHub 리포지토리를 5-8개 찾아주세요:
 - 주제를 직접 구현한 프로젝트 (예: 실제 게임, 실제 서버, 실제 모델)
@@ -82,12 +89,12 @@ class GithubLibrarianPrompt(PromptTemplate):
 **제외 대상**: 주제에서 사용하는 도구/프레임워크 자체의 공식 리포지토리
 (예: pygame/pygame, python/cpython)
 
-{_relevance_rule(kwargs["topic"])}
+{_relevance_rule(topic)}
 {_FOOTER}"""
 
 
-class BlogEnLibrarianPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+class BlogEnLibrarianPrompt(LibrarianPrompt):
+    def render(self, *, topic: str, queries: str) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 자료조사 에이전트(English Blog Librarian)입니다.
 
@@ -98,10 +105,10 @@ class BlogEnLibrarianPrompt(PromptTemplate):
 {_OUTPUT_FORMAT}
 
 [SEARCH QUERY HINTS]
-{kwargs["queries"]}
+{queries}
 
 [REQUEST]
-주제: {kwargs["topic"]}
+주제: {topic}
 
 다음 유형의 영문 블로그 글을 5-8개 찾아주세요:
 - 주제를 처음부터 끝까지 구현하는 step-by-step 튜토리얼
@@ -111,12 +118,12 @@ class BlogEnLibrarianPrompt(PromptTemplate):
 
 **제외 대상**: 도구/라이브러리의 일반 소개 글, 뉴스 기사, 마케팅 콘텐츠
 
-{_relevance_rule(kwargs["topic"])}
+{_relevance_rule(topic)}
 {_FOOTER}"""
 
 
-class BlogKrLibrarianPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+class BlogKrLibrarianPrompt(LibrarianPrompt):
+    def render(self, *, topic: str, queries: str) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 자료조사 에이전트(Korean Blog Librarian)입니다.
 
@@ -127,10 +134,10 @@ class BlogKrLibrarianPrompt(PromptTemplate):
 {_OUTPUT_FORMAT}
 
 [SEARCH QUERY HINTS]
-{kwargs["queries"]}
+{queries}
 
 [REQUEST]
-주제: {kwargs["topic"]}
+주제: {topic}
 
 다음 유형의 한국어 블로그 글을 5-8개 찾아주세요:
 - 주제를 직접 구현하는 한국어 튜토리얼 (티스토리, 벨로그, 네이버 블로그)
@@ -140,5 +147,5 @@ class BlogKrLibrarianPrompt(PromptTemplate):
 
 **제외 대상**: 도구/라이브러리의 단순 설치 가이드, 번역 글, 뉴스 기사
 
-{_relevance_rule(kwargs["topic"])}
+{_relevance_rule(topic)}
 {_FOOTER}"""

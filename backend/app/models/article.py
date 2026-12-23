@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import enum
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import JSON, Enum, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -62,7 +62,7 @@ class Article(TimestampMixin, Base):
     published_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     published_url: Mapped[str] = mapped_column(String(PUBLISHED_URL_LENGTH), default="")
     scheduled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
-    extra_meta: Mapped[dict] = mapped_column(JSON, default=dict)
+    extra_meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
     pipeline_runs: Mapped[list[PipelineRun]] = relationship(
         back_populates="article",

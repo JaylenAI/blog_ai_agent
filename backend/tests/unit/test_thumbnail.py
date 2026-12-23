@@ -10,7 +10,9 @@ from app.utils.file_manager import THUMBNAIL_FILE, FileManager
 
 Browser = Callable[[str], Path]
 PROFILE = ProfileSettings(author="글쓴이", blog_name="블로그")
-DRAW = """for a in "$@"; do case "$a" in --screenshot=*) printf png > "${a#--screenshot=}";; esac; done"""
+DRAW = """for a in "$@"; do
+  case "$a" in --screenshot=*) printf png > "${a#--screenshot=}";; esac
+done"""
 
 
 @pytest.fixture

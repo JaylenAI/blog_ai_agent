@@ -25,17 +25,15 @@ CLAUDE_VALIDATION_ITEMS = [
 
 
 class ValidatorPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
-        format_spec: FormatSpec | None = kwargs.get("format_spec")
-
+    def render(
+        self, *, content: str, seo_keywords: str, section_numbers: str, format_spec: FormatSpec
+    ) -> str:
         items_text = "\n".join(
             f'  - category: "{cat}", item: "{item}"'
             for cat, item in CLAUDE_VALIDATION_ITEMS
         )
 
-        format_context = ""
-        if format_spec:
-            format_context = f"""
+        format_context = f"""
 [FORMAT CONTEXT]
 이 글은 "{format_spec.name}" ({format_spec.id}) 형식으로 작성되었습니다.
 {format_spec.prompt_instructions}
@@ -75,13 +73,13 @@ class ValidatorPrompt(PromptTemplate):
 - message: passed 가 false 면 무엇을 어떻게 고쳐야 하는지 구체적으로 적습니다
 
 [SECTION NUMBERS]
-{kwargs["section_numbers"]}
+{section_numbers}
 
 [SEO KEYWORDS]
-{kwargs["seo_keywords"]}
+{seo_keywords}
 
 [BLOG CONTENT]
-{kwargs["content"]}
+{content}
 
 [REQUEST]
 위 블로그 글을 모든 검증 항목에 대해 평가하세요.

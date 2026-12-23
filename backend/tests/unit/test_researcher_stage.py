@@ -4,6 +4,7 @@ from app.pipeline.base import StageInput, StageOutput
 from app.pipeline.sources import RESEARCH_SOURCES
 from app.pipeline.stages.s2_researcher import ResearcherStage, _deduplicate
 from app.pipeline.subagents.base import Reference
+from tests.mocks import serve_json
 
 
 def _make_ref(
@@ -33,6 +34,7 @@ def _make_input(queries: list[str] | None = None) -> StageInput:
 def _make_stage() -> tuple[ResearcherStage, AsyncMock, MagicMock]:
     mock_claude = AsyncMock()
     mock_fm = MagicMock()
+    serve_json(mock_fm, {})
     stage = ResearcherStage(mock_claude, mock_fm)
     return stage, mock_claude, mock_fm
 

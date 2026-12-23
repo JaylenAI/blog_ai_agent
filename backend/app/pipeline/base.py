@@ -3,6 +3,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.models.article import ArticleLength
 
@@ -23,14 +24,14 @@ class StageInput:
     feedback_sections: list[int] = field(default_factory=list)
     # 진행 소식 없이 이 시간(초)이 지나면 스테이지가 중단된다.
     time_limit: float | None = None
-    data: dict = field(default_factory=dict)
+    data: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
 class StageOutput:
     stage_name: str
     success: bool
-    data: dict = field(default_factory=dict)
+    data: dict[str, Any] = field(default_factory=dict)
     error: str = ""
 
 
@@ -39,7 +40,7 @@ class PipelineEvent:
     event_type: str
     stage: str
     message: str
-    data: dict = field(default_factory=dict)
+    data: dict[str, Any] = field(default_factory=dict)
 
 
 ProgressCallback = Callable[[PipelineEvent], None]

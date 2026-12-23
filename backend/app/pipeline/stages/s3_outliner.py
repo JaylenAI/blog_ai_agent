@@ -2,7 +2,8 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.outliner import OutlinerPrompt
 from app.formats import get_format_registry
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
-from app.utils.file_manager import FileManager
+from app.pipeline.brief import reference_list
+from app.utils.file_manager import META_FILE, OUTLINE_FILE, REFERENCES_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -25,19 +26,12 @@ class OutlinerStage(Stage):
         stage_input: StageInput,
         on_progress: "ProgressCallback | None" = None,
     ) -> StageOutput:
-        meta = self._fm.read_json(stage_input.slug, "meta.json") or {}
-        refs_data = self._fm.read_json(stage_input.slug, "references.json") or []
+        meta = self._fm.read_object(stage_input.slug, META_FILE)
+        references = self._fm.read_rows(stage_input.slug, REFERENCES_FILE)
 
         format_id = meta.get("format_id", stage_input.format_id)
         registry = get_format_registry()
         format_spec = registry.get(format_id)
-
-        refs_text = "\n".join(
-            f"- [{r.get('title', 'N/A')}]({r.get('url', '')}): {r.get('summary', '')}"
-            for r in refs_data
-        )
-
-        prev_outline = self._fm.read_json(stage_input.slug, "outline.json")
 
         try:
             result = await self._claude.run_json(
@@ -46,11 +40,11 @@ class OutlinerStage(Stage):
                     title=meta.get("title", stage_input.topic),
                     category=meta.get("category", ""),
                     target_audience=meta.get("target_audience", "intermediate"),
-                    references=refs_text or "참고자료 없음",
+                    references=reference_list(references),
                     format_spec=format_spec,
                     plan=format_spec.plan(stage_input.length),
                     feedback=stage_input.feedback,
-                    previous_outline=prev_outline,
+                    previous_outline=self._fm.read_object(stage_input.slug, OUTLINE_FILE),
                 )
             )
         except (RuntimeError, ValueError) as e:
@@ -69,7 +63,7 @@ class OutlinerStage(Stage):
                 error=f"Outliner 응답에 필수 필드 누락: {missing}",
             )
 
-        self._fm.write_json(stage_input.slug, "outline.json", result)
+        self._fm.write_json(stage_input.slug, OUTLINE_FILE, result)
 
         logger.info(
             "Outliner 완료: %d개 섹션, 예상 %d자, format=%s",

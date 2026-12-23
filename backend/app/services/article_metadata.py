@@ -1,8 +1,17 @@
 """글 폴더의 파일을 읽어 목록과 화면이 쓰는 글 정보를 DB 에 맞춘다."""
 
+from typing import Any
+
 from app.formats import get_format_registry
 from app.models.article import Article
-from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
+from app.utils.file_manager import (
+    CONTENT_FILE,
+    META_FILE,
+    OUTLINE_FILE,
+    REFERENCES_FILE,
+    THUMBNAIL_FILE,
+    FileManager,
+)
 from app.utils.tags import clean_tags
 from app.utils.text import count_characters
 
@@ -11,17 +20,10 @@ MAX_TAGS = 20
 
 def sync_from_files(article: Article, files: FileManager) -> None:
     slug = article.slug
-    meta = files.read_json(slug, "meta.json")
-    if isinstance(meta, dict):
-        _sync_meta(article, meta)
-
-    references = files.read_json(slug, "references.json")
-    if isinstance(references, list):
-        article.reference_count = len(references)
-
-    outline = files.read_json(slug, "outline.json")
-    if isinstance(outline, dict) and isinstance(outline.get("outline"), list):
-        article.section_count = len(outline["outline"])
+    _sync_meta(article, files.read_object(slug, META_FILE))
+    article.reference_count = len(files.read_rows(slug, REFERENCES_FILE))
+    if isinstance(outline := files.read_object(slug, OUTLINE_FILE).get("outline"), list):
+        article.section_count = len(outline)
 
     if content := files.read_text(slug, CONTENT_FILE):
         article.word_count = count_characters(content)
@@ -31,12 +33,12 @@ def sync_from_files(article: Article, files: FileManager) -> None:
         article.thumbnail_path = f"{slug}/images/{THUMBNAIL_FILE}"
 
 
-def tags_of(article: Article, meta: dict) -> list[str]:
+def tags_of(article: Article, meta: dict[str, Any]) -> list[str]:
     """글의 태그. 옛 글은 meta.json 에만 있을 수 있다."""
     return article.tags or clean_tags(meta.get("seo_keywords") or [])
 
 
-def _sync_meta(article: Article, meta: dict) -> None:
+def _sync_meta(article: Article, meta: dict[str, Any]) -> None:
     if isinstance(tags := meta.get("seo_keywords"), list):
         article.tags = clean_tags(tags)[:MAX_TAGS]
     article.category = article.category or meta.get("category", "")

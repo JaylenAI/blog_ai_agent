@@ -1,5 +1,6 @@
 import json
 import re
+from typing import Any
 
 
 class ResultCollector:
@@ -32,7 +33,7 @@ class ResultCollector:
         self.cost_usd = float(event.get("total_cost_usd") or 0.0)
 
 
-def extract_json(text: str) -> dict | list:
+def extract_json(text: str) -> dict[str, Any] | list[Any]:
     text = text.strip()
 
     try:

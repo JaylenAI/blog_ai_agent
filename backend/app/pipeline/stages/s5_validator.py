@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.claude.client import ClaudeClient
 from app.config import settings
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
@@ -97,7 +99,7 @@ class ValidatorStage(Stage):
         }
         return self._finish(slug, critique, drafts)
 
-    def _finish(self, slug: str, critique: dict, drafts: Drafts | None) -> StageOutput:
+    def _finish(self, slug: str, critique: dict[str, Any], drafts: Drafts | None) -> StageOutput:
         self._fm.write_json(slug, CRITIQUE_FILE, critique)
         if drafts:
             drafts.clear()
@@ -111,12 +113,10 @@ class ValidatorStage(Stage):
         )
         return StageOutput(stage_name=self.name, success=True, data=critique)
 
-    def _saved_critique(self, slug: str, content: str) -> dict | None:
-        """바로 이 본문을 검증해 둔 결과."""
-        saved = self._fm.read_json(slug, CRITIQUE_FILE)
-        if isinstance(saved, dict) and saved.get("content_hash") == fingerprint(content):
-            return saved
-        return None
+    def _saved_critique(self, slug: str, content: str) -> dict[str, Any]:
+        """바로 이 본문을 검증해 둔 결과. 없으면 비어 있다."""
+        saved = self._fm.read_object(slug, CRITIQUE_FILE)
+        return saved if saved.get("content_hash") == fingerprint(content) else {}
 
     async def _revise(
         self,
@@ -192,7 +192,7 @@ class ValidatorStage(Stage):
         return best, record
 
     def _reporter(
-        self, on_progress: ProgressCallback | None, message: str, data: dict
+        self, on_progress: ProgressCallback | None, message: str, data: dict[str, Any]
     ) -> SectionDone:
         def report(done: int, total: int, heading: str) -> None:
             if not on_progress:

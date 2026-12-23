@@ -11,32 +11,32 @@ from app.formats.schema import (
     StructureSpec,
     ValidationSpec,
 )
-from app.pipeline.rule_checks import (
-    RULES,
-    CheckTarget,
+from app.pipeline.rules import RULES, CheckTarget, run_rule_checks
+from app.pipeline.rules.phrases import (
     check_ai_tell_words,
-    check_burstiness,
-    check_char_count,
-    check_comparison_tables,
-    check_conclusion_section,
-    check_definition_patterns,
-    check_heading_keyword,
-    check_html_tables,
-    check_image_alt,
-    check_intro_section,
-    check_keyword_density,
-    check_keyword_presence,
-    check_no_faq,
-    check_no_references_section,
-    check_quantitative_data,
-    check_readability,
-    check_section_count,
     check_slop_can_do,
     check_slop_empty_emphasis,
-    check_slop_monotony,
     check_slop_superlatives,
+)
+from app.pipeline.rules.search import (
+    check_comparison_tables,
+    check_definition_patterns,
+    check_heading_keyword,
+    check_image_alt,
+    check_keyword_density,
+    check_keyword_presence,
+    check_quantitative_data,
     check_title_length,
-    run_rule_checks,
+)
+from app.pipeline.rules.sentences import check_burstiness, check_readability, check_slop_monotony
+from app.pipeline.rules.structure import (
+    check_char_count,
+    check_conclusion_section,
+    check_html_tables,
+    check_intro_section,
+    check_no_faq,
+    check_no_references_section,
+    check_section_count,
 )
 from app.utils.markdown import split_sections
 

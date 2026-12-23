@@ -161,7 +161,7 @@ class PipelineService:
         rows = await self._validations.find_latest_for_article(article_id)
         if not rows:
             return None
-        critique = self._fm.read_json(article.slug, CRITIQUE_FILE) or {}
+        critique = self._fm.read_object(article.slug, CRITIQUE_FILE)
         checked = critique.get("content_hash")
         content = self._fm.read_text(article.slug, CONTENT_FILE) or ""
         return ValidationReport.from_rows(

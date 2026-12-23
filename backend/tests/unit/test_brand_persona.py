@@ -1,6 +1,7 @@
 from httpx import AsyncClient
 
 from app.claude.prompts.generator import GeneratorPrompt
+from app.formats import get_format_registry
 from app.schemas.settings import BrandPersona
 from app.services.user_settings import UserSettings
 
@@ -13,9 +14,10 @@ CUSTOM = {
     "emoji_usage": True,
     "first_person": "저",
 }
+SPEC = get_format_registry().get("concept")
 SECTION = {
-    "section_number": "1",
-    "total_sections": "8",
+    "section_number": 1,
+    "total_sections": 8,
     "section_heading": "1. 들어가며",
     "section_key_points": "- 요점",
     "full_outline": "",
@@ -23,6 +25,9 @@ SECTION = {
     "seo_keywords": "",
     "title": "제목",
     "topic": "주제",
+    "previous_sections_text": "",
+    "format_spec": SPEC,
+    "plan": SPEC.plan(),
 }
 
 

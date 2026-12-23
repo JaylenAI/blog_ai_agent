@@ -10,12 +10,14 @@ from app.exceptions import ConflictError
 from app.models.pipeline_run import PipelineRun
 from app.schemas.common import ApiResponse, Page
 from app.schemas.pipeline import (
+    CancelledRun,
     PipelineEventResponse,
     PipelineGuide,
     PipelineRunListItem,
     PipelineRunLog,
     PipelineRunQuery,
     PipelineRunResponse,
+    PipelineRunResult,
     PipelineStartRequest,
     ReviseRequest,
     ValidateOnlyRequest,
@@ -67,18 +69,18 @@ class Launcher:
             _stream(self._runs, run.id, after), ping=settings.sse_ping_seconds
         )
 
-    async def wait(self, run: PipelineRun) -> ApiResponse[dict]:
+    async def wait(self, run: PipelineRun) -> ApiResponse[PipelineRunResult]:
         after = await self._launch(run)
         events = [
-            PipelineEventResponse.model_validate(event).model_dump()
+            PipelineEventResponse.model_validate(event)
             async for event in self._runs.follow(run.id, after=after)
         ]
-        last = events[-1] if events else {"event_type": "", "message": "진행 기록이 없습니다"}
-        success = last["event_type"] in _SUCCESS_EVENTS
+        success = bool(events) and events[-1].event_type in _SUCCESS_EVENTS
+        reason = events[-1].message if events else "진행 기록이 없습니다"
         return ApiResponse(
             success=success,
-            data={"events": events, "run_id": run.id},
-            error=None if success else last["message"],
+            data=PipelineRunResult(events=events, run_id=run.id),
+            error=None if success else reason,
         )
 
 
@@ -88,7 +90,7 @@ Launch = Annotated[Launcher, Depends()]
 @router.post("/start")
 async def start_pipeline(
     data: PipelineStartRequest, service: Service, launch: Launch
-) -> ApiResponse[dict]:
+) -> ApiResponse[PipelineRunResult]:
     return await launch.wait(await _start(service, data))
 
 
@@ -177,7 +179,9 @@ async def get_validations(run_id: int, service: Service) -> ApiResponse[Validati
 
 
 @router.post("/runs/{run_id}/approve")
-async def approve_gate(run_id: int, service: Service, launch: Launch) -> ApiResponse[dict]:
+async def approve_gate(
+    run_id: int, service: Service, launch: Launch
+) -> ApiResponse[PipelineRunResult]:
     return await launch.wait(await service.approve(run_id))
 
 
@@ -201,18 +205,18 @@ async def resume_run_stream(run_id: int, service: Service, launch: Launch) -> Ev
 
 
 @router.post("/runs/{run_id}/reject")
-async def reject_gate(run_id: int, service: Service, runs: Runs) -> ApiResponse[dict]:
+async def reject_gate(run_id: int, service: Service, runs: Runs) -> ApiResponse[CancelledRun]:
     await service.check_waiting(run_id)
     return await _cancel(runs, run_id)
 
 
 @router.post("/runs/{run_id}/cancel")
-async def cancel_run(run_id: int, service: Service, runs: Runs) -> ApiResponse[dict]:
+async def cancel_run(run_id: int, service: Service, runs: Runs) -> ApiResponse[CancelledRun]:
     await service.check_cancellable(run_id)
     return await _cancel(runs, run_id)
 
 
-async def _cancel(runs: RunManager, run_id: int) -> ApiResponse[dict]:
+async def _cancel(runs: RunManager, run_id: int) -> ApiResponse[CancelledRun]:
     if not await runs.cancel(run_id):
         raise ConflictError("그 사이에 이미 끝난 실행입니다")
-    return ApiResponse(success=True, data={"status": "cancelled"})
+    return ApiResponse(success=True, data=CancelledRun())

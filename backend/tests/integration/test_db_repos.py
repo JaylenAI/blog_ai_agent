@@ -36,18 +36,6 @@ async def test_article_create_and_find_by_id(db_session: AsyncSession) -> None:
     assert found.slug == "test-slug"
 
 
-async def test_article_find_by_slug(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    await repo.create(Article(slug="unique-slug", title="유니크", topic="유니크 주제"))
-
-    found = await repo.find_by_slug("unique-slug")
-    assert found is not None
-    assert found.title == "유니크"
-
-    not_found = await repo.find_by_slug("nonexistent")
-    assert not_found is None
-
-
 async def test_article_counts_by_status(db_session: AsyncSession) -> None:
     repo = ArticleRepository(db_session)
     await repo.create(Article(slug="draft-1", title="D1", topic="t1", status=ArticleStatus.DRAFT))

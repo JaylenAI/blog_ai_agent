@@ -5,6 +5,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 
+class Liveness(BaseModel):
+    status: Literal["healthy"] = "healthy"
+    timestamp: datetime
+    version: str
+
+
 class CheckStatus(StrEnum):
     """WARNING 은 글은 쓸 수 있지만 일부 기능이 빠지는 상태, DISABLED 는 설정하지 않은 상태."""
 

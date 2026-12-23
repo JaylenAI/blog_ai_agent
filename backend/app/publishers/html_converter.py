@@ -1,5 +1,6 @@
 import json
 from html import escape
+from typing import Any
 
 from app.publishers.html_sanitizer import ImageSource, sanitize_html
 from app.publishers.markdown_blocks import CodeRenderer, MarkdownBlocks
@@ -19,7 +20,7 @@ def markdown_to_html(
 
 def convert_for_tistory(
     content: str,
-    meta: dict,
+    meta: dict[str, Any],
     *,
     author: str,
     blog_name: str,
@@ -32,7 +33,7 @@ def convert_for_tistory(
     return f"{head}\n{body}"
 
 
-def _build_meta_tags(title: str, meta: dict) -> str:
+def _build_meta_tags(title: str, meta: dict[str, Any]) -> str:
     description = meta.get("description", title)
     keywords = ", ".join(meta.get("seo_keywords", [])[:MAX_META_KEYWORDS])
     image = meta.get("og_image", "")
@@ -57,10 +58,10 @@ def _build_meta_tags(title: str, meta: dict) -> str:
     )
 
 
-def _build_json_ld(title: str, meta: dict, author: str, blog_name: str) -> str:
+def _build_json_ld(title: str, meta: dict[str, Any], author: str, blog_name: str) -> str:
     now = blog_time(utc_now())
     published = meta.get("date_published", now)
-    ld: dict = {
+    ld: dict[str, Any] = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": title,

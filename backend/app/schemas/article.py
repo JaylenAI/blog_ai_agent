@@ -1,6 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
@@ -71,6 +71,21 @@ class ContentUpdate(BaseModel):
     continues: str = Field(default="", max_length=64)
 
 
+class SavedContent(BaseModel):
+    word_count: int
+    # 저장한 본문의 지문. 이어서 저장할 때 continues 로 다시 보낸다.
+    revision: str
+
+
+class RestoredContent(BaseModel):
+    restored: Literal[True] = True
+    word_count: int
+
+
+class DeletedArticle(BaseModel):
+    deleted: Literal[True] = True
+
+
 class ArticleVersion(BaseModel):
     """고치기 전에 남겨 둔 본문 하나."""
 
@@ -101,7 +116,7 @@ class ArticleResponse(BaseModel):
     published_at: datetime | None = None
     published_url: str = ""
     scheduled_at: datetime | None = None
-    extra_meta: dict = {}
+    extra_meta: dict[str, Any] = {}
     created_at: datetime
     updated_at: datetime
 

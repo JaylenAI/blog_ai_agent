@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -48,8 +48,19 @@ class PipelineEventResponse(BaseModel):
     event_type: str
     stage: str
     message: str
-    data: dict
+    data: dict[str, Any]
     created_at: datetime
+
+
+class PipelineRunResult(BaseModel):
+    """스트림 없이 부른 실행이 멈추거나 끝날 때까지 남긴 이벤트."""
+
+    events: list[PipelineEventResponse]
+    run_id: int
+
+
+class CancelledRun(BaseModel):
+    status: Literal[PipelineStatus.CANCELLED] = PipelineStatus.CANCELLED
 
 
 class PipelineRunLog(BaseModel):

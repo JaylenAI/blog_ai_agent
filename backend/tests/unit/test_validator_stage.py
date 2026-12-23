@@ -3,6 +3,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 from app.pipeline.base import StageInput
 from app.pipeline.stages.s5_validator import ValidatorStage
+from app.utils.file_manager import META_FILE
+from tests.mocks import serve_json
 
 GOOD_CONTENT = (
     "# AI란 무엇인가?\n\n"
@@ -62,13 +64,8 @@ def _make_stage(
             return GOOD_CONTENT if content is None else content
         return None
 
-    def read_json_effect(slug: str, filename: str) -> dict | list | None:
-        if filename == "meta.json":
-            return meta if meta is not None else MOCK_META
-        return None
-
     mock_fm.read_text.side_effect = read_text_effect
-    mock_fm.read_json.side_effect = read_json_effect
+    serve_json(mock_fm, {META_FILE: MOCK_META if meta is None else meta})
 
     return ValidatorStage(mock_claude, mock_fm), mock_claude, mock_fm
 

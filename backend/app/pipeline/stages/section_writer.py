@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
@@ -42,16 +42,16 @@ class SectionWriter:
         *,
         topic: str,
         title: str,
-        section: dict,
+        section: dict[str, Any],
         section_number: int,
         total_sections: int,
         previous_sections: list[str],
         references: str,
         seo_keywords: str,
-        format_spec: FormatSpec | None,
+        format_spec: FormatSpec,
+        plan: LengthPlan,
         full_outline: str,
         drafts: Drafts,
-        plan: LengthPlan | None = None,
         persona: BrandPersona | None = None,
     ) -> SectionResult:
         heading = section.get("heading", f"섹션 {section_number}")
@@ -69,8 +69,8 @@ class SectionWriter:
             title=title,
             section_heading=heading,
             section_key_points=key_points or "없음",
-            section_number=str(section_number),
-            total_sections=str(total_sections),
+            section_number=section_number,
+            total_sections=total_sections,
             previous_sections_text=prev_text,
             references=references,
             seo_keywords=seo_keywords,

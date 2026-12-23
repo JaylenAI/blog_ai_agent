@@ -22,6 +22,9 @@ from app.schemas.article import (
     ArticleUpdate,
     ArticleVersion,
     ContentUpdate,
+    DeletedArticle,
+    RestoredContent,
+    SavedContent,
 )
 from app.schemas.common import ApiResponse
 from app.schemas.validation import ValidationReport
@@ -90,9 +93,9 @@ async def update_article(
 async def delete_article(
     article: Article = Depends(get_article_or_404),
     service: ArticleService = Depends(get_article_service),
-) -> ApiResponse[dict]:
+) -> ApiResponse[DeletedArticle]:
     await service.delete(article)
-    return ApiResponse(success=True, data={"deleted": True})
+    return ApiResponse(success=True, data=DeletedArticle())
 
 
 @router.get("/{article_id}/content", response_model=None)
@@ -112,9 +115,9 @@ async def update_article_content(
     data: ContentUpdate,
     article: Article = Depends(get_article_or_404),
     contents: ContentService = Depends(get_content_service),
-) -> ApiResponse[dict]:
+) -> ApiResponse[SavedContent]:
     saved = await contents.save(article, data.content, data.continues)
-    return ApiResponse(success=True, data=saved._asdict())
+    return ApiResponse(success=True, data=saved)
 
 
 @router.get("/{article_id}/validations")
@@ -172,11 +175,11 @@ async def restore_version(
     version_id: str,
     article: Article = Depends(get_article_or_404),
     contents: ContentService = Depends(get_content_service),
-) -> ApiResponse[dict]:
+) -> ApiResponse[RestoredContent]:
     word_count = await contents.restore(article, version_id)
     if word_count is None:
         raise NotFoundError(VERSION_NOT_FOUND)
-    return ApiResponse(success=True, data={"restored": True, "word_count": word_count})
+    return ApiResponse(success=True, data=RestoredContent(word_count=word_count))
 
 
 def _article(article: Article) -> ApiResponse[ArticleResponse]:

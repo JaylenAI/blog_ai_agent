@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 from app.claude.client import ClaudeClient
-from app.claude.prompts.base import PromptTemplate
+from app.claude.prompts.researcher import LibrarianPrompt
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -32,7 +32,7 @@ class LibrarianSubagent(ABC):
     def source_type(self) -> str: ...
 
     @abstractmethod
-    def _get_prompt(self) -> PromptTemplate: ...
+    def _get_prompt(self) -> LibrarianPrompt: ...
 
     async def search(self, topic: str, queries: list[str]) -> list[Reference]:
         """찾은 자료를 돌려준다. 실패하면 이유를 던진다 — 0건과 실패는 다른 일이다."""

@@ -214,9 +214,9 @@ async def test_batch_update_changes_the_articles_and_the_publish_tags(
         assert saved["category"] == "AI/ML"
         assert saved["status"] == "ready"
         assert saved["tags"] == ["python", "ai"]
-    meta = files.read_json(articles[0]["slug"], "meta.json")
-    assert meta == {"title": "제목", "seo_keywords": ["python", "ai"]}
-    assert files.read_json(articles[1]["slug"], "meta.json") == {"seo_keywords": ["python", "ai"]}
+    changed = {"category": "AI/ML", "seo_keywords": ["python", "ai"]}
+    assert files.read_object(articles[0]["slug"], "meta.json") == {"title": "제목", **changed}
+    assert files.read_object(articles[1]["slug"], "meta.json") == changed
 
 
 async def test_batch_update_keeps_fields_that_were_not_sent(

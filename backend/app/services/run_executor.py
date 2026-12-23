@@ -19,6 +19,7 @@ from app.models.webhook import WebhookEvent
 from app.pipeline.base import PipelineEvent, StageInput
 from app.pipeline.orchestrator import PipelineOrchestrator
 from app.pipeline.plan import build_stages
+from app.pipeline.validation_items import CheckItem
 from app.services.article_index import ArticleIndex
 from app.services.article_metadata import sync_from_files
 from app.services.user_settings import UserSettings
@@ -95,7 +96,7 @@ class RunExecutor:
             payload["error"] = event.message
         await self._webhooks.announce(_SETTLING_EVENTS[event.event_type], payload)
 
-    async def _save_validations(self, run_id: int, items: list[dict]) -> None:
+    async def _save_validations(self, run_id: int, items: list[CheckItem]) -> None:
         rows = [
             Validation(
                 pipeline_run_id=run_id,

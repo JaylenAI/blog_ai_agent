@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from app.claude.errors import ClaudeError, ClaudeTimeoutError, ClaudeUnavailableError, error_from
 from app.claude.parser import ResultCollector, extract_json
@@ -109,7 +110,7 @@ class ClaudeClient:
         timeout: float | None = None,
         tools: Sequence[str] = (),
         list_key: str | None = None,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """응답에서 JSON 객체를 꺼낸다.
 
         list_key 를 주면 모델이 바깥 객체를 빼고 배열만 보냈을 때 그 이름으로 감싼다.
@@ -125,7 +126,7 @@ class ClaudeClient:
         raise AssertionError("도달할 수 없는 자리")
 
 
-def _parse_object(text: str, list_key: str | None) -> dict:
+def _parse_object(text: str, list_key: str | None) -> dict[str, Any]:
     parsed = extract_json(text)
     if isinstance(parsed, list) and list_key:
         return {list_key: parsed}

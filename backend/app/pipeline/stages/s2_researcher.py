@@ -9,7 +9,7 @@ from app.pipeline.subagents.librarian_blog_en import BlogEnLibrarian
 from app.pipeline.subagents.librarian_blog_kr import BlogKrLibrarian
 from app.pipeline.subagents.librarian_github import GithubLibrarian
 from app.pipeline.subagents.librarian_official import OfficialLibrarian
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import META_FILE, REFERENCES_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.tasks import gather_within
 
@@ -79,7 +79,7 @@ class ResearcherStage(Stage):
             }
             for r in references
         ]
-        self._fm.write_json(stage_input.slug, "references.json", refs_data)
+        self._fm.write_json(stage_input.slug, REFERENCES_FILE, refs_data)
 
         if len(references) < settings.min_references:
             return StageOutput(
@@ -140,8 +140,8 @@ class ResearcherStage(Stage):
 
     def _saved_queries(self, slug: str) -> list[str]:
         """이 스테이지부터 이어서 할 때는 앞 스테이지의 결과가 파일에만 있다."""
-        meta = self._fm.read_json(slug, "meta.json")
-        return meta.get("search_queries", []) if isinstance(meta, dict) else []
+        queries: list[str] = self._fm.read_object(slug, META_FILE).get("search_queries", [])
+        return queries
 
 
 def _reason(error: BaseException) -> str:

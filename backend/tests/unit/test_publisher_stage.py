@@ -7,6 +7,8 @@ from app.pipeline.stages.s6_publisher import PublisherStage
 from app.schemas.settings import ObsidianSettings
 from app.services.obsidian_service import format_obsidian_note as _format_obsidian_note
 from app.services.user_settings import UserSettings
+from app.utils.file_manager import META_FILE
+from tests.mocks import serve_json
 
 MOCK_CONTENT = "# AI란 무엇인가?\n\n## 1. 들어가며\n\n본문입니다."
 
@@ -30,13 +32,8 @@ def _make_stage(
             return MOCK_CONTENT if content is None else content
         return None
 
-    def read_json_effect(slug: str, filename: str) -> dict | list | None:
-        if filename == "meta.json":
-            return meta if meta is not None else MOCK_META
-        return None
-
     mock_fm.read_text.side_effect = read_text_effect
-    mock_fm.read_json.side_effect = read_json_effect
+    serve_json(mock_fm, {META_FILE: MOCK_META if meta is None else meta})
     mock_fm.list_images.return_value = []
     mock_fm.article_dir.return_value = Path("/tmp/test-slug")
     mock_fm.write_text.return_value = Path("/tmp/test-slug/tistory.html")

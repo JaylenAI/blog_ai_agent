@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.images.image_generator import ImageGenerator
@@ -11,7 +13,7 @@ from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
 from app.services.user_settings import UserSettings
 from app.utils.drafts import Drafts
-from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, OUTLINE_FILE, THUMBNAIL_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
@@ -39,7 +41,7 @@ class GeneratorStage(Stage):
         on_progress: ProgressCallback | None = None,
     ) -> StageOutput:
         brief = ArticleBrief.load(self._fm, stage_input)
-        outline_data = self._fm.read_json(stage_input.slug, "outline.json") or {}
+        outline_data = self._fm.read_object(stage_input.slug, OUTLINE_FILE)
 
         outline = outline_data.get("outline", [])
         if not outline:
@@ -119,7 +121,7 @@ class GeneratorStage(Stage):
 
         diagrams = find_diagrams(content)
 
-        image_results: list[dict] = []
+        image_results: list[dict[str, Any]] = []
         image_errors: list[str] = []
         if options.image_generation_enabled and options.max_images_per_article > 0:
             self._emit(on_progress, "본문에 넣을 그림을 그리는 중", {
@@ -184,7 +186,7 @@ class GeneratorStage(Stage):
         self,
         on_progress: ProgressCallback | None,
         message: str,
-        data: dict,
+        data: dict[str, Any],
     ) -> None:
         if on_progress:
             on_progress(PipelineEvent(

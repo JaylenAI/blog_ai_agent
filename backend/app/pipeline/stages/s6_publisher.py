@@ -8,7 +8,7 @@ from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.services.obsidian_service import ObsidianService
 from app.services.publish_service import EXPORT_FILE, PublishService
 from app.services.user_settings import UserSettings
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, META_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -86,12 +86,12 @@ class PublisherStage(Stage):
     async def _redraw_thumbnail(self, stage_input: StageInput) -> None:
         """검수하면서 제목이나 분류를 고쳤으면 대표 그림도 맞춘다. 못 그려도 글은 준비됐다."""
         try:
-            meta = self._fm.read_json(stage_input.slug, "meta.json")
+            meta = self._fm.read_object(stage_input.slug, META_FILE)
             await draw_thumbnail(
                 self._fm,
                 stage_input.slug,
                 title=stage_input.title or stage_input.topic,
-                category=meta.get("category", "") if isinstance(meta, dict) else "",
+                category=meta.get("category", ""),
                 topic=stage_input.topic,
                 profile=self._user_settings.profile,
             )
