@@ -50,6 +50,8 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
       }
       return;
     case "stage_complete":
+      // 검증하는 동안에도 다 쓴 본문을 읽을 수 있게 한다.
+      if (event.stage === "generator") void reloadContent(articleId).catch(() => undefined);
       if (event.stage === "validator") void loadValidations(articleId);
       if (event.data?.obsidian_error) {
         addToast({
