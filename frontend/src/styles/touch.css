@@ -1,0 +1,35 @@
+/* ===== 손가락으로 누르는 화면 =====
+   services/layout-mode.ts 가 좁은 화면이거나 손가락으로 쓰는 기기일 때 <html data-touch> 를 붙인다.
+   누르는 것은 모두 44px 이상으로 키우고, 올려야 보이던 것은 늘 보이게 한다. */
+[data-touch] {
+  --control-h: 44px;
+  --control-sm: 44px;
+  --control-xs: 44px;
+  --row-h: 44px;
+  --top-h: 52px;
+}
+
+/* 16px 보다 작은 입력칸을 누르면 iOS 가 화면을 확대한다. */
+[data-touch] :is(.input, .sb-search, .list-search input, .md-editor-textarea) { font-size: var(--fs-xl); }
+
+[data-touch] .segmented { height: auto; }
+[data-touch] .segment { min-width: var(--control-sm); min-height: var(--control-sm); }
+
+/* 알약은 그대로 두고 누르는 자리만 넓힌다. */
+[data-touch] .pipeline-pill { height: 30px; }
+
+[data-touch] .btn.article-delete-btn { right: 0; opacity: 1; color: var(--text-faint); }
+[data-touch] .article-row-main .sb-row { padding-right: var(--control-xs); }
+[data-touch] .article-row-excerpt { margin-right: var(--control-xs); }
+
+[data-touch] .toast { align-items: center; padding: 4px 4px 4px 14px; }
+[data-touch] .toast-icon { margin-top: 0; }
+
+/* 줄을 꽉 채우는 단추는 테두리를 빼야 위아래가 붙어 보이지 않는다. */
+[data-touch] [data-shape="table"] td .btn { border-color: transparent; background: none; }
+
+/* 자판이 없는 화면에 단축키를 적지 않는다. */
+[data-touch] .kbd { display: none; }
+
+/* 넓은 표에서 쪽 번호가 다 들어가지 않으면 양 끝으로 가는 단추부터 접는다. */
+@container main (max-width: 840px) { [data-touch] .pager-edge { display: none; } }

@@ -46,7 +46,7 @@
 .tabs { display: flex; flex: 1; min-width: 0; }
 .tab {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  padding: 10px 12px; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap;
+  min-height: var(--control-h); padding: 10px 12px; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap;
   color: var(--text-muted);
   border-bottom: 2px solid transparent; margin-bottom: -1px;
   transition: color var(--t-color), border-color var(--t-color);
@@ -74,9 +74,8 @@
   background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-lg);
 }
 .menu-item {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px;
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h); padding: 0 10px;
   border-radius: var(--radius-sm); font-size: var(--fs-sm); text-align: left; color: var(--text-soft);
 }
 .menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--bg-hover); color: var(--text); outline: none; }
 .menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
-[data-layout="narrow"] .menu-item { min-height: 44px; }

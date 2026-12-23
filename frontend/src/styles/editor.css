@@ -146,4 +146,3 @@
 }
 .md-editor-preview { overflow-y: auto; overscroll-behavior: contain; padding: 20px; background: var(--bg-elev); }
 .md-editor[data-view="split"] .md-editor-preview { border-left: 1px solid var(--border); }
-[data-layout="narrow"] .md-editor-textarea { font-size: var(--fs-xl); }

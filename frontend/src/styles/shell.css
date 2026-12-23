@@ -19,4 +19,3 @@
   position: relative;
   container: main / inline-size;
 }
-[data-layout="narrow"] { --row-h: 44px; }

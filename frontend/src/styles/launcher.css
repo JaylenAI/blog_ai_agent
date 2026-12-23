@@ -27,7 +27,7 @@
   border-top: 1px dashed var(--border); padding-top: 8px;
 }
 .composer-foot .opt {
-  font-size: var(--fs-xs); color: var(--text-muted); padding: 3px 7px;
+  min-width: var(--control-xs); min-height: var(--control-xs); padding: 0 8px; font-size: var(--fs-xs); color: var(--text-muted);
   border-radius: var(--radius-full); border: 1px solid var(--border);
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--bg); white-space: nowrap;
@@ -35,7 +35,7 @@
 .composer-foot .opt:hover { background: var(--bg-sub); color: var(--text); }
 .composer-foot .opt.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-strong); }
 .composer-foot .go {
-  margin-left: auto; height: 28px; padding: 0 12px;
+  margin-left: auto; height: var(--control-sm); padding: 0 12px;
   border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
   font-size: var(--fs-sm); font-weight: 500;
   display: inline-flex; align-items: center; gap: 6px;
@@ -50,7 +50,7 @@
   padding: 6px 0; border-top: 1px dashed var(--border);
 }
 .fmt {
-  font-size: var(--fs-xs); color: var(--text-muted); padding: 3px 8px;
+  min-height: var(--control-xs); padding: 0 8px; font-size: var(--fs-xs); color: var(--text-muted);
   border-radius: var(--radius-full); border: 1px solid var(--border);
   display: inline-flex; align-items: center; gap: 4px;
   background: var(--bg); white-space: nowrap; cursor: pointer;

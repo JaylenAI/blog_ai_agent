@@ -79,7 +79,7 @@
 .sb-row.indent-2 { padding-left: 38px; }
 .sb-search {
   display: block; width: calc(100% - 16px); margin: 2px 8px 6px;
-  padding: 6px 10px; font-size: var(--fs-xs); border-radius: var(--radius);
+  height: var(--control-sm); padding: 0 10px; font-size: var(--fs-xs); border-radius: var(--radius);
   border: 1px solid var(--border); background: var(--bg-elev);
   color: var(--text); outline: none;
 }
