@@ -25,6 +25,8 @@ from app.utils.slug import generate_slug
 
 SLUG_ATTEMPTS = 20
 MAX_SAME_TOPIC = 10_000
+# 고친 값을 meta.json 의 어느 칸에 적는지. 다음 생성 · 썸네일 · Obsidian 노트가 그 파일을 읽는다.
+META_FIELDS = {"title": "title", "category": "category", "tags": "seo_keywords"}
 BEING_WRITTEN = "만들고 있거나 검수를 기다리는 글입니다. 끝난 뒤에 바꿔 주세요"
 
 
@@ -93,10 +95,7 @@ class ArticleService:
                 item.excerpt = next(filter(None, places), None)
 
     async def update(self, article: Article, data: ArticleUpdate) -> Article:
-        """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다.
-
-        태그는 다음 생성과 Obsidian 노트가 읽는 meta.json 에도 적는다.
-        """
+        """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다."""
         changes = data.model_dump(exclude_none=True)
         if status := changes.pop("status", None):
             await self._ensure_settled(article)
@@ -106,8 +105,7 @@ class ArticleService:
 
         await self._repo.update(article)
         await self._index.refresh(article)
-        if data.tags is not None:
-            self._write_tags(article.slug, data.tags)
+        self._write_meta(article.slug, changes)
         return article
 
     async def record_publication(self, article: Article, url: str) -> Article:
@@ -159,10 +157,13 @@ class ArticleService:
             result.updated += 1
         return result
 
-    def _write_tags(self, slug: str, tags: list[str]) -> None:
+    def _write_meta(self, slug: str, changes: dict[str, object]) -> None:
+        edited = {key: changes[field] for field, key in META_FIELDS.items() if field in changes}
+        if not edited:
+            return
         meta = self._fm.read_json(slug, "meta.json")
         meta = meta if isinstance(meta, dict) else {}
-        self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
+        self._fm.write_json(slug, "meta.json", {**meta, **edited})
 
     async def delete(self, article: Article) -> None:
         if await self._repo.is_running(article.id):
