@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { RightPanel } from "../layout/RightPanel";
 import { useUIStore } from "../../stores/ui-store";
-import { useArticleStore } from "../../stores/article-store";
+import { makeEvent, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
 
 vi.mock("../tabs", () => ({
   PipelineTab: () => <div data-testid="tab-pipeline" />,
@@ -30,9 +30,7 @@ describe("RightPanel", () => {
       rightPanelTab: "pipeline",
       rightPanelOpen: true,
     });
-    useArticleStore.setState({
-      pipelineMode: "idle",
-    });
+    resetRunStores();
   });
 
   it("기본 탭(파이프라인)을 렌더링한다", () => {
@@ -80,25 +78,29 @@ describe("RightPanel", () => {
     expect(pipelineTab?.className).not.toContain("active");
   });
 
-  it("pipelineMode가 validate로 바뀌면 validation 탭으로 자동 전환된다", () => {
+  it("검증 단계가 시작되면 validation 탭으로 자동 전환된다", () => {
     useUIStore.setState({ rightPanelTab: "pipeline" });
 
     const { rerender } = render(<RightPanel />);
     expect(useUIStore.getState().rightPanelTab).toBe("pipeline");
 
-    useArticleStore.setState({ pipelineMode: "validate" });
+    act(() => {
+      openArticleWithEvents([makeEvent({ event_type: "stage_start", stage: "validator" })]);
+    });
     rerender(<RightPanel />);
 
     expect(useUIStore.getState().rightPanelTab).toBe("validation");
   });
 
-  it("pipelineMode가 research로 바뀌면 pipeline 탭으로 자동 전환된다", () => {
+  it("새 실행이 시작되면 pipeline 탭으로 자동 전환된다", () => {
     useUIStore.setState({ rightPanelTab: "references" });
 
     const { rerender } = render(<RightPanel />);
     expect(useUIStore.getState().rightPanelTab).toBe("references");
 
-    useArticleStore.setState({ pipelineMode: "research" });
+    act(() => {
+      openArticleWithEvents([makeEvent({ event_type: "stage_start", stage: "router" })]);
+    });
     rerender(<RightPanel />);
 
     expect(useUIStore.getState().rightPanelTab).toBe("pipeline");

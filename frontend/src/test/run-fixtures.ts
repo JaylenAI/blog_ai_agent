@@ -1,0 +1,62 @@
+import type { Article } from "../types/article";
+import type { PipelineEvent, PipelineRun } from "../types/pipeline";
+import { useArticleStore } from "../stores/article-store";
+import { usePipelineStore } from "../stores/pipeline-store";
+
+export function makeArticle(overrides: Partial<Article> = {}): Article {
+  return {
+    id: 1,
+    slug: "test",
+    title: "테스트 글",
+    topic: "테스트",
+    category: null,
+    format_id: "concept",
+    status: "draft",
+    content_path: null,
+    word_count: 0,
+    image_count: 0,
+    tags: [],
+    reference_count: 0,
+    section_count: 0,
+    thumbnail_path: "",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun {
+  return {
+    id: 1,
+    article_id: 1,
+    current_stage: "router",
+    status: "running",
+    started_at: "2026-01-01T00:00:00Z",
+    completed_at: null,
+    ...overrides,
+  };
+}
+
+export function makeEvent(
+  overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
+): PipelineEvent {
+  return { message: "", data: {}, ...overrides };
+}
+
+export function resetRunStores(): void {
+  usePipelineStore.getState().reset();
+  useArticleStore.setState({
+    activeArticle: null,
+    articles: [],
+    articleContent: null,
+    gateModal: null,
+    articlesLoading: false,
+  });
+}
+
+/** 글을 열고 그 글에 이벤트를 차례로 흘려 넣는다. */
+export function openArticleWithEvents(events: PipelineEvent[], article = makeArticle()): Article {
+  useArticleStore.setState({ activeArticle: article, articles: [article] });
+  for (const event of events) usePipelineStore.getState().addEvent(article.id, event);
+  return article;
+}
