@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-20
 created: 2026-05-20
-updated: 2026-05-20
+updated: 2026-12-24
 aliases:
   - 벤치마크
   - Phase 2
@@ -17,10 +17,11 @@ related:
   - "[[_index]]"
   - "[[01-problem-statement]]"
   - "[[04-requirements]]"
-  - "[[adr/001-claude-agent-sdk-vs-langgraph]]"
 ---
 
 # Phase 2 · 시장 조사 및 벤치마크 (경쟁사 분석)
+
+> 📌 **2026년 5월의 기획 문서입니다.** 그때 정한 내용을 그대로 둡니다. 지금 무엇이 되는지는 [[CURRENT_STATUS|현재 상태]]와 [[05-architecture/README|아키텍처]]를 보세요.
 
 > 💡 부록 E Phase 2 "이미 있는 서비스인데 뭐가 다른가?"라는 질문에 답할 수 있어야 한다.
 
@@ -116,7 +117,7 @@ related:
 
 ## 2-4. 기술 벤치마크 — 주요 의사결정 비교
 
-부록 E §2-4 "기술 선택의 이유를 반드시 근거와 함께 기록"한다. 각 결정의 상세는 [[adr/|ADR 디렉토리]] 참조.
+부록 E §2-4 "기술 선택의 이유를 반드시 근거와 함께 기록"한다. 확정한 스택은 [[05-architecture/tech-stack]] 에 있다.
 
 ### 비교 1: 오케스트레이션 프레임워크
 
@@ -128,7 +129,6 @@ related:
 | 운영 안정성 (2026) | ✅ Anthropic 직접 maintain | ✅ LangChain 검증 | ✅ 검증 | ⚠️ 유지보수 모드 |
 | **이 프로젝트 적합성** | **⭐ 100%** | 70% | 60% | 40% |
 
-근거: [[adr/001-claude-agent-sdk-vs-langgraph]]
 
 ### 비교 2: 자료 검색 도구
 
@@ -140,7 +140,6 @@ related:
 | API 키 관리 | ✅ 불필요 | ❌ 필요 | ❌ 필요 | ❌ 필요 |
 | **이 프로젝트 적합성** | **⭐ 100%** | 80% | 80% | 60% |
 
-근거: [[adr/004-websearch-vs-tavily]]
 
 ### 비교 3: 이미지/다이어그램 도구
 
@@ -153,7 +152,6 @@ related:
 | 버전 관리 | ✅ 코드 텍스트 | ❌ 바이너리 | ❌ 바이너리 | ❌ 바이너리 |
 | **이 프로젝트 적합성** | **⭐ 100%** | 40% | 50% | 30% |
 
-근거: [[adr/003-mermaid-vs-paid-image-api]], [[adr/005-html-css-thumbnail]]
 
 ### 비교 4: 배포 대상 플랫폼
 
@@ -166,7 +164,6 @@ related:
 | 한국 사용자 노출 | ✅ 가장 큼 | ✅ 개발자 한정 | △ 영어권 위주 | △ 영어권 위주 |
 | **이 프로젝트 적합성** | **⭐ 100%** | 70% (백업용) | 50% (확장용) | 60% (장기 호스팅) |
 
-근거: [[adr/002-tistory-vs-velog]]
 
 ---
 
@@ -198,4 +195,4 @@ related:
 
 - [[03-team-and-roles|Phase 3 · 1인 프로젝트 역할 분리]]
 - [[04-requirements|Phase 4 · MoSCoW 요구사항]]
-- [[adr/|ADR 디렉토리]]
+- [[05-architecture/tech-stack|기술 스택]]

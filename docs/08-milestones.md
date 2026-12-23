@@ -4,7 +4,7 @@ tags:
   - phase/8
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-26
+updated: 2026-12-24
 aliases:
   - Milestones
   - Phase 8
@@ -15,12 +15,29 @@ related:
   - "[[07-project-setup]]"
   - "[[04-requirements]]"
   - "[[05-architecture/pipeline-stages]]"
-  - "[[09-development-guide]]"
+  - "[[09-manual-test-scenarios]]"
 ---
 
 # Phase 8 — 마일스톤 & 일정 계획
 
 > 부록 E Phase 8. 마일스톤 정의, 수직 슬라이스 전략, Gantt 차트, 릴리스 기준.
+
+---
+
+> 📌 **1 ~ 7 절은 2026년 5월에 세운 계획입니다.** 그 뒤에 바뀐 것은 바로 아래에 적습니다. 지금 되는 것은 [[CURRENT_STATUS|현재 상태]]를 보세요.
+
+---
+
+## 0. 계획과 달라진 것
+
+| 계획 | 실제 | 까닭 |
+|------|------|------|
+| M7 — 실제 글 3편 발행 | 4편을 [`blog-published/`](blog-published/) 에 남김 | - |
+| M8 · v0.2.0 — Playwright 반자동 발행 | **하지 않는다.** 만들던 코드를 뺐다 | 에디터가 바뀔 때마다 깨지고 로그인을 자동화할 수 없다. 붙여 넣기 쉽게 만드는 쪽을 골랐다 |
+| M8 · v0.3.0 — 썸네일 자동 생성 | v0.2.0 에 넣었다 | 설치된 Chrome 으로 그린다 |
+| M8 — 성과 대시보드 | 하지 않는다 | 조회 수를 가져올 곳이 없다. 글 보관함과 실행 기록이 대신한다 |
+
+**v0.2.0** 은 안정성과 화면을 다시 만든 판이다. 끊긴 실행 이어 하기, 자동 고쳐 쓰기, 글 보관함과 검색, 모든 화면 크기, 모션, 쓸 수 있는 Docker 이미지가 들어간다.
 
 ---
 
@@ -311,4 +328,4 @@ flowchart LR
 ---
 
 > **이전**: [[07-project-setup|Phase 7 프로젝트 셋업]]
-> **다음**: [[09-development-guide|Phase 9 개발 가이드]]
+> **다음**: [[09-manual-test-scenarios|Phase 9 수동 테스트]]

@@ -12,10 +12,6 @@ aliases:
   - Blog Style Guide
 status: active
 related:
-  - "[[tone-guide]]"
-  - "[[thumbnail-design]]"
-  - "[[diagram-conventions]]"
-  - "[[seo-checklist]]"
   - "[[05-architecture/content-format]]"
   - "[[05-architecture/validator-design]]"
 ---
@@ -23,7 +19,7 @@ related:
 # 블로그 양식 표준 (STYLE.md)
 
 > 이 문서는 **[AI의 정석]** 블로그의 모든 글이 따라야 하는 양식 표준이다.
-> Validator(Stage 5)가 이 문서를 기준으로 14+8항목을 자동 검증하며, 위반 시 Reflection(최대 2회)이 발동된다.
+> Validator(Stage 5)가 이 문서를 기준으로 자동 검증하며, 기준에 못 미치면 걸린 섹션을 최대 2회 고쳐 쓴다.
 > **이 프로젝트에서 가장 중요한 문서.**
 
 ---
@@ -656,10 +652,5 @@ backend/app/formats/definitions/
 
 ## 🔗 관련 문서
 
-- [[tone-guide|한국어 격식체 톤 가이드]]
-- [[thumbnail-design|HTML/CSS 썸네일 디자인 시스템]]
-- [[diagram-conventions|Mermaid 스타일 규칙]]
-- [[seo-checklist|SEO/AEO/GEO 체크리스트]]
 - [[05-architecture/content-format|3대 최적화 아키텍처 상세]]
 - [[05-architecture/validator-design|품질 검증 시스템]]
-- [[formats-registry|멀티 포맷 레지스트리 설계]]

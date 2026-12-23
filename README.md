@@ -7,8 +7,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/cost%2Fpost-%240-success" alt="Cost: $0/post">
   <img src="https://img.shields.io/badge/version-v0.1.1-blue" alt="Version: v0.1.1">
-  <img src="https://img.shields.io/badge/tests-1033-brightgreen" alt="Tests: 1033">
-  <img src="https://img.shields.io/badge/coverage-88%25-brightgreen" alt="Coverage: 88%">
   <img src="https://img.shields.io/badge/lang-한국어-red" alt="Language: Korean">
 </p>
 
@@ -28,13 +26,13 @@
   <img src="docs/images/demo.gif" alt="Blog AI Agent 데모" width="100%">
 </p>
 
-> 3-pane 워크스페이스에서 주제를 입력하면 6단계 파이프라인이 실시간으로 진행됩니다. 우측 패널에서 30항목 검증 결과를 확인하고, Gate 2에서 최종 검수 후 발행합니다.
+> 3-pane 워크스페이스에서 주제를 입력하면 6단계 파이프라인이 실시간으로 진행됩니다. 오른쪽 패널에서 자동 검증 결과를 보고, 최종 검수를 마치면 발행할 글이 준비됩니다.
 
 ---
 
 ## 한 문장 정의
 
-웹 브라우저에서 주제 한 줄을 입력하면, 6단계 파이프라인이 **자료조사 → 아웃라인 → 본문 작성 → 다이어그램 생성 → 검증 → 발행 준비**를 자동 수행합니다. Claude Max 구독 외 추가 비용 $0. 모든 단계는 실시간 SSE 스트리밍으로 화면에 표시되며, 두 번의 검수 게이트에서 사람이 방향을 잡습니다.
+웹 브라우저에서 주제 한 줄을 입력하면, 6단계 파이프라인이 **자료조사 → 아웃라인 → 본문 작성 → 다이어그램 생성 → 검증 → 발행 준비**를 자동 수행합니다. Claude Max 구독 외 추가 비용 $0. 모든 단계는 실시간 SSE 스트리밍으로 화면에 표시되며, 두 번의 검수 게이트에서 사람이 방향을 잡습니다. Tistory 에 올리는 일은 사람이 합니다. 준비된 글을 복사해 붙이고, 올린 주소를 적으면 발행 완료로 바뀝니다.
 
 ---
 
@@ -46,46 +44,62 @@
 
 **6단계 자동화 파이프라인**
 
-주제 분석 → 4개 Librarian 병렬 자료조사 → 아웃라인 생성 → 본문 작성 → 30항목 자동 검증 → 발행 준비. 각 단계는 독립적으로 재시도 가능하며, 실패해도 이전 단계 결과가 보존됩니다.
+주제 분석 → 4갈래 병렬 자료조사 → 아웃라인 → 본문과 그림 → 자동 검증 → 발행 준비. 단계마다 결과를 남겨, 멈추거나 서버가 꺼져도 끊긴 곳부터 이어서 만듭니다.
 
 </td>
 <td width="50%">
 
-**사람이 방향을 잡는 Gate 시스템**
+**사람이 방향을 잡는 검수 게이트**
 
-Gate 1 (아웃라인 검수)과 Gate 2 (최종 검수)에서 사용자가 승인/거부를 결정합니다. AI는 초안 생성기이고, 최종 판단은 항상 사람의 몫입니다. Gate 2는 자동화할 수 없습니다.
-
-</td>
-</tr>
-<tr>
-<td>
-
-**SEO + AEO + GEO 3대 최적화**
-
-검색엔진 최적화(SEO), AI 답변엔진 최적화(AEO), 생성형 AI 인용 최적화(GEO)를 Validator가 30항목으로 자동 검증합니다. 통과율 95% 이상이면 통과, 미달 시 걸린 섹션을 최대 2번 고쳐 씁니다.
-
-</td>
-<td>
-
-**7가지 블로그 포맷**
-
-Concept, Tutorial, Comparison, Troubleshooting, Architecture, Review, Trend — 주제에 맞는 포맷을 자동 추천하거나 직접 선택할 수 있습니다.
+아웃라인과 최종 글, 두 번 멈춰 사람에게 묻습니다. 승인하거나, 고칠 점을 적어 다시 쓰게 합니다. 최종 검수에서는 고칠 섹션만 고를 수 있습니다. 최종 검수는 건너뛸 수 없습니다.
 
 </td>
 </tr>
 <tr>
 <td>
 
-**실시간 SSE 스트리밍**
+**SEO + AEO + GEO 자동 검증**
 
-파이프라인 진행 상황이 실시간으로 브라우저에 스트리밍됩니다. Generator 단계에서는 섹션별 "작성 중 → 완료" 진행률이 프로그레스 바와 함께 표시됩니다. 연결이 끊겨도 1회 자동 재연결되며, 파이프라인은 백그라운드에서 계속 실행됩니다.
+양식, 검색엔진(SEO), 답변엔진(AEO), 생성형 AI 인용(GEO)을 규칙과 AI 가 나눠 봅니다. 기준에 못 미치면 걸린 섹션만 최대 2번 고쳐 씁니다. 무엇을 보는지는 앱의 「자동 검증 항목」에 나옵니다.
+
+</td>
+<td>
+
+**7가지 글 형식**
+
+Concept, Tutorial, Comparison, Troubleshooting, Architecture, Review, Trend. 주제에 맞는 형식을 추천받거나 직접 고릅니다.
+
+</td>
+</tr>
+<tr>
+<td>
+
+**끊기지 않는 실시간 진행**
+
+섹션마다 「쓰는 중 → 완료」가 화면에 바로 나옵니다. 연결이 끊기면 놓친 부분부터 다시 받고, 창을 닫아도 글은 서버에서 계속 만들어집니다.
 
 </td>
 <td>
 
 **편당 비용 $0**
 
-Claude Max 구독만으로 동작합니다. 외부 LLM API, 이미지 생성 API, 검색 API를 사용하지 않습니다. Mermaid CLI(무료)로 다이어그램을 렌더링합니다.
+Claude 구독만으로 동작합니다. 외부 LLM · 이미지 · 검색 API 를 쓰지 않습니다. 다이어그램은 Mermaid 로, 대표 그림은 PC 의 Chrome 으로 그립니다.
+
+</td>
+</tr>
+<tr>
+<td>
+
+**글이 쌓여도 빠른 보관함**
+
+제목과 본문을 함께 찾아 검색어가 나온 문장을 보여 줍니다. 상태 필터, 정렬, 화면 높이에 맞춘 쪽 넘김, 여러 글 한꺼번에 고치기를 지원합니다. <kbd>Ctrl</kbd> <kbd>K</kbd> 로 어디서든 글과 화면을 엽니다.
+
+</td>
+<td>
+
+**어느 화면에서나**
+
+휴대폰부터 울트라와이드까지 배치가 바뀝니다. 밝은 테마와 어두운 테마, 키보드만으로 쓰기, 「동작 줄이기」 설정을 지원합니다.
 
 </td>
 </tr>
@@ -94,12 +108,6 @@ Claude Max 구독만으로 동작합니다. 외부 LLM API, 이미지 생성 API
 ---
 
 ## 아키텍처
-
-### 파이프라인 플로우
-
-<p align="center">
-  <img src="docs/images/pipeline-flow.png" alt="6단계 파이프라인 플로우" width="100%">
-</p>
 
 ### 시스템 구조
 
@@ -111,30 +119,31 @@ flowchart TD
     end
 
     FE <-->|HTTP / SSE| BE
-    BE -->|subprocess| CLI["Claude Code CLI<br/>(Max 구독)"]
+    BE -->|subprocess| CLI["Claude Code CLI<br/>(구독)"]
 
     CLI --> S1["1. Router<br/>주제 분석 · 포맷 추천"]
-    S1 --> S2["2. Researcher<br/>4 Librarian 병렬 조사"]
+    S1 --> S2["2. Researcher<br/>4갈래 병렬 조사"]
     S2 --> S3["3. Outliner<br/>아웃라인 생성"]
     S3 --> G1{Gate 1<br/>아웃라인 검수}
     G1 -->|승인| S4["4. Generator<br/>본문 + 다이어그램"]
     G1 -->|수정 요청| S3
-    S4 --> S5["5. Validator<br/>30항목 검증"]
+    S4 --> S5["5. Validator<br/>자동 검증"]
     S5 --> G2{Gate 2<br/>최종 검수}
     G2 -->|승인| S6["6. Publisher<br/>발행 준비"]
     G2 -->|수정 요청| S4
+    S5 -->|기준 미달 · 최대 2회| S4
 ```
 
 ### 기술 스택
 
 | 영역 | 기술 | 비고 |
 |------|------|------|
-| **AI 엔진** | Claude Code CLI (subprocess) | Max 구독, 추가 비용 없음 |
-| **백엔드** | FastAPI + SQLAlchemy (async) + SQLite | SSE 스트리밍, 글쓰기 시작 횟수 제한 |
-| **프론트엔드** | React 19 + Vite 6 + Zustand 5 + Tailwind 4 | 6개 스토어, zod 런타임 검증 |
-| **다이어그램** | Mermaid + mermaid-cli | PNG 렌더링 |
-| **테스트** | pytest (609건) + Vitest (376건) + Playwright (48건) | 백엔드 88% 커버리지 |
-| **인프라** | Docker Compose + GitHub Actions CI | 4-job 파이프라인 |
+| **AI 엔진** | Claude Code CLI (subprocess) | 구독으로 동작, 추가 비용 없음 |
+| **백엔드** | FastAPI + SQLAlchemy (async) + SQLite (FTS5) + Alembic | SSE 스트리밍, 서버가 뜰 때 DB 자동 업그레이드 |
+| **프론트엔드** | React 19 + Vite 6 + Zustand 5 | zod 로 응답 확인, 모션은 CSS · Web Animations 만 사용 |
+| **그림** | Mermaid + 설치된 Chrome | 없으면 다이어그램은 브라우저가 대신 그림 |
+| **테스트** | pytest + Vitest + Playwright | 화면 시험 일부는 진짜 백엔드에 대고 실행 |
+| **인프라** | Docker Compose + GitHub Actions | 타입 검사 · 린트 · 시험 · 이미지 빌드 |
 
 ---
 
@@ -144,8 +153,9 @@ flowchart TD
 
 - Python 3.12+ / [uv](https://docs.astral.sh/uv/)
 - Node.js 22+ / [pnpm](https://pnpm.io/)
-- [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) (Max 구독 인증 완료)
-- (선택) [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — 다이어그램 렌더링용
+- [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) — 로그인되어 있고, `claude --help` 에 `--safe-mode` 가 나오는 판
+- (선택) Chrome 또는 Chromium — 대표 그림을 그릴 때 씁니다. 없으면 대표 그림만 빠집니다
+- (선택) [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — 없으면 발행 화면이 다이어그램을 그립니다
 
 ### 로컬 설치
 
@@ -191,7 +201,9 @@ docker compose exec backend claude auth login    # 처음 한 번. 나온 주소
 - **0.1 에서 올릴 때** — 옛 이미지는 root 로 파일을 만들었습니다. 한 번만 주인을 바꿔 줍니다.
   `docker compose run --rm --no-deps --user root backend chown -R blog:blog data .sisyphus`
 
-### Health Check
+### 상태 확인
+
+앱의 「시스템 상태」에서 Claude 로그인 · Mermaid · Chrome · DB · Obsidian 을 한눈에 봅니다. 터미널에서는 이렇게 봅니다.
 
 ```bash
 curl -s http://localhost:8000/api/v1/health/detailed | python3 -m json.tool
@@ -201,59 +213,64 @@ curl -s http://localhost:8000/api/v1/health/detailed | python3 -m json.tool
 
 ## 사용법
 
-### 글 생성
+### 글 만들기
 
-1. **Launcher**에서 주제 입력 (예: "프롬프트 엔지니어링 완벽 가이드")
-2. 포맷 선택 (자동 추천 또는 수동)
-3. "생성 시작" 클릭 → 우측 패널에서 실시간 진행 확인
-4. **Gate 1** — 아웃라인 확인 후 승인/거부
-5. **Gate 2** — 최종 본문 + 검증 결과 확인 후 승인/거부
-6. PublishKit에서 완성된 글 확인 (마크다운, HTML, 이미지, 태그)
+1. 첫 화면에 주제를 적고 글 형식과 분량을 고릅니다. 예시 주제를 누르면 칸이 채워집니다.
+2. 「생성 시작」을 누르면 오른쪽 패널에 진행 상황이 나옵니다.
+3. **아웃라인 검수** — 본문으로 넘어가거나, 고칠 점을 적어 다시 받습니다.
+4. **최종 검수** — 본문과 검증 결과를 읽고, 기계가 못 보는 여섯 가지를 확인합니다. 고칠 섹션을 골라 다시 쓰게 할 수 있습니다.
+5. **발행 준비** — HTML 을 복사해 Tistory 에 붙이고, 올린 글의 주소를 적으면 발행 완료가 됩니다.
 
-### 사이드바 기능
+본문은 언제든 직접 고칠 수 있습니다. 고치기 전 본문은 히스토리에 남아 차이를 보고 되돌립니다.
 
-| 패널 | 기능 |
+### 메뉴
+
+| 메뉴 | 하는 일 |
 |------|------|
-| 검색 | 제목과 본문 검색, 검색어가 나온 문장 표시 |
-| Dashboard | 전체 아티클 통계, 검색, 상태 필터, 정렬, 쪽 넘김 |
-| Pipelines | 모든 파이프라인 실행 이력 |
-| Settings | Obsidian 연동, 일반 설정 |
-| Style Guide | 블로그 양식 표준 뷰어 |
-| Batch Edit | 아티클 일괄 편집 (카테고리, 태그, 상태) |
+| 글 보관함 | 모든 글을 찾고, 거르고, 정렬하고, 여러 글을 한꺼번에 고친다 |
+| 실행 기록 | 글마다 언제 무엇을 만들었는지, 어디서 멈췄는지 본다 |
+| 알림 | 검수를 기다리는 글과 끝난 일 |
+| 자료 조사원 · 글 작성 단계 · 자동 검증 항목 | 글이 어떻게 만들어지고 무엇을 확인하는지 |
+| 글쓰기 규칙 | 블로그 양식 표준 |
+| Tistory 연결 · 시스템 상태 · 종합 설정 | 블로그 주소, 도구 상태, 필자 · Obsidian · 웹훅 · 생성 설정 |
 
 ---
 
-## API 엔드포인트
+## API
 
-59개 REST API 엔드포인트를 제공합니다.
+서버를 띄우면 `http://localhost:8000/docs` 에서 모든 주소와 응답 모양을 보고 바로 불러 볼 수 있습니다.
 
-| 그룹 | 주요 엔드포인트 | 설명 |
-|------|----------------|------|
-| **Health** | `GET /api/v1/health/detailed` | DB, CLI, Mermaid, Obsidian, 블로그 상태 확인 (2개) |
-| **Articles** | `POST /api/v1/articles` | 아티클 CRUD + 제목·본문 검색 + 통계 + 버전 관리 + 발행 기록 + Obsidian 연동 (22개) |
-| **Pipeline** | `POST /api/v1/pipeline/start/stream` | 파이프라인 실행, 승인/거부, 재시도 (15개) |
-| **Formats** | `GET /api/v1/formats` | 7개 포맷 조회 + 주제별 추천 (3개) |
-| **Settings** | `GET /api/v1/settings/general` | 설정 조회/변경 + 스타일 가이드 (10개) |
-| **Calendar** | `GET /api/v1/calendar` | 발행일과 발행 예정일 조회 · 예정일 적기 (3개, 자동 발행 아님) |
-| **Webhooks** | `GET /api/v1/webhooks` | 웹훅 등록/토글/삭제 (4개) |
+| 그룹 | 하는 일 |
+|------|------|
+| `/api/v1/articles` | 글과 본문, 검색 · 통계, 버전, 그림, 발행 준비 · 발행 기록, Obsidian 저장 |
+| `/api/v1/pipeline` | 글 만들기 시작 · 이어 하기 · 취소, 검수 승인과 수정 요청, 실행 기록, 진행 이벤트(SSE) |
+| `/api/v1/formats` | 글 형식과 주제에 맞는 추천 |
+| `/api/v1/settings` | 필자 · Obsidian · 생성 · 문체 설정, 글쓰기 규칙, 여러 글 한꺼번에 고치기 |
+| `/api/v1/calendar` | 발행일과 발행 예정일. 예정일은 메모이며 자동으로 발행하지 않는다 |
+| `/api/v1/webhooks` | 글이 끝났을 때 알릴 주소 |
+| `/api/v1/health` | 서버와 도구의 상태 |
 
 ---
 
 ## 테스트
 
 ```bash
-# 백엔드 — 609 tests, 88% coverage
-cd backend && uv run pytest tests/ -x -q
+# 백엔드
+cd backend
+uv run ruff check app/ tests/ && uv run mypy app
+uv run pytest tests/ -x -q
 
-# 프론트엔드 — 376 tests
-cd frontend && pnpm test
+# 프론트엔드
+cd frontend
+pnpm typecheck && pnpm typecheck:test && pnpm lint
+pnpm test
+pnpm test:e2e                    # 가짜 CLI 를 쓰는 백엔드를 스스로 띄운다
+```
 
-# E2E (Playwright)
-cd frontend && pnpm test:e2e
+Claude 를 부르지 않고 앱 전체를 써 보려면 가짜 CLI 로 서버를 띄웁니다. 글은 `backend/data/fake-8000` 에 따로 담기고, 띄울 때마다 비워집니다.
 
-# 린트
-cd backend && uv run ruff check app/ tests/
-cd frontend && pnpm lint && pnpm typecheck
+```bash
+cd backend && uv run python scripts/serve_fake.py --port 8000
 ```
 
 ---
@@ -264,35 +281,35 @@ cd frontend && pnpm lint && pnpm typecheck
 blog_ai_agent/
 ├── backend/                        FastAPI 백엔드
 │   ├── app/
-│   │   ├── api/v1/                 REST API 59개 (health, articles, pipeline, formats, settings, calendar, webhooks)
-│   │   ├── pipeline/stages/        6 Stage (router → researcher → outliner → generator → validator → publisher)
-│   │   ├── pipeline/gates/         Gate 1 (아웃라인), Gate 2 (최종)
-│   │   ├── pipeline/subagents/     4 Librarian (공식문서, GitHub, 영문블로그, 한글블로그)
-│   │   ├── claude/                 Claude CLI 래퍼 + 프롬프트 템플릿
-│   │   ├── db/repositories/        Repository 패턴 (Article, Pipeline, Validation)
-│   │   ├── formats/definitions/    7개 블로그 포맷 YAML 정의
-│   │   ├── images/                 Mermaid + Playwright 이미지 생성
-│   │   └── services/               비즈니스 로직 (Article, Pipeline, Obsidian)
-│   └── tests/                      609 tests, 88% coverage (unit + integration)
+│   │   ├── api/v1/                 REST · SSE 주소
+│   │   ├── services/               글 · 실행 · 발행 · 상태 점검 등 업무 규칙
+│   │   ├── pipeline/               단계 실행과 검수 게이트
+│   │   │   ├── stages/             router → researcher → outliner → generator → validator → publisher
+│   │   │   ├── subagents/          자료 조사원 넷 (공식 문서, GitHub, 영문 · 국내 블로그)
+│   │   │   └── rules/              AI 없이 재는 검증 규칙
+│   │   ├── claude/                 Claude CLI 실행 · 오류 풀이 · 프롬프트
+│   │   ├── publishers/             마크다운 → Tistory HTML
+│   │   ├── images/                 본문 그림 · 다이어그램 · 대표 그림
+│   │   ├── formats/definitions/    글 형식 YAML
+│   │   ├── db/ · models/           저장소, 스키마 업그레이드, 테이블
+│   │   └── config.py               모든 설정과 기본값
+│   ├── alembic/                    DB 스키마 버전
+│   ├── scripts/serve_fake.py       가짜 CLI 로 띄우는 시험용 서버
+│   └── tests/                      unit · integration
 │
 ├── frontend/                       React + Vite 프론트엔드
 │   ├── src/
-│   │   ├── components/             33개 컴포넌트 (layout, editor, gate, panels, tabs, publish, common)
-│   │   ├── stores/                 6개 Zustand 스토어 + Facade 패턴
-│   │   ├── hooks/                  5개 커스텀 훅 (SSE, 반응형, 파이프라인 액션)
-│   │   ├── api/                    API 클라이언트 + zod 스키마 검증
-│   │   └── styles/                 디자인 토큰 + CSS (1,867줄)
-│   └── e2e/                        16 Playwright E2E 시나리오
+│   │   ├── components/             화면 조각
+│   │   ├── hooks/                  화면이 쓰는 상태와 동작
+│   │   ├── services/               화면과 떨어진 로직 (실행 진행, 발행, 목록, 초안)
+│   │   ├── stores/                 Zustand 스토어
+│   │   ├── api/                    API 클라이언트와 응답 스키마
+│   │   └── styles/                 디자인 토큰과 CSS
+│   └── e2e/                        Playwright 시나리오
 │
-├── docs/                           기획/설계 문서 (Obsidian vault 호환)
-│   ├── 05-architecture/            시스템 아키텍처 (8개 문서)
-│   └── style-guide/                블로그 양식 표준
-│
-├── CLAUDE.md                       Claude Code 작업 규칙
-├── AGENTS.md                       에이전트 운용 가이드
-├── CONTRIBUTING.md                 기여 가이드
-├── docker-compose.yml              Docker 배포 설정
-└── .github/workflows/ci.yml        CI 파이프라인 (lint → test → build → e2e)
+├── docs/                           기획 · 설계 문서 (Obsidian 볼트로도 열림)
+├── docker-compose.yml              컨테이너 실행
+└── .github/workflows/ci.yml        타입 검사 → 린트 → 시험 → 이미지 빌드
 ```
 
 ---
@@ -305,7 +322,8 @@ blog_ai_agent/
 | [Style Guide](docs/style-guide/blog-style.md) | 블로그 양식 표준 (톤, 구조, 분량, SEO 규칙) |
 | [Milestones](docs/08-milestones.md) | Phase별 마일스톤 및 진행 상태 |
 | [Manual Test](docs/09-manual-test-scenarios.md) | 수동 테스트 시나리오 |
-| [Current Status](docs/CURRENT_STATUS.md) | 현재 구현 상태 및 테스트 커버리지 |
+| [Current Status](docs/CURRENT_STATUS.md) | 지금 되는 것과 안 되는 것 |
+| [Changelog](CHANGELOG.md) | 버전별 변경 사항 |
 
 ---
 
@@ -315,29 +333,14 @@ blog_ai_agent/
 
 | Gate | 위치 | 묻는 질문 | 자동 건너뛰기 |
 |------|------|----------|-------------|
-| **Gate 1** | Outliner 완료 후 | "이 아웃라인으로 본문을 작성할까요?" | `auto_gate_one=true` 시만 |
-| **Gate 2** | Validator 완료 후 | "이 최종 글을 발행할까요?" | **불가** |
+| **Gate 1** | Outliner 완료 후 | "이 아웃라인으로 본문을 작성할까요?" | 시작할 때 「아웃라인 검수 건너뛰기」를 켠 경우만 |
+| **Gate 2** | Validator 완료 후 | "이 글을 발행해도 될까요?" | **불가** |
 
 ---
 
 ## 기여
 
-기여를 환영합니다. [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
-
-```bash
-# 개발 환경 셋업
-git clone https://github.com/JaylenAI/blog_ai_agent.git
-cd blog_ai_agent
-
-# 백엔드
-cd backend && uv sync --all-extras --all-groups
-uv run pytest tests/ -x -q              # 609 tests 통과 확인
-
-# 프론트엔드
-cd frontend && pnpm install
-pnpm test                                # 376 tests 통과 확인
-pnpm lint && pnpm typecheck              # 린트 + 타입 체크
-```
+기여를 환영합니다. 개발 환경과 브랜치 · 커밋 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참고해 주세요.
 
 ---
 

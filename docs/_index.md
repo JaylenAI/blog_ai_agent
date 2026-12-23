@@ -5,7 +5,7 @@ tags:
   - phase/all
 date: 2026-05-20
 created: 2026-05-20
-updated: 2026-05-23
+updated: 2026-12-24
 aliases:
   - Blog AI Agent Home
   - blog_ai_agent
@@ -25,7 +25,7 @@ related:
 
 ## 🎯 한 문장 정의
 
-**웹 브라우저에서 "X 블로그 만들어줘" 한 줄 → [AI의 정석] 양식 6,000~18,000자 글 + 다이어그램 5장 + Tistory 게시까지 자동. Claude Max 구독만 사용, 편당 $0.**
+**웹 브라우저에서 "X 블로그 만들어줘" 한 줄 → [AI의 정석] 양식 글 · 다이어그램 · 대표 그림을 만들고 Tistory 에 붙여 넣을 준비까지. Claude 구독만 사용, 편당 $0.**
 
 [[00-elevator-pitch|→ 자세한 엘리베이터 피치]]
 
@@ -34,59 +34,20 @@ related:
 ## 🗺️ 문서 그래프
 
 ```mermaid
-graph TD
-    H[🏠 _index]:::home
-    
-    subgraph WHY[🤔 WHY]
-        P0[00-elevator-pitch]
-        P1[01-problem-statement]
-        P2[02-benchmark]
+graph LR
+    H[🏠 _index] --> WHY & HOW & BUILD & STD
+    subgraph WHY[왜]
+        P0[00-elevator-pitch] --- P1[01-problem-statement] --- P2[02-benchmark]
     end
-    
-    subgraph HOW[🏗️ HOW]
-        P3[03-team-and-roles]
-        P4[04-requirements]
-        P5[05-architecture]
-        P6[06-ux-design]
-        P7[07-project-setup]
+    subgraph HOW[어떻게]
+        P3[03-team-and-roles] --- P4[04-requirements] --- P5[05-architecture] --- P6[06-ux-design]
     end
-    
-    subgraph BUILD[🔨 BUILD]
-        P8[08-milestones]
-        P9[09-development-guide]
-        P10[10-qa-test-plan]
-        P11[11-deployment]
+    subgraph BUILD[만들기]
+        P7[07-project-setup] --- P8[08-milestones] --- P9[09-manual-test-scenarios]
     end
-    
-    subgraph MEASURE[📊 MEASURE]
-        P12[12-demo-scenarios]
-        P13[13-success-metrics]
-        P14[14-documentation-index]
-        P15[15-roadmap]
-        P16[16-retrospective]
+    subgraph STD[표준]
+        SG[style-guide/blog-style]
     end
-    
-    subgraph STD[📐 STANDARDS]
-        SG[style-guide]
-        ADR[adr]
-        MT[meetings]
-    end
-    
-    H --> WHY
-    H --> HOW
-    H --> BUILD
-    H --> MEASURE
-    H --> STD
-    
-    WHY --> HOW
-    HOW --> BUILD
-    BUILD --> MEASURE
-    
-    SG -.핵심.-> P5
-    ADR -.근거.-> P5
-    MT -.기록.-> P0
-    
-    classDef home fill:#e2552f,color:#fff,stroke:#333,stroke-width:3px
 ```
 
 ---
@@ -101,18 +62,12 @@ graph TD
 4. [[style-guide/blog-style|✍️ 양식 표준 (가장 중요)]]
 5. [[08-milestones|🗺️ 현재 진행 상황]]
 
-### 💎 핵심 의사결정
-
-- [[adr/001-claude-agent-sdk-vs-langgraph|ADR 001 · 왜 Claude Agent SDK인가]]
-- [[adr/003-mermaid-vs-paid-image-api|ADR 003 · 왜 Mermaid + HTML 썸네일인가]]
-- [[adr/005-html-css-thumbnail|ADR 005 · 썸네일 무료 자동화 방법]]
-
 ### 🔨 구현하면서 자주 참조할 것
 
+- [[CURRENT_STATUS|지금 되는 것과 안 되는 것]]
 - [[style-guide/blog-style|블로그 양식 (STYLE.md)]]
-- [[style-guide/tone-guide|한국어 격식체 톤 가이드]]
 - [[05-architecture/pipeline-stages|6단계 파이프라인 상세]]
-- [[09-development-guide|개발 가이드 (수직 슬라이스)]]
+- [[07-project-setup|띄우고 고치는 방법]]
 
 ---
 
@@ -120,12 +75,10 @@ graph TD
 
 ```
 #project/blog-ai-agent     ← 이 프로젝트 모든 문서
-#phase/0 ~ phase/16        ← 부록 E Phase 별
+#phase/0 ~ phase/9         ← Phase 별
 #vault/home                ← 이 _index
 #docs/index                ← README 류
 #style-guide               ← 양식 관련
-#adr                       ← 의사결정
-#meeting                   ← 회의록
 #status/active             ← 현재 유효
 #status/draft              ← 작성 중
 #status/archived           ← 보관
@@ -133,18 +86,9 @@ graph TD
 
 ---
 
-## 🔄 현재 상태 (자동 갱신 필요)
+## 🔄 현재 상태
 
-| 항목 | 값 |
-|------|------|
-| 프로젝트 단계 | **M6 완료 · v0.1.0 릴리스** |
-| 마지막 업데이트 | 2026-05-23 |
-| 완료 마일스톤 | M1~M6 ✅ |
-| 다음 마일스톤 | M7 — 실제 글 3편 발행 + 성과 측정 |
-| 플랫폼 형태 | 웹 플랫폼 (React 19 + Vite 6 + FastAPI + Claude Code CLI) |
-| 테스트 | 862건 (백엔드 502 + 프론트엔드 344 + E2E 16) |
-| CI/CD | GitHub Actions 3-job 파이프라인 ✅ 전체 통과 |
-| GitHub 푸시 | ✅ dev + main 브랜치 |
+[[CURRENT_STATUS]] 에 적는다. 여기에는 옮겨 적지 않는다.
 
 ---
 
@@ -155,15 +99,7 @@ graph TD
 - 👤 [GitHub @JaylenHan](https://github.com/JaylenHan)
 - 💼 [LinkedIn](https://www.linkedin.com/in/%EC%8A%B9%ED%97%8C-%ED%95%9C-a450792a3/)
 - 📖 [Anthropic Skills 공식 문서](https://docs.anthropic.com/en/docs/agent-sdk/skills)
-- 📚 [부록 E: 프로젝트 E2E 프로세스](#) (사용자 가이드 베이스)
 
 ---
 
-## 📝 데일리 노트 / 회의록
-
-회의 / 의사결정 / 데일리 메모는 [[meetings/]] 아래에. 시작:
-- [[meetings/2026-05-20-kickoff|2026-05-20 Kickoff]]
-
----
-
-> 💡 **이 vault의 사용법**: 옵시디언으로 이 폴더(`docs/`)를 vault로 열면 그래프 뷰에서 16 Phase의 연결 구조를 시각화할 수 있다. 변경할 때마다 frontmatter의 `updated:` 갱신을 잊지 말 것.
+> 💡 **이 vault의 사용법**: 옵시디언으로 이 폴더(`docs/`)를 vault로 열면 그래프 뷰에서 문서의 연결을 볼 수 있다. 변경할 때마다 frontmatter의 `updated:` 갱신을 잊지 말 것.
