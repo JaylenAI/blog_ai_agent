@@ -1,58 +1,111 @@
-from unittest.mock import AsyncMock, patch
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
+import httpx
+import pytest
 from httpx import AsyncClient
+
+from app.config import settings
+from app.schemas.settings import ObsidianSettings, ProfileSettings
+from app.services import health_service
+from app.services.user_settings import UserSettings
+
+Script = Callable[[str], Path]
+
+
+@pytest.fixture(autouse=True)
+def forget_versions() -> Iterator[None]:
+    health_service._versions.clear()
+    yield
+    health_service._versions.clear()
+
+
+@pytest.fixture
+def script(tmp_path: Path) -> Script:
+    def write(body: str) -> Path:
+        path = tmp_path / "cli.sh"
+        path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+        path.chmod(0o755)
+        return path
+
+    return write
+
+
+async def _checks(client: AsyncClient) -> tuple[str, dict]:
+    data = (await client.get("/api/v1/health/detailed")).json()["data"]
+    return data["status"], data["checks"]
 
 
 async def test_health_check(client: AsyncClient) -> None:
-    response = await client.get("/api/v1/health")
-
-    assert response.status_code == 200
-    body = response.json()
+    body = (await client.get("/api/v1/health")).json()
     assert body["success"] is True
     assert body["data"]["status"] == "healthy"
-    assert "version" in body["data"]
-    assert "timestamp" in body["data"]
+    assert {"version", "timestamp"} <= set(body["data"])
 
 
-async def test_health_detailed_claude_ok(client: AsyncClient) -> None:
-    mock_proc = AsyncMock()
-    mock_proc.communicate.return_value = (b"1.0.0", b"")
-
-    with (
-        patch("shutil.which", return_value="/usr/bin/claude"),
-        patch("asyncio.create_subprocess_exec", return_value=mock_proc),
-    ):
-        response = await client.get("/api/v1/health/detailed")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    assert body["data"]["checks"]["claude_cli"]["status"] == "ok"
-    assert body["data"]["checks"]["claude_cli"]["version"] == "1.0.0"
+async def test_version_is_asked_only_once(
+    client: AsyncClient, script: Script, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = tmp_path / "calls"
+    cli = script(f'echo x >> "{calls}"; echo "1.2.3 (Claude Code)"')
+    monkeypatch.setattr(settings, "claude_code_path", str(cli))
+    for _ in range(2):
+        status, checks = await _checks(client)
+        assert status == "healthy"
+        assert checks["claude_cli"]["version"] == "1.2.3 (Claude Code)"
+    assert calls.read_text().count("x") == 1
 
 
-async def test_health_detailed_claude_missing(client: AsyncClient) -> None:
-    with patch("shutil.which", return_value=None):
-        response = await client.get("/api/v1/health/detailed")
+async def test_missing_cli_means_degraded(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "claude_code_path", "/no/such/claude")
+    monkeypatch.setattr(settings, "mermaid_cli_path", "/no/such/mmdc")
+    status, checks = await _checks(client)
+    assert status == "degraded"
+    assert checks["claude_cli"]["status"] == "error"
+    assert checks["mermaid_cli"]["status"] == "warning"
 
-    body = response.json()
-    assert body["data"]["checks"]["claude_cli"]["status"] == "error"
-    assert body["data"]["status"] == "degraded"
+
+async def test_cli_that_never_answers_is_stopped(
+    client: AsyncClient, script: Script, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "claude_code_path", str(script("sleep 30")))
+    monkeypatch.setattr(settings, "health_timeout", 1)
+    _, checks = await _checks(client)
+    assert checks["claude_cli"]["status"] == "error"
+    assert "1초 안에" in checks["claude_cli"]["message"]
 
 
-async def test_health_detailed_claude_timeout(client: AsyncClient) -> None:
-    async def slow_communicate():
-        raise TimeoutError("too slow")
+@pytest.mark.parametrize(
+    ("answer", "status"),
+    [(httpx.Response(200), "ok"), (httpx.Response(503), "warning"), (None, "error")],
+)
+async def test_blog_address(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+    answer: httpx.Response | None,
+    status: str,
+) -> None:
+    def reply(request: httpx.Request) -> httpx.Response:
+        if answer is None:
+            raise httpx.ConnectError("Connection refused")
+        return answer
 
-    mock_proc = AsyncMock()
-    mock_proc.communicate.side_effect = slow_communicate
+    monkeypatch.setattr(
+        health_service.httpx,
+        "AsyncClient",
+        lambda **_: AsyncClient(transport=httpx.MockTransport(reply)),
+    )
+    url = "https://test.tistory.com"
+    UserSettings().save(ProfileSettings(author="글쓴이", blog_name="블로그", blog_url=url))
+    _, checks = await _checks(client)
+    assert (checks["tistory"]["status"], checks["tistory"]["target"]) == (status, url)
 
-    with (
-        patch("shutil.which", return_value="/usr/bin/claude"),
-        patch("asyncio.create_subprocess_exec", return_value=mock_proc),
-        patch("asyncio.wait_for", side_effect=TimeoutError),
-    ):
-        response = await client.get("/api/v1/health/detailed")
 
-    body = response.json()
-    assert body["data"]["checks"]["claude_cli"]["status"] == "error"
+async def test_what_is_not_set_is_not_an_error(client: AsyncClient) -> None:
+    UserSettings().save(ProfileSettings(author="글쓴이", blog_name="블로그", blog_url=""))
+    UserSettings().save(ObsidianSettings(vault_path=""))
+    _, checks = await _checks(client)
+    assert checks["tistory"]["status"] == "disabled"
+    assert checks["obsidian_vault"]["status"] == "disabled"

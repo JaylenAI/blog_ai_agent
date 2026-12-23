@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.claude.client import ClaudeClient
@@ -9,10 +9,12 @@ from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.webhook_repo import WebhookRepository
 from app.db.session import async_session_factory
+from app.exceptions import ArticleNotFoundError
 from app.models.article import Article
 from app.services.article_index import ArticleIndex
 from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
+from app.services.health_service import HealthService
 from app.services.obsidian_service import ObsidianService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
@@ -82,12 +84,18 @@ async def get_article_or_404(
 ) -> Article:
     article = await service.get_by_id(article_id)
     if not article:
-        raise HTTPException(status_code=404, detail="Article not found")
+        raise ArticleNotFoundError
     return article
 
 
 def get_user_settings() -> UserSettings:
     return UserSettings()
+
+
+def get_health_service(
+    db: DbSession, user_settings: UserSettings = Depends(get_user_settings)
+) -> HealthService:
+    return HealthService(db, user_settings)
 
 
 def get_publish_service(

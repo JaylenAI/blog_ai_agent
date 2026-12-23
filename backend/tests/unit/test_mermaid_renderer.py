@@ -1,82 +1,58 @@
+from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
+from app.config import settings
 from app.images.mermaid_renderer import render_diagrams, render_mermaid
 from app.publishers.drawings import DiagramSource
 
-
-@pytest.mark.asyncio
-async def test_render_mermaid_success(tmp_path: Path) -> None:
-    mmd_path = tmp_path / "test.mmd"
-    mmd_path.write_text("graph TD\n  A-->B")
-    output_path = tmp_path / "output" / "test.png"
-    output_path.parent.mkdir()
-    output_path.write_bytes(b"png")
-
-    mock_proc = AsyncMock()
-    mock_proc.communicate.return_value = (b"", b"")
-    mock_proc.returncode = 0
-
-    with (
-        patch("app.images.mermaid_renderer.shutil.which", return_value="/usr/bin/mmdc"),
-        patch("asyncio.create_subprocess_exec", return_value=mock_proc),
-    ):
-        result = await render_mermaid(mmd_path, output_path)
-
-    assert result is True
+Cli = Callable[[str], None]
+DRAW = 'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done; printf png > "$out"'
 
 
-@pytest.mark.asyncio
-async def test_render_mermaid_failure(tmp_path: Path) -> None:
-    mmd_path = tmp_path / "test.mmd"
-    mmd_path.write_text("invalid mermaid")
-    output_path = tmp_path / "test.png"
+@pytest.fixture
+def cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Cli:
+    """Mermaid CLI 자리에 주어진 일을 하는 스크립트를 둔다."""
 
-    mock_proc = AsyncMock()
-    mock_proc.communicate.return_value = (b"", b"Parse error")
-    mock_proc.returncode = 1
+    def install(body: str) -> None:
+        path = tmp_path / "mmdc.sh"
+        path.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
+        path.chmod(0o755)
+        monkeypatch.setattr(settings, "mermaid_cli_path", str(path))
 
-    with (
-        patch("app.images.mermaid_renderer.shutil.which", return_value="/usr/bin/mmdc"),
-        patch("asyncio.create_subprocess_exec", return_value=mock_proc),
-    ):
-        result = await render_mermaid(mmd_path, output_path)
-
-    assert result is False
+    return install
 
 
-@pytest.mark.asyncio
-async def test_render_mermaid_no_mmdc(tmp_path: Path) -> None:
-    mmd_path = tmp_path / "test.mmd"
-    mmd_path.write_text("graph TD\n  A-->B")
-    output_path = tmp_path / "test.png"
-
-    with patch("shutil.which", return_value=None):
-        result = await render_mermaid(mmd_path, output_path)
-
-    assert result is False
+@pytest.fixture
+def source(tmp_path: Path) -> Path:
+    path = tmp_path / "test.mmd"
+    path.write_text("graph TD\n  A-->B", encoding="utf-8")
+    return path
 
 
-@pytest.mark.asyncio
-async def test_render_mermaid_timeout(tmp_path: Path) -> None:
-    mmd_path = tmp_path / "test.mmd"
-    mmd_path.write_text("graph TD\n  A-->B")
-    output_path = tmp_path / "test.png"
+async def test_draws_into_a_new_folder(cli: Cli, source: Path, tmp_path: Path) -> None:
+    cli(DRAW)
+    output = tmp_path / "output" / "test.png"
+    assert await render_mermaid(source, output) is True
+    assert output.read_bytes() == b"png"
 
-    mock_proc = AsyncMock()
-    mock_proc.kill = MagicMock()
-    mock_proc.communicate.side_effect = TimeoutError()
 
-    with (
-        patch("app.images.mermaid_renderer.shutil.which", return_value="/usr/bin/mmdc"),
-        patch("asyncio.create_subprocess_exec", return_value=mock_proc),
-    ):
-        result = await render_mermaid(mmd_path, output_path)
+@pytest.mark.parametrize("body", ["echo 'Parse error' >&2; exit 1", "exit 0", "sleep 30"])
+async def test_no_picture_is_reported(
+    cli: Cli, source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str
+) -> None:
+    cli(body)
+    monkeypatch.setattr(settings, "diagram_timeout", 1)
+    assert await render_mermaid(source, tmp_path / "test.png") is False
 
-    assert result is False
-    mock_proc.kill.assert_called_once()
+
+async def test_missing_cli_is_not_an_error(
+    source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "mermaid_cli_path", "/no/such/mmdc")
+    assert await render_mermaid(source, tmp_path / "test.png") is False
 
 
 async def test_render_diagrams_draws_only_what_is_missing(tmp_path: Path) -> None:

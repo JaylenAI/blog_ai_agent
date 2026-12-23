@@ -11,12 +11,21 @@ class NotFoundError(DomainError):
     status_code = 404
 
 
+class ArticleNotFoundError(NotFoundError):
+    def __init__(self) -> None:
+        super().__init__("글을 찾을 수 없습니다")
+
+
 class ConflictError(DomainError):
     status_code = 409
 
 
 class InvalidStateError(DomainError):
     status_code = 400
+
+
+class TooLargeError(DomainError):
+    status_code = 413
 
 
 class InvalidInputError(DomainError):

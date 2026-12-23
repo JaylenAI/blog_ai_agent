@@ -3,6 +3,9 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+REPOSITORY = Path(__file__).resolve().parents[2]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -30,6 +33,7 @@ class Settings(BaseSettings):
 
     sisyphus_dir: str = ".sisyphus"
     data_dir: Path = Path("data")
+    style_guide_path: Path = REPOSITORY / "docs" / "style-guide" / "blog-style.md"
 
     log_level: str = "INFO"
     log_format: str = "text"
@@ -67,6 +71,9 @@ class Settings(BaseSettings):
     keyword_density_max: float = 0.025
     burstiness_min_std: float = 8.0
 
+    # 상태 점검이 CLI 와 블로그의 답을 기다리는 시간(초).
+    health_timeout: int = 10
+
     webhook_timeout: int = 10
     # 같은 PC 나 사내망의 n8n 등으로 보낼 때만 켠다.
     webhook_allow_private: bool = False
@@ -80,6 +87,7 @@ class Settings(BaseSettings):
     diagram_background: str = "#1a1a2e"
     diagram_width: int = 1200
     diagram_timeout: int = 30
+    mermaid_cli_path: str = "mmdc"
     drawing_max_bytes: int = 5 * 1024 * 1024
 
     @property
