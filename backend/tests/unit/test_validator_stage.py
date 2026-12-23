@@ -35,9 +35,9 @@ from app.pipeline.stages.s5_validator import (
     _check_slop_monotony,
     _check_slop_superlatives,
     _check_title_length,
-    _compute_summary,
     _run_rule_checks,
 )
+from app.pipeline.validation_items import summarize
 
 GOOD_CONTENT = (
     "# AI란 무엇인가?\n\n"
@@ -171,11 +171,15 @@ async def test_validator_saves_critique_json() -> None:
 
 
 async def test_validator_handles_claude_error() -> None:
+    """평가를 못 하면 규칙 검사 22개는 살리고, 못 했다는 사실을 항목으로 남긴다."""
     stage, _, _ = _make_stage(claude_error=RuntimeError("CLI fail"))
     result = await stage.execute(_make_input())
 
     assert result.success is True
-    assert result.data["summary"]["total"] == 22
+    assert result.data["summary"]["total"] == 23
+    missing = result.data["validations"][-1]
+    assert (missing["item"], missing["passed"]) == ("AI 평가", False)
+    assert "CLI fail" in missing["message"]
 
 
 async def test_validator_combines_rule_and_claude() -> None:
@@ -276,13 +280,13 @@ def test_check_keyword_no_keywords() -> None:
     assert result["passed"] is False
 
 
-def test_compute_summary() -> None:
+def testsummarize() -> None:
     validations = [
         {"category": "style", "passed": True},
         {"category": "style", "passed": False},
         {"category": "seo", "passed": True},
     ]
-    summary = _compute_summary(validations)
+    summary = summarize(validations)
     assert summary["total"] == 3
     assert summary["passed"] == 2
     assert summary["failed"] == 1
@@ -291,7 +295,7 @@ def test_compute_summary() -> None:
 
 
 def test_compute_summary_empty() -> None:
-    summary = _compute_summary([])
+    summary = summarize([])
     assert summary["total"] == 0
     assert summary["score"] == 0.0
 
@@ -444,8 +448,8 @@ async def test_validator_oracle_items_prefixed() -> None:
     assert oracle_items[1]["item"] == "[Oracle] 정의 품질"
 
 
-async def test_validator_oracle_failure_returns_empty() -> None:
-    """Oracle Claude 호출이 실패해도 전체 결과는 성공하며, rule+validator 항목만 남는다."""
+async def test_validator_oracle_failure_is_reported() -> None:
+    """Oracle 호출이 실패해도 전체 결과는 성공하고, 못 했다는 항목이 하나 남는다."""
     stage, mock_claude, _ = _make_stage()
     mock_claude.run_json.side_effect = [
         MOCK_CLAUDE_VALIDATIONS,
@@ -456,13 +460,10 @@ async def test_validator_oracle_failure_returns_empty() -> None:
 
     assert result.success is True
     assert result.data["oracle_used"] is True
-    # rule 22개 + claude validator 2개 = 24개 (oracle 실패로 0개 추가)
-    assert result.data["summary"]["total"] == 24
-    oracle_items = [
-        v for v in result.data["validations"]
-        if v.get("item", "").startswith("[Oracle]")
-    ]
-    assert len(oracle_items) == 0
+    # rule 22개 + claude validator 2개 + 오라클을 못 돌렸다는 항목 1개
+    assert result.data["summary"]["total"] == 25
+    missing = result.data["validations"][-1]
+    assert (missing["item"], missing["passed"]) == ("오라클 평가", False)
 
 
 async def test_validator_no_oracle_by_default() -> None:
