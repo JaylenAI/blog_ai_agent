@@ -1,10 +1,12 @@
 import { ARTICLE_STATUS } from "../../../constants/article-status";
+import { useRemoval } from "../../../hooks/use-removal";
 import { articlePlace } from "../../../services/place";
 import { articleTitle } from "../../../stores/article-store";
 import type { ArticleListItem } from "../../../types/article";
 import { IconButton } from "../../common/Button";
 import { Highlight } from "../../common/Highlight";
 import { Icons } from "../../common/Icons";
+import { UndoRemoval } from "../../common/UndoRemoval";
 import { SbRow } from "./SbRow";
 
 const VISIBLE_TAGS = 3;
@@ -14,10 +16,12 @@ interface ArticleRowProps {
   query: string;
   active: boolean;
   onOpen: () => void;
-  onDelete: () => void;
 }
 
-export function ArticleRow({ article, query, active, onOpen, onDelete }: ArticleRowProps) {
+export function ArticleRow({ article, query, active, onOpen }: ArticleRowProps) {
+  const { removal, touched, blocked, remove } = useRemoval(article);
+  if (removal) return <UndoRemoval removal={removal} autoFocus={touched} />;
+
   const title = articleTitle(article);
   // 예전에 만든 글에는 겹치는 태그가 있을 수 있다.
   const allTags = [...new Set(article.tags)];
@@ -56,8 +60,10 @@ export function ArticleRow({ article, query, active, onOpen, onDelete }: Article
         mood="danger"
         className="article-delete-btn"
         label={`「${title}」 삭제`}
-        tip="삭제"
-        onClick={onDelete}
+        tip={blocked ?? "삭제"}
+        disabled={blocked !== null}
+        autoFocus={touched}
+        onClick={remove}
       >
         <Icons.X s={10} w={2} />
       </IconButton>

@@ -39,6 +39,18 @@ export const PIPELINE = {
 /** 이보다 빨리 끝나는 일에는 기다리라는 표시를 하지 않는다. */
 export const LOADING_NOTICE_MS = 150;
 
+/** 글을 지우기로 하고 정말 지울 때까지. 그동안 되돌릴 수 있다. */
+export const REMOVAL_DELAY_MS = 5_000;
+
+export const DIFF = {
+  /** 달라진 줄의 앞뒤로 함께 보여 주는 같은 줄. */
+  CONTEXT_LINES: 1,
+  /** 두 줄이 이만큼은 같아야 고친 줄로 보고 낱말까지 견준다. */
+  MIN_SIMILARITY: 0.3,
+  /** 견주는 줄 수의 곱이 이보다 크면 통째로 바뀐 것으로 본다. 화면이 멈추지 않게 한다. */
+  MAX_CELLS: 4_000_000,
+} as const;
+
 export const SECTION_INDEX = {
   /** 섹션이 이보다 적은 글에는 옆 눈금을 두지 않는다. */
   MIN_SECTIONS: 3,

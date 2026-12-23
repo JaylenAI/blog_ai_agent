@@ -1,25 +1,32 @@
 import { ARTICLE_STATUS, EDITABLE_STATUSES } from "../../constants/article-status";
+import { useRemoval } from "../../hooks/use-removal";
+import { useRowMotion } from "../../hooks/use-row-motion";
 import { changeStatus, showArticle } from "../../services/article-actions";
 import { formatDate } from "../../services/format-time";
 import { articlePlace } from "../../services/place";
 import { articleTitle } from "../../stores/article-store";
+import { removalOf, useRemovalStore } from "../../stores/removal-store";
 import type { ArticleListItem, ArticleStatus } from "../../types/article";
 import { IconButton } from "../common/Button";
 import { Highlight } from "../common/Highlight";
 import { Icons } from "../common/Icons";
 import { PlaceLink } from "../common/PlaceLink";
+import { UndoRemoval } from "../common/UndoRemoval";
 import { StatusBadge } from "./StatusBadge";
+
+const COLUMNS = 6;
 
 interface ArticleTableProps {
   articles: readonly ArticleListItem[];
   query: string;
   selected: ReadonlySet<number>;
   onSelect: (articleIds: readonly number[], on: boolean) => void;
-  onDelete: (article: ArticleListItem) => void;
 }
 
-export function ArticleTable({ articles, query, selected, onSelect, onDelete }: ArticleTableProps) {
-  const ids = articles.map(({ id }) => id);
+export function ArticleTable({ articles, query, selected, onSelect }: ArticleTableProps) {
+  const body = useRowMotion(articles);
+  const removals = useRemovalStore((s) => s.removals);
+  const ids = articles.filter((one) => !removalOf(removals, one)).map(({ id }) => id);
   const chosen = ids.filter((id) => selected.has(id)).length;
 
   return (
@@ -34,7 +41,7 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
                 }}
                 type="checkbox"
                 aria-label="이 쪽 모두 고르기"
-                checked={chosen === ids.length}
+                checked={chosen > 0 && chosen === ids.length}
                 onChange={() => onSelect(ids, chosen < ids.length)}
               />
             </label>
@@ -48,54 +55,86 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
           </th>
         </tr>
       </thead>
-      <tbody>
-        {articles.map((article) => {
-          const title = articleTitle(article);
-          return (
-            <tr key={article.id} data-selected={selected.has(article.id) || undefined}>
-              <td className="col-check">
-                <label className="list-check">
-                  <input
-                    type="checkbox"
-                    aria-label={`「${title}」 고르기`}
-                    checked={selected.has(article.id)}
-                    onChange={(e) => onSelect([article.id], e.target.checked)}
-                  />
-                </label>
-              </td>
-              <td className="col-main">
-                <PlaceLink
-                  place={articlePlace(article.id)}
-                  className="list-link"
-                  onOpen={() => showArticle(article)}
-                >
-                  <Highlight text={title} query={query} />
-                </PlaceLink>
-                {article.excerpt && (
-                  <p className="list-excerpt">
-                    <Highlight text={article.excerpt} query={query} />
-                  </p>
-                )}
-              </td>
-              <td className="col-status">
-                <StatusPicker article={article} />
-              </td>
-              <td className="col-number">{article.word_count.toLocaleString()}자</td>
-              <td className="col-date">{formatDate(article.created_at)}</td>
-              <td className="col-actions">
-                <IconButton
-                  label={`「${title}」 지우기`}
-                  tip="지우기"
-                  onClick={() => onDelete(article)}
-                >
-                  <Icons.Trash s={14} />
-                </IconButton>
-              </td>
-            </tr>
-          );
-        })}
+      <tbody ref={body}>
+        {articles.map((article) => (
+          <ArticleLine
+            key={article.id}
+            article={article}
+            query={query}
+            selected={selected.has(article.id)}
+            onSelect={(on) => onSelect([article.id], on)}
+          />
+        ))}
       </tbody>
     </table>
+  );
+}
+
+interface ArticleLineProps {
+  article: ArticleListItem;
+  query: string;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+}
+
+function ArticleLine({ article, query, selected, onSelect }: ArticleLineProps) {
+  const title = articleTitle(article);
+  const { removal, touched, blocked, remove } = useRemoval(article);
+  if (removal) {
+    return (
+      <tr className="removing">
+        <td colSpan={COLUMNS}>
+          <UndoRemoval removal={removal} autoFocus={touched} />
+        </td>
+      </tr>
+    );
+  }
+  return (
+    <tr data-selected={selected || undefined}>
+      <td className="col-check">
+        <label className="list-check">
+          <input
+            type="checkbox"
+            aria-label={`「${title}」 고르기`}
+            checked={selected}
+            onChange={(e) => onSelect(e.target.checked)}
+          />
+        </label>
+      </td>
+      <td className="col-main">
+        <PlaceLink
+          place={articlePlace(article.id)}
+          className="list-link"
+          onOpen={() => showArticle(article)}
+        >
+          <Highlight text={title} query={query} />
+        </PlaceLink>
+        {article.excerpt && (
+          <p className="list-excerpt">
+            <Highlight text={article.excerpt} query={query} />
+          </p>
+        )}
+      </td>
+      <td className="col-status">
+        <StatusPicker article={article} />
+      </td>
+      <td className="col-number">{article.word_count.toLocaleString()}자</td>
+      <td className="col-date">{formatDate(article.created_at)}</td>
+      <td className="col-actions">
+        <IconButton
+          label={`「${title}」 지우기`}
+          tip={blocked ?? "지우기"}
+          disabled={blocked !== null}
+          autoFocus={touched}
+          onClick={() => {
+            onSelect(false);
+            remove();
+          }}
+        >
+          <Icons.Trash s={14} />
+        </IconButton>
+      </td>
+    </tr>
   );
 }
 

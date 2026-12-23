@@ -133,9 +133,11 @@ div.sb-row { cursor: default; }
 .article-row-main > a::after { content: ""; position: absolute; inset: 0; }
 .article-group { transition: opacity var(--t-color); }
 .btn.article-group-more { justify-content: flex-start; width: 100%; padding-left: 38px; font-size: var(--fs-xs); }
-.article-group[aria-busy="true"] {
-  opacity: 0.6;
-}
+.article-group[data-stale] { opacity: 0.6; transition-delay: 150ms; }
+/* 이름 아래에 남은 시간을 적고 되돌리기는 오른쪽에 둔다. */
+.article-group .undo-removal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 8px 6px 38px; }
+.article-group .undo-phase { grid-row: 2; font-size: var(--fs-xs); }
+.article-group .undo-removal > .btn { grid-area: 1 / 2 / 3 / 3; align-self: center; }
 .article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 4px 6px 60px; }
 .article-tag-chip { font-size: var(--fs-xs); white-space: nowrap; color: var(--text-faint); }
 .article-tag-chip.more { color: var(--text-muted); }

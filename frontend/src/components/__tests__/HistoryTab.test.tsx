@@ -65,18 +65,19 @@ describe("HistoryTab", () => {
     expect(await screen.findByText(/저장된 버전이 없습니다/)).toBeInTheDocument();
   });
 
-  it("미리보기를 펴고 접는다", async () => {
+  it("미리보기는 그 버전의 본문을 보여 준다", async () => {
     articles.getVersionContent.mockResolvedValue("# 예전 본문");
     openArticle();
     render(<HistoryTab />);
     const [preview] = await screen.findAllByRole("button", { name: /미리보기$/ });
     fireEvent.click(preview!);
-    expect(await screen.findByText("# 예전 본문")).toBeInTheDocument();
-    fireEvent.click(preview!);
-    expect(screen.queryByText("# 예전 본문")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "예전 본문" })).toBeInTheDocument();
+    expect(articles.getVersionContent).toHaveBeenCalledWith(1, "v1");
   });
 
-  it("묻고 나서 되돌린다", async () => {
+  it("바뀌는 곳을 보여 주고 나서 되돌린다", async () => {
+    useArticleStore.setState({ articleContent: "# 지금 본문" });
+    articles.getVersionContent.mockResolvedValue("# 예전 본문");
     articles.restoreVersion.mockResolvedValue({
       success: true,
       data: { restored: true, word_count: 500 },
@@ -89,6 +90,7 @@ describe("HistoryTab", () => {
     expect(articles.restoreVersion).not.toHaveBeenCalled();
 
     const dialog = screen.getByRole("dialog", { name: "이전 본문으로 되돌리기" });
+    expect(await within(dialog).findByText("사라지는 줄 1")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: "되돌리기" }));
     await waitFor(() => expect(useArticleStore.getState().articleContent).toBe("# 예전 본문"));
     expect(articles.restoreVersion).toHaveBeenCalledWith(1, "v1");

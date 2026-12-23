@@ -102,6 +102,24 @@
 .pick-row input { margin-top: 2px; }
 .pick-finding { display: block; font-size: var(--fs-xs); color: var(--warn); }
 
+/* ===== 바뀌는 곳 ===== */
+.diff-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.diff-summary > [data-kind="removed"] { color: var(--danger); }
+.diff-summary > [data-kind="added"] { color: var(--success); }
+.diff { border: 1px solid var(--border); border-radius: var(--radius); overflow: clip; font-size: var(--fs-sm); line-height: 1.7; }
+.diff-line { position: relative; margin: 0; padding: 4px 14px 4px 30px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-muted); }
+.diff-line::before { position: absolute; left: 12px; font-family: var(--font-mono); }
+.diff-line:is([data-kind="removed"], [data-kind="added"]) { color: var(--text); }
+.diff-line[data-kind="removed"] { background: var(--danger-soft); }
+.diff-line[data-kind="removed"]::before { content: "−" / ""; color: var(--danger); }
+.diff-line[data-kind="added"] { background: var(--success-soft); }
+.diff-line[data-kind="added"]::before { content: "+" / ""; color: var(--success); }
+.diff-line mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.diff-line[data-kind="removed"] mark { text-decoration: line-through; }
+.diff-skip { margin: 0; padding: 3px 14px 3px 30px; border-block: 1px solid var(--border); background: var(--bg-sub); font-size: var(--fs-xs); color: var(--text-muted); }
+.diff-skip:first-child { border-top: 0; }
+.diff-skip:last-child { border-bottom: 0; }
+
 .outline-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .outline-item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; padding: 10px 8px; border-radius: var(--radius-sm); align-items: center; }
 .outline-item:hover { background: var(--bg-sub); }

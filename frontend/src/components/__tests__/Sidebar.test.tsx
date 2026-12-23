@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import { ApiError } from "../../api/errors";
+import { REMOVAL_DELAY_MS } from "../../constants/ui";
 import { useArticleStore } from "../../stores/article-store";
 import { useListStore } from "../../stores/list-store";
 import { useNotificationStore } from "../../stores/notification-store";
+import { useRemovalStore } from "../../stores/removal-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
 import { makeArticle, makeListItem, pageOf, resetRunStores } from "../../test/run-fixtures";
@@ -32,6 +34,7 @@ describe("Sidebar", () => {
     vi.resetAllMocks();
     resetRunStores();
     useToastStore.setState({ toasts: [] });
+    useRemovalStore.setState({ removals: {} });
     useNotificationStore.setState({ notifications: [] });
     useUIStore.setState({ sidebarPanel: null, runPanelTab: "pipeline" });
     serverHas([]);
@@ -99,17 +102,41 @@ describe("Sidebar", () => {
     render(<Sidebar />);
 
     const remove = async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "「지울 글」 삭제" }));
-      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "삭제" }));
+      const button = await screen.findByRole("button", { name: "「지울 글」 삭제" });
+      vi.useFakeTimers();
+      fireEvent.click(button);
+      act(() => screen.getByRole("button", { name: "되돌리기" }).blur());
+      expect(useArticleStore.getState().activeArticle).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(REMOVAL_DELAY_MS));
+      vi.useRealTimers();
     };
     await remove();
-    await waitFor(() => expect(toasts()).toEqual(["「지울 글」 글을 지우지 못했습니다: 생성 중인 글입니다"]));
+    expect(toasts()).toEqual(["「지울 글」 글을 지우지 못했습니다: 생성 중인 글입니다"]);
     expect(useArticleStore.getState().activeArticle?.id).toBe(3);
 
     serverHas([]);
     await remove();
     expect(await screen.findByText("아직 글이 없습니다")).toBeInTheDocument();
     expect(useArticleStore.getState().activeArticle).toBeNull();
+  });
+
+  it("되돌리면 지우지 않고 열어 둔 글을 다시 연다", async () => {
+    serverHas([makeListItem({ id: 3, title: "지울 글" })]);
+    useArticleStore.getState().setActiveArticle(makeArticle({ id: 3 }));
+    render(<Sidebar />);
+    fireEvent.click(await screen.findByRole("button", { name: "「지울 글」 삭제" }));
+    expect(screen.queryByRole("link", { name: "지울 글" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    expect(screen.getByRole("link", { name: "지울 글" })).toBeInTheDocument();
+    expect(useArticleStore.getState().activeArticle?.id).toBe(3);
+    expect(api.articles.delete).not.toHaveBeenCalled();
+  });
+
+  it("만들고 있는 글은 지울 수 없다", async () => {
+    serverHas([makeListItem({ id: 3, title: "쓰는 글", status: "generating" })]);
+    render(<Sidebar />);
+    expect(await screen.findByRole("button", { name: "「쓰는 글」 삭제" })).toBeDisabled();
   });
 
   it("unread 알림이 있을 때 배지를 표시한다", () => {

@@ -33,19 +33,20 @@ export async function saveContent(
   return revision;
 }
 
-/** 본문을 앞서 남겨 둔 버전으로 되돌린다. 지금 본문도 버전으로 남는다. */
-export async function restoreVersion(articleId: number, versionId: string): Promise<void> {
+/** 본문을 앞서 남겨 둔 버전으로 되돌린다. 지금 본문도 버전으로 남는다. 되돌렸으면 true. */
+export async function restoreVersion(articleId: number, versionId: string): Promise<boolean> {
   try {
     await dataOf(api.articles.restoreVersion(articleId, versionId));
   } catch (err) {
     toastError("되돌리지 못했습니다", err);
-    return;
+    return false;
   }
   useToastStore.getState().addToast({ type: "success", message: "이전 본문으로 되돌렸습니다" });
   settle(articleId);
   await reloadContent(articleId).catch((err: unknown) =>
     toastError("되돌렸지만 본문을 다시 읽지 못했습니다", err),
   );
+  return true;
 }
 
 /** 바뀐 분량과 버전 목록, 옛것이 된 검증 결과를 화면에 반영한다. */
