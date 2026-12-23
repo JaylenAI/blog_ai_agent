@@ -68,6 +68,8 @@ export interface RevisionSummary {
   request: string;
   /** 바뀐 섹션의 번호(1부터) */
   sections: number[];
+  /** 고친 글에 맞춰 다시 그린 그림의 수 */
+  figures: number;
   /** 원문을 그대로 둔 곳이 있다면 그 이유 */
   kept_reason: string;
 }

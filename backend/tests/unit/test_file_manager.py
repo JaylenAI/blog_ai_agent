@@ -19,6 +19,15 @@ def test_reading_does_not_create_folders(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+def test_only_images_in_the_body_are_listed(tmp_path: Path) -> None:
+    fm = _make_manager(tmp_path)
+    for name in ("arch.svg", "arch-2.svg", "thumbnail.png"):
+        (fm.make_images_dir("a") / name).write_text("x", encoding="utf-8")
+    fm.write_text("a", "final.md", "![구조](images/arch-2.svg)")
+
+    assert fm.list_images("a") == ["arch-2.svg"]
+
+
 def test_make_images_dir_creates_folder(tmp_path: Path) -> None:
     path = _make_manager(tmp_path).make_images_dir("test-slug")
 

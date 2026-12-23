@@ -48,6 +48,8 @@ class RevisionSummary(BaseModel):
     request: str
     # 바뀐 섹션의 번호(1부터)
     sections: list[int] = []
+    # 고친 글에 맞춰 다시 그린 그림의 수
+    figures: int = 0
     # 원문을 그대로 둔 곳이 있다면 그 이유
     kept_reason: str = ""
 

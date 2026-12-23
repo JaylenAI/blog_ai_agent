@@ -83,6 +83,7 @@ describe("applyEvent", () => {
       completedSections: 1,
       heading: "구조",
       requested: false,
+      drawing: false,
     });
     expect(runLabel(run)?.text).toBe("고쳐 쓰는 중 1/2");
     expect(applyEvent(run, start("gate_two")).rewrite).toBeNull();

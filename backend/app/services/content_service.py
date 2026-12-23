@@ -2,14 +2,14 @@ from app.db.repositories.article_repo import ArticleRepository
 from app.models.article import Article
 from app.schemas.article import SavedContent
 from app.services.article_index import ArticleIndex
+from app.services.article_metadata import count_body
 from app.services.publish_service import PublishService
 from app.utils.file_manager import CONTENT_FILE, FileManager
-from app.utils.markdown import reading_length
 from app.utils.text import fingerprint
 
 
 class ContentService:
-    """본문을 바꾸는 길은 여기 하나다. 이전 판, 글자 수, 내보낸 HTML, 검색 색인이 함께 움직인다."""
+    """본문을 바꾸는 길은 여기 하나다. 이전 판, 글자와 그림 수, 내보낸 HTML, 검색 색인이 함께 움직인다."""
 
     def __init__(
         self,
@@ -38,7 +38,7 @@ class ContentService:
 
     async def _settle(self, article: Article, content: str) -> int:
         self._publish.refresh_export(article.slug)
-        article.word_count = reading_length(content)
+        count_body(article, content, self._fm)
         await self._repo.update(article)
         await self._index.refresh(article)
         return article.word_count
