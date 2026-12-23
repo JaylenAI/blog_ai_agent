@@ -18,4 +18,9 @@
   background: var(--bg);
   position: relative;
   container: main / inline-size;
+  outline: none;
 }
+
+/* 자판으로 처음 누르면 나타난다. */
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 2; }
+.skip-link:not(:focus) { transform: translateY(calc(-100% - 16px)); }

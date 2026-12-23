@@ -14,7 +14,7 @@
   background: var(--bg-elev); padding: 12px 14px 10px; text-align: left;
   box-shadow: var(--shadow); transition: border-color var(--t-color);
 }
-.composer:focus-within { border-color: var(--accent); }
+.composer:has(.composer-input:focus) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 .composer-prompt { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--accent-strong); margin-bottom: 6px; }
 .composer-input {
   width: 100%; font: inherit; font-size: var(--fs-xl); border: 0; outline: 0;

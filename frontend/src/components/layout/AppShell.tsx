@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { useKeepFocus } from "../../hooks/use-keep-focus";
 import { lazyPart } from "../../services/lazy-part";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
@@ -30,15 +31,19 @@ const MAX_ERROR_CHARS = 200;
 
 export function AppShell() {
   const writing = useArticleStore((s) => s.view === "write");
+  const main = useKeepFocus<HTMLElement>();
   return (
     <div className="app">
+      <button type="button" className="btn primary skip-link" onClick={() => main.current?.focus()}>
+        본문으로 건너뛰기
+      </button>
       <SidePanel side="sidebar" label="메뉴" className="sidebar">
         <ErrorBoundary>
           <Sidebar />
         </ErrorBoundary>
       </SidePanel>
       <Topbar />
-      <main className="main">
+      <main ref={main} className="main" tabIndex={-1}>
         <RunError />
         <MainView />
       </main>

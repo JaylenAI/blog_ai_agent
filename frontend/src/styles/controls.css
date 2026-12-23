@@ -77,5 +77,5 @@
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h); padding: 0 10px;
   border-radius: var(--radius-sm); font-size: var(--fs-sm); text-align: left; color: var(--text-soft);
 }
-.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--bg-hover); color: var(--text); outline: none; }
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--bg-hover); color: var(--text); }
 .menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
