@@ -20,12 +20,16 @@ def _generator(tmp_path, *, plan: list[dict], svg: str) -> tuple[ImageGenerator,
     return ImageGenerator(claude, files), files
 
 
+def _names(files: FileManager) -> list[str]:
+    return sorted(path.name for path in files.images_dir("a").glob("*"))
+
+
 async def test_server_chooses_the_path(tmp_path) -> None:
     plan = [{"filename": "../../PWNED.svg"}, {"filename": "pwned.png"}, {"filename": "그림"}]
     generator, files = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
     drafts = Drafts(files, "a")
     await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=3)
-    assert files.list_images("a") == ["figure.svg", "pwned-2.svg", "pwned.svg"]
+    assert _names(files) == ["figure.svg", "pwned-2.svg", "pwned.svg"]
     assert [path.name for path in tmp_path.iterdir()] == ["a"]
 
 
@@ -41,7 +45,7 @@ async def test_broken_svg_is_reported_not_saved(tmp_path) -> None:
     drafts = Drafts(files, "a")
     results = await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
     assert results[0]["success"] is False
-    assert files.list_images("a") == []
+    assert _names(files) == []
     assert json.loads(files.read_text("a", "image_results.json") or "")[0]["error"]
 
 

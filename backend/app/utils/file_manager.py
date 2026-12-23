@@ -89,14 +89,15 @@ class FileManager:
         return self.article_dir(slug).exists()
 
     def list_images(self, slug: str) -> list[str]:
-        """본문에 넣는 그림. 대표 그림은 세지 않는다."""
+        """본문이 부르는 그림. 대표 그림과 앞 버전의 본문만 부르는 그림은 세지 않는다."""
         images = self.images_dir(slug)
         if not images.exists():
             return []
+        content = self.read_text(slug, CONTENT_FILE) or ""
         suffixes = {".png", ".svg", ".jpg", ".jpeg"}
         return sorted(
             f.name for f in images.iterdir()
-            if f.is_file() and f.suffix.lower() in suffixes and f.name != THUMBNAIL_FILE
+            if f.is_file() and f.suffix.lower() in suffixes and f"images/{f.name}" in content
         )
 
     def image_path(self, slug: str, name: str) -> Path | None:
