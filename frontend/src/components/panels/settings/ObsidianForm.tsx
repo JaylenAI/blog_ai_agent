@@ -2,7 +2,8 @@ import { useState } from "react";
 import { api } from "../../../api/client";
 import { useSettingsForm } from "../../../hooks/use-settings-form";
 import type { ObsidianSettings } from "../../../types/settings";
-import { CheckField, SettingsFormView, TextField } from "./fields";
+import { CheckField, TextField } from "../../common/Field";
+import { SettingsFormView } from "./SettingsFormView";
 
 const SOURCE = {
   label: "Obsidian 설정",

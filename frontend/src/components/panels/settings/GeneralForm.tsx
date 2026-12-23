@@ -1,7 +1,8 @@
 import { api } from "../../../api/client";
 import { useSettingsForm } from "../../../hooks/use-settings-form";
 import { LOG_LEVELS, type GeneralSettings } from "../../../types/settings";
-import { CheckField, NumberField, SelectField, SettingsFormView } from "./fields";
+import { CheckField, NumberField, SelectField } from "../../common/Field";
+import { SettingsFormView } from "./SettingsFormView";
 
 const SOURCE = {
   label: "일반 설정",
