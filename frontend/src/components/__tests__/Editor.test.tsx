@@ -113,13 +113,13 @@ describe("Editor", () => {
   it("shows edit button when content exists", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
-    expect(screen.getByLabelText("편집")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "편집" })).toBeInTheDocument();
   });
 
   it("opens the editor with the current content on edit click", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     expect(screen.getByRole("textbox")).toHaveValue("# Content");
     expect(screen.getByLabelText("편집 취소")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "저장" })).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe("Editor", () => {
   it("closes without asking when nothing changed", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.click(screen.getByLabelText("편집 취소"));
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
@@ -136,7 +136,7 @@ describe("Editor", () => {
   it("asks before throwing away unsaved changes", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 수정" } });
     fireEvent.click(screen.getByLabelText("편집 취소"));
 
@@ -151,7 +151,7 @@ describe("Editor", () => {
   it("saves the edited text and shows it", async () => {
     useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
     render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
@@ -170,7 +170,7 @@ describe("Editor", () => {
     } as never);
     useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
     render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
@@ -183,7 +183,7 @@ describe("Editor", () => {
   it("does not leak a draft into another article", () => {
     useArticleStore.setState({ articleContent: "# A" });
     const { rerender } = render(<Editor article={baseArticle} />);
-    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# A 수정" } });
 
     rerender(<Editor article={{ ...baseArticle, id: 2 }} />);
