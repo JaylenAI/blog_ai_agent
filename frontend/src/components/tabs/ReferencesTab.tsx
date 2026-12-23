@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { api } from "../../api/client";
 import { dataOf } from "../../api/response";
 import { useLoaded } from "../../hooks/use-loaded";
+import { useSourceLabel } from "../../hooks/use-pipeline-guide";
 import { lastEvent } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
@@ -57,6 +58,7 @@ function SavedReferences({ articleId }: { articleId: number }) {
 }
 
 function ReferenceList({ references }: { references: readonly ReferenceItem[] }) {
+  const sourceLabel = useSourceLabel();
   return (
     <div>
       <p className="ref-summary">
@@ -64,6 +66,7 @@ function ReferenceList({ references }: { references: readonly ReferenceItem[] })
       </p>
       {references.map((reference) => {
         const score = Math.round(reference.relevance_score * 5);
+        const source = sourceLabel(reference.source_type);
         return (
           <a
             key={reference.url}
@@ -76,7 +79,7 @@ function ReferenceList({ references }: { references: readonly ReferenceItem[] })
             <div className="ref-body">
               <div className="ref-title">{reference.title}</div>
               <div className="ref-source">
-                <Badge>{reference.source_type}</Badge>
+                {source && <Badge>{source}</Badge>}
                 <span>{safeHostname(reference.url)}</span>
                 <Icons.ExternalLink s={10} />
               </div>

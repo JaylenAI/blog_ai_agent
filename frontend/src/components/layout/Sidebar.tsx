@@ -4,6 +4,7 @@ import { LIST_VIEWS } from "../../constants/views";
 import { useSearchText } from "../../hooks/use-search-text";
 import { showArticle } from "../../services/article-actions";
 import { openLibrary, openRuns } from "../../services/lists";
+import { foundReferences } from "../../services/pipeline/run-state";
 import { articlePlace } from "../../services/place";
 import { useArticleStore } from "../../stores/article-store";
 import { EMPTY_LIBRARY_FILTER, EMPTY_RUN_FILTER } from "../../stores/list-store";
@@ -23,7 +24,8 @@ export function Sidebar() {
   const showRunPanel = useUIStore((s) => s.showRunPanel);
   const profile = useProfileStore((s) => s.profile);
   const view = useArticleStore((s) => s.view);
-  const { events } = useActiveRun();
+  const article = useArticleStore((s) => s.activeArticle);
+  const run = useActiveRun();
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState("");
   const search = useSearchText(query, setQuery);
@@ -35,18 +37,7 @@ export function Sidebar() {
     setShowSearch(!showSearch);
   };
 
-  const referenceCount = events
-    .filter(
-      (e) =>
-        e.event_type === "stage_complete" &&
-        e.stage === "researcher" &&
-        e.data?.librarian,
-    )
-    .reduce(
-      (sum, e) =>
-        sum + ((e.data?.reference_count as number | undefined) ?? 0),
-      0,
-    );
+  const referenceCount = foundReferences(run) ?? article?.reference_count ?? 0;
 
   return (
     <>

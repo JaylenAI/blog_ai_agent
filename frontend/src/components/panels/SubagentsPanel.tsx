@@ -1,42 +1,24 @@
-const SUBAGENTS = [
-  {
-    name: "Librarian Official",
-    desc: "공식 문서 검색 (docs, specifications)",
-    icon: "📚",
-  },
-  {
-    name: "Librarian GitHub",
-    desc: "GitHub 저장소 및 코드 검색",
-    icon: "🐙",
-  },
-  {
-    name: "Librarian Blog EN",
-    desc: "영문 기술 블로그 검색",
-    icon: "🌐",
-  },
-  {
-    name: "Librarian Blog KR",
-    desc: "한국어 기술 블로그 검색",
-    icon: "🇰🇷",
-  },
-] as const;
+import { usePipelineGuide } from "../../hooks/use-pipeline-guide";
+import { LoadedView } from "../common/LoadedView";
 
+/** 자료를 찾는 곳. */
 export function SubagentsPanel() {
   return (
-    <div className="sp-cards">
-      <p className="sb-panel-note">
-        Researcher 스테이지에서 4개 Librarian이 병렬로 자료를
-        수집합니다.
-      </p>
-      {SUBAGENTS.map((a) => (
-        <div key={a.name} className="sp-card">
-          <div className="sp-card-head">
-            <span className="sp-card-icon">{a.icon}</span>
-            <span className="sp-card-name">{a.name}</span>
-          </div>
-          <div className="sp-card-desc">{a.desc}</div>
+    <LoadedView loaded={usePipelineGuide()} what="자료를 찾는 곳을">
+      {({ sources, min_references: least }) => (
+        <div className="sp-cards">
+          <p className="sb-panel-note">
+            자료 조사 단계에서 {sources.length}곳을 동시에 찾습니다. 모두 합쳐 {least}건이 안 되면
+            글을 쓰지 않고 멈춥니다.
+          </p>
+          {sources.map(({ id, label, description }) => (
+            <div key={id} className="sp-card">
+              <div className="sp-card-name">{label}</div>
+              <div className="sp-card-desc">{description}</div>
+            </div>
+          ))}
         </div>
-      ))}
-    </div>
+      )}
+    </LoadedView>
   );
 }

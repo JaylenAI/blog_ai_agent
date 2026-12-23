@@ -1,39 +1,42 @@
+import { VALIDATION_CATEGORIES } from "../../constants/validation-categories";
+import { usePipelineGuide } from "../../hooks/use-pipeline-guide";
+import type { CheckItem } from "../../types/pipeline";
 import { Badge } from "../common/Badge";
+import { LoadedView } from "../common/LoadedView";
 
-const EVAL_CATEGORIES = [
-  { name: "Style", desc: "톤, 격식체, 구조 검증", items: 14 },
-  { name: "SEO", desc: "검색엔진 최적화 체크", items: 4 },
-  { name: "AEO", desc: "AI 엔진 최적화 체크", items: 2 },
-  { name: "GEO", desc: "생성형 AI 최적화 체크", items: 2 },
-] as const;
+const CHECKED_BY: Record<CheckItem["by"], string> = { rule: "계산", model: "Claude" };
 
+/** 본문을 다 쓴 뒤 자동으로 검증하는 항목. */
 export function EvalPanel() {
-  const totalItems = EVAL_CATEGORIES.reduce(
-    (sum, c) => sum + c.items,
-    0,
-  );
-
   return (
-    <div className="sp-eval">
-      <p className="sb-panel-note">
-        Validator 스테이지에서 총 {totalItems}개 항목을 자동 검증합니다.
-        Gate 2에서 사람이 최종 확인합니다.
-      </p>
-      <div className="sp-eval-grid">
-        {EVAL_CATEGORIES.map((cat) => (
-          <div key={cat.name} className="sp-eval-card">
-            <div className="sp-eval-card-head">
-              <span className="sp-eval-card-name">{cat.name}</span>
-              <Badge>{cat.items}항목</Badge>
-            </div>
-            <div className="sp-card-desc">{cat.desc}</div>
-          </div>
-        ))}
-      </div>
-      <div className="sp-eval-total">
-        <span>전체 검증 항목</span>
-        <span className="sp-eval-total-num">{totalItems}</span>
-      </div>
-    </div>
+    <LoadedView loaded={usePipelineGuide()} what="검증 항목을">
+      {({ checks }) => (
+        <div className="sp-eval">
+          <p className="sb-panel-note">
+            본문을 다 쓰면 {checks.length}개 항목을 자동으로 검증하고, 기준에 못 미친 섹션은 고쳐
+            씁니다. 분량과 섹션 수의 기준은 글의 형식과 길이에 따라 달라집니다.
+          </p>
+          {VALIDATION_CATEGORIES.map(({ key, title, note }) => {
+            const items = checks.filter(({ category }) => category === key);
+            return (
+              <section key={key}>
+                <h3 className="vl-section-title">
+                  {title} <Badge>{note}</Badge>
+                  <span className="vl-count">{items.length}개</span>
+                </h3>
+                <ul className="check-names">
+                  {items.map(({ item, by }) => (
+                    <li key={item}>
+                      <span>{item}</span>
+                      <span className="check-by">{CHECKED_BY[by]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </LoadedView>
   );
 }
