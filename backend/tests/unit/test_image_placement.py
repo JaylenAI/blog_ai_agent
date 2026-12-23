@@ -20,6 +20,21 @@ def test_only_a_heading_line_counts_as_the_heading() -> None:
     assert placed.endswith("## 2. 캐시 전략\n\n본문.\n\n![그림](images/a.svg)\n\n끝.")
 
 
+@pytest.mark.parametrize(
+    "introduced",
+    [
+        "```bash\nuv add x\n```",
+        "<table>\n<tr><td>가</td></tr>\n</table>",
+        "- 하나\n- 둘",
+        "1. 하나\n\n2. 둘",
+    ],
+)
+def test_an_image_goes_after_what_the_first_paragraph_introduces(introduced: str) -> None:
+    content = f"## 1. 설치\n\n이렇게 합니다.\n\n{introduced}\n\n끝."
+    placed = place_images(content, [_image("1. 설치")])
+    assert placed.endswith(f"이렇게 합니다.\n\n{introduced}\n\n![그림](images/a.svg)\n\n끝.")
+
+
 def test_images_keep_their_order_and_the_rest_of_the_text() -> None:
     content = "## 1. 가\n\n하나\n\n## 2. 나\n\n둘\n"
     images = [_image("1. 가", "a.svg"), _image("2. 나", "b.svg"), _image("1. 가", "c.svg")]
