@@ -99,7 +99,7 @@ export async function mockRunsAPI(page: Page, runs: object[] = []) {
     route.fulfill(reply({ run: saved[0], events: [] })),
   );
   await page.route("**/api/v1/pipeline/guide", (route) =>
-    route.fulfill(reply({ sources: [], min_references: 8, checks: [] })),
+    route.fulfill(reply({ sources: [], min_references: 8, checks: [], publish_checklist: [] })),
   );
 }
 

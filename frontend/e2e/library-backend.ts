@@ -51,7 +51,9 @@ function answer(url: URL): unknown {
   if (path === "/articles") return pageOf(ARTICLES, url);
   if (path === "/pipeline/runs") return pageOf(RUNS, url);
   if (path === "/pipeline/runs/active") return [];
-  if (path === "/pipeline/guide") return { sources: [], min_references: 8, checks: [] };
+  if (path === "/pipeline/guide") {
+    return { sources: [], min_references: 8, checks: [], publish_checklist: [] };
+  }
   if (path === "/articles/stats") {
     const by_status = Object.fromEntries(STATUSES.map((status) => [status, TOTAL / STATUSES.length]));
     return { total: TOTAL, total_words: 240_000, by_status };

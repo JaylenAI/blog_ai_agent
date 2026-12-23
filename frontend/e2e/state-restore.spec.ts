@@ -74,7 +74,7 @@ test.describe("페이지 새로고침 상태 복원", () => {
     await page.goto("/");
 
     await expect(
-      page.locator('text=GATE 1').first(),
+      page.getByRole("dialog", { name: "아웃라인 검수" }),
     ).toBeVisible({ timeout: 10000 });
   });
 
