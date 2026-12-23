@@ -6,7 +6,8 @@ import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { ArticleLength } from "../../types/article";
 import type { EventType, PipelineEvent } from "../../types/pipeline";
-import { applyRunEffects, reloadArticle } from "./run-effects";
+import { reloadArticle } from "../article-actions";
+import { applyRunEffects } from "./run-effects";
 import { EMPTY_RUN, withServerRun, type ArticleRun } from "./run-state";
 import { requestRun } from "./run-stream";
 import { loadValidations } from "./validations";
@@ -71,9 +72,9 @@ export async function startArticle(options: StartOptions): Promise<void> {
   const res = await api.articles.create(options.topic, undefined, options.formatId);
   if (!res.success || !res.data) throw new Error(res.error ?? "글을 만들지 못했습니다");
   const article = res.data;
-  const { addArticle, setActiveArticle } = useArticleStore.getState();
-  addArticle(article);
+  const { markArticlesChanged, setActiveArticle } = useArticleStore.getState();
   setActiveArticle(article);
+  markArticlesChanged();
   await follow(
     article.id,
     "/pipeline/start/stream",

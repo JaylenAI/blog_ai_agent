@@ -1,15 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PublishKit } from "../../../types/publish";
+import { ARTICLE_STATUS } from "../../../constants/article-status";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
-
-const STATUS_LABELS: Record<string, string> = {
-  draft: "초안",
-  researching: "자료 수집 중",
-  generating: "생성 중",
-  validating: "검증 중",
-  published: "발행 완료",
-};
 
 export function MetaTab({
   kit,
@@ -55,7 +48,7 @@ export function MetaTab({
       />
       <MetaRow
         label="상태"
-        value={STATUS_LABELS[kit.status] ?? kit.status}
+        value={ARTICLE_STATUS[kit.status].label}
       />
 
       <div className="pk-meta-tags">

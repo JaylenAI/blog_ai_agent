@@ -8,12 +8,7 @@ import { runIdOf } from "./run-state";
 import { loadValidations } from "./validations";
 
 function articleName(articleId: number): string {
-  const { articles, activeArticle } = useArticleStore.getState();
-  const article =
-    activeArticle?.id === articleId
-      ? activeArticle
-      : articles.find((a) => a.id === articleId);
-  return article ? (article.title ?? article.topic) : `글 #${articleId}`;
+  return useArticleStore.getState().names[articleId] ?? `글 #${articleId}`;
 }
 
 export function isOpen(articleId: number): boolean {
@@ -27,12 +22,6 @@ export async function reloadContent(articleId: number): Promise<void> {
   if (content !== null && isOpen(articleId)) {
     useArticleStore.getState().setArticleContent(content);
   }
-}
-
-/** 제목·분량처럼 실행이 바꾼 글 정보를 목록과 화면에 반영한다. */
-export async function reloadArticle(articleId: number): Promise<void> {
-  const res = await api.articles.get(articleId);
-  if (res.success && res.data) useArticleStore.getState().updateArticle(res.data);
 }
 
 /** 이벤트가 화면 밖으로 내는 효과 — 검수 창, 알림, 본문 갱신. 상태 계산은 run-state 가 한다. */
