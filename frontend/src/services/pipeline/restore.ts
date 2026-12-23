@@ -52,8 +52,8 @@ async function rebuild({ id, article_id: articleId }: PipelineRun): Promise<void
 /** 열어 둔 글의 마지막 실행. 이미 알고 있으면 다시 묻지 않는다. */
 export async function restoreArticleRun(articleId: number): Promise<void> {
   if (usePipelineStore.getState().runs[articleId]) return;
-  const { data: runs } = await api.pipeline.listRuns(articleId);
-  const latest = runs?.find((run) => run.kind === "article");
+  const { data } = await api.pipeline.listRuns({ article_id: articleId, kind: "article", limit: 1 });
+  const latest = data?.items[0];
   if (!latest || usePipelineStore.getState().runs[articleId]) return;
   await restoreRun(latest);
 }
