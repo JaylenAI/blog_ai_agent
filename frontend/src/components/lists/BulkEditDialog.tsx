@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ARTICLE_STATUS, EDITABLE_STATUSES } from "../../constants/article-status";
 import { editArticles } from "../../services/bulk-edit";
+import { parseTags } from "../../services/tags";
 import type { ArticleStatus } from "../../types/article";
 import type { BatchUpdateRequest } from "../../types/settings";
 import { Button } from "../common/Button";
@@ -27,7 +28,7 @@ export function BulkEditDialog({ articleIds, onClose, onDone }: BulkEditDialogPr
   const [saving, setSaving] = useState(false);
 
   const changes: Omit<BatchUpdateRequest, "article_ids"> = {};
-  const tagList = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
+  const tagList = parseTags(tags);
   if (category.trim()) changes.category = category.trim();
   if (tagList.length > 0) changes.tags = tagList;
   if (status) changes.status = status;

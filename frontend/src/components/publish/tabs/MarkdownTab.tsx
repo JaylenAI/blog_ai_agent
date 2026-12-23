@@ -1,11 +1,10 @@
 import { useState } from "react";
 import type { PublishKit } from "../../../types/publish";
-import { Button } from "../../common/Button";
+import { CopyButton } from "../../common/CopyButton";
 import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
 import { Segmented, type SegmentedOption } from "../../common/Segmented";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../../editor/LazyMarkdownRenderer";
-import type { CopyText } from "../copy-text";
 
 type MarkdownView = "rendered" | "source";
 
@@ -14,15 +13,7 @@ const VIEWS: readonly SegmentedOption<MarkdownView>[] = [
   { id: "source", label: "원본" },
 ];
 
-export function MarkdownTab({
-  kit,
-  articleId,
-  copyText,
-}: {
-  kit: PublishKit;
-  articleId: number;
-  copyText: CopyText;
-}) {
+export function MarkdownTab({ kit, articleId }: { kit: PublishKit; articleId: number }) {
   const [view, setView] = useState<MarkdownView>("rendered");
 
   if (!kit.markdown) {
@@ -42,13 +33,9 @@ export function MarkdownTab({
         <div className="pk-toolbar-left">
           <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
         </div>
-        <Button
-          size="sm"
-          icon={<Icons.Share s={13} />}
-          onClick={() => copyText(kit.markdown!, "Markdown")}
-        >
+        <CopyButton text={kit.markdown} name="Markdown">
           복사
-        </Button>
+        </CopyButton>
       </div>
       <div className="pk-scroll">
         {view === "rendered" ? (

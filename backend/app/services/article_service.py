@@ -93,7 +93,10 @@ class ArticleService:
                 item.excerpt = next(filter(None, places), None)
 
     async def update(self, article: Article, data: ArticleUpdate) -> Article:
-        """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다."""
+        """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다.
+
+        태그는 다음 생성과 Obsidian 노트가 읽는 meta.json 에도 적는다.
+        """
         changes = data.model_dump(exclude_none=True)
         if status := changes.pop("status", None):
             await self._ensure_settled(article)
@@ -103,6 +106,8 @@ class ArticleService:
 
         await self._repo.update(article)
         await self._index.refresh(article)
+        if data.tags is not None:
+            self._write_tags(article.slug, data.tags)
         return article
 
     async def record_publication(self, article: Article, url: str) -> Article:
@@ -136,7 +141,7 @@ class ArticleService:
         return await self._repo.update(article)
 
     async def batch_update(self, data: BatchUpdateRequest) -> BatchUpdateResult:
-        """여러 글을 한꺼번에 고친다. 태그는 발행 키트가 읽는 meta.json 에도 적는다."""
+        """여러 글을 한꺼번에 고친다."""
         changes = ArticleUpdate(
             **data.model_dump(include={"category", "status", "tags"}, exclude_none=True)
         )
@@ -151,15 +156,13 @@ class ArticleService:
                 result.not_found.append(article_id)
                 continue
             await self.update(article, changes)
-            if data.tags is not None:
-                self._write_tags(article.slug, data.tags)
             result.updated += 1
         return result
 
     def _write_tags(self, slug: str, tags: list[str]) -> None:
         meta = self._fm.read_json(slug, "meta.json")
-        if isinstance(meta, dict):
-            self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
+        meta = meta if isinstance(meta, dict) else {}
+        self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
 
     async def delete(self, article: Article) -> None:
         if await self._repo.is_running(article.id):

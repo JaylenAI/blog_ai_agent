@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { useKeepFocus } from "../../hooks/use-keep-focus";
+import { useQuickOpenKey } from "../../hooks/use-quick-open-key";
 import { lazyPart } from "../../services/lazy-part";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
@@ -10,6 +11,7 @@ import { ErrorAdvice, ErrorBoundary, ReloadButton } from "../common/ErrorBoundar
 import { Presence } from "../common/Presence";
 import { ToastContainer } from "../common/ToastContainer";
 import { Tooltip } from "../common/Tooltip";
+import { QuickOpen } from "../quick-open/QuickOpen";
 import { MainView } from "./MainView";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
@@ -34,6 +36,7 @@ const MAX_ERROR_CHARS = 200;
 export function AppShell() {
   const writing = useArticleStore((s) => s.view === "write");
   const main = useKeepFocus<HTMLElement>();
+  useQuickOpenKey();
   return (
     <div className="app">
       <button type="button" className="btn primary skip-link" onClick={() => main.current?.focus()}>
@@ -82,8 +85,11 @@ function Overlays() {
   const publishKitOpen = useUIStore((s) => s.publishKitOpen);
   const setPublishKitOpen = useUIStore((s) => s.setPublishKitOpen);
 
+  const quickOpen = useUIStore((s) => s.quickOpen);
+  const setQuickOpen = useUIStore((s) => s.setQuickOpen);
   const setSidebarPanel = useUIStore((s) => s.setSidebarPanel);
   const closeAll = () => {
+    setQuickOpen(false);
     setSidebarPanel(null);
     setPublishKitOpen(false);
     closeGate();
@@ -102,6 +108,7 @@ function Overlays() {
       )}
     >
       <SidebarPanel />
+      <Presence>{quickOpen && <QuickOpen onClose={() => setQuickOpen(false)} />}</Presence>
       <Suspense>
         <Presence>
           {articleId !== undefined && publishKitOpen && (

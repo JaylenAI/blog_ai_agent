@@ -15,6 +15,8 @@ interface UIState {
   theme: Theme;
   sidebarPanel: SidebarPanel | null;
   publishKitOpen: boolean;
+  /** 빠른 이동 창. */
+  quickOpen: boolean;
   /** 편집 중인 초안. 키는 글 id — 글을 옮겨 다녀도 초안이 다른 글에 섞이지 않는다. */
   editDrafts: Readonly<Record<number, string>>;
 
@@ -27,6 +29,7 @@ interface UIState {
   setTheme: (theme: Theme) => void;
   setSidebarPanel: (panel: SidebarPanel | null) => void;
   setPublishKitOpen: (open: boolean) => void;
+  setQuickOpen: (open: boolean) => void;
   setEditDraft: (articleId: number, draft: string) => void;
   discardEditDraft: (articleId: number) => void;
 }
@@ -54,6 +57,7 @@ export const useUIStore = create<UIState>((set) => ({
   theme: "light",
   sidebarPanel: null,
   publishKitOpen: false,
+  quickOpen: false,
   editDrafts: {},
 
   setLayout: (layout) => set((s) => (s.layout === layout ? s : { layout, drawer: null })),
@@ -65,6 +69,7 @@ export const useUIStore = create<UIState>((set) => ({
   // 창을 열면 그 창을 연 서랍은 닫는다.
   setSidebarPanel: (panel) => set({ sidebarPanel: panel, drawer: null }),
   setPublishKitOpen: (open) => set({ publishKitOpen: open }),
+  setQuickOpen: (open) => set({ quickOpen: open, drawer: null }),
   setEditDraft: (articleId, draft) =>
     set((s) => ({ editDrafts: { ...s.editDrafts, [articleId]: draft } })),
   discardEditDraft: (articleId) =>

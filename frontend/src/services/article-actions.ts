@@ -73,6 +73,14 @@ export async function deleteArticle(article: Article): Promise<boolean> {
   return true;
 }
 
+/** 태그를 통째로 바꾼다. 서버가 받지 않으면 이유를 던진다. */
+export async function saveTags(articleId: number, tags: readonly string[]): Promise<Article> {
+  const { data, error } = await api.articles.update(articleId, { tags });
+  if (!data) throw new Error(error ?? "서버가 요청을 거부했습니다");
+  useArticleStore.getState().updateArticle(data);
+  return data;
+}
+
 export async function changeStatus(article: Article, status: ArticleStatus): Promise<void> {
   try {
     const res = await api.articles.update(article.id, { status });

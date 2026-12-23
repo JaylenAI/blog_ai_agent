@@ -150,6 +150,21 @@ export const Icons = {
       }
     />
   ),
+  Copy: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <rect x="6" y="6" width="7.5" height="7.5" rx="1.5" />
+          <path d="M10 6V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v4.5A1.5 1.5 0 0 0 4 10h2" />
+        </>
+      }
+    />
+  ),
+  Download: (p: IconProps) => (
+    <Ic {...p} d={<path d="M8 2.5v7M5 7l3 3 3-3M3 13h10" />} />
+  ),
+  Bolt: (p: IconProps) => <Ic {...p} d={<path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" />} />,
   Share: (p: IconProps) => (
     <Ic
       {...p}

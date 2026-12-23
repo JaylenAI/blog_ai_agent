@@ -3,14 +3,13 @@ import { api } from "../../../api/client";
 import { dataOf } from "../../../api/response";
 import { useLoaded } from "../../../hooks/use-loaded";
 import type { ImageMode } from "../../../types/publish";
-import { Button } from "../../common/Button";
+import { CopyButton } from "../../common/CopyButton";
 import { EmptyState } from "../../common/EmptyState";
 import { ErrorState } from "../../common/ErrorState";
 import { HtmlFrame } from "../../common/HtmlFrame";
 import { Icons } from "../../common/Icons";
 import { LoadingSpinner } from "../../common/LoadingSpinner";
 import { Segmented, type SegmentedOption } from "../../common/Segmented";
-import type { CopyText } from "../copy-text";
 
 type HtmlView = "source" | "preview";
 
@@ -47,16 +46,9 @@ interface Props {
   hasContent: boolean;
   drawingsReady: boolean;
   failedDrawings: number;
-  copyText: CopyText;
 }
 
-export function HtmlTab({
-  articleId,
-  hasContent,
-  drawingsReady,
-  failedDrawings,
-  copyText,
-}: Props) {
+export function HtmlTab({ articleId, hasContent, drawingsReady, failedDrawings }: Props) {
   const [view, setView] = useState<HtmlView>("source");
   const [mode, setMode] = useState<ImageMode>("embed");
   const ready = hasContent && drawingsReady;
@@ -86,14 +78,9 @@ export function HtmlTab({
           <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
           <Segmented label="그림 넣는 방법" options={IMAGE_MODES} value={mode} onChange={setMode} />
         </div>
-        <Button
-          size="sm"
-          icon={<Icons.Share s={13} />}
-          disabled={!html}
-          onClick={() => html && copyText(html, "HTML")}
-        >
+        <CopyButton text={html ?? ""} name="HTML">
           복사
-        </Button>
+        </CopyButton>
       </div>
       <p className="pk-hint">{IMAGE_MODES.find(({ id }) => id === mode)?.hint}</p>
       {failedDrawings > 0 && (

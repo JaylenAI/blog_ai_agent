@@ -17,6 +17,7 @@ from app.schemas.publish import (
     PublishKitImage,
     ReferenceItem,
 )
+from app.services.article_metadata import tags_of
 from app.services.user_settings import UserSettings
 from app.utils.clock import blog_time
 from app.utils.file_manager import CONTENT_FILE, FileManager
@@ -93,7 +94,7 @@ class PublishService:
         return PublishKit(
             title=article.title or article.topic,
             category=article.category or meta.get("category", ""),
-            tags=meta.get("seo_keywords", []),
+            tags=tags_of(article, meta),
             markdown=markdown,
             images=[self._kit_image(slug, name, base_url) for name in self._fm.list_images(slug)],
             diagrams=[
@@ -175,7 +176,11 @@ class PublishService:
         meta = self._read_meta(slug)
         if article is None:
             return meta
-        meta = {**meta, "title": article.title or meta.get("title", article.topic)}
+        meta = {
+            **meta,
+            "title": article.title or meta.get("title", article.topic),
+            "seo_keywords": tags_of(article, meta),
+        }
         if article.published_url:
             meta["blog_url"] = article.published_url
         if article.published_at:

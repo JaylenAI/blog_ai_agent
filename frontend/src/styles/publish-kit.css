@@ -27,7 +27,7 @@
   flex: 1 1 200px; min-width: 0; color: var(--accent);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.pk-publication-failure { flex-basis: 100%; margin: 0; color: var(--danger); font-size: var(--fs-xs); }
+.pk-failure { flex-basis: 100%; margin: 0; color: var(--danger); font-size: var(--fs-xs); }
 
 .pk-scroll { padding: 20px; }
 .pk-markdown-render { max-width: 860px; margin: 0 auto; }
@@ -52,14 +52,13 @@
   flex: 1; font-size: var(--fs-sm); min-width: 0;
   overflow-wrap: anywhere;
 }
-.pk-meta-tags { margin-top: 16px; }
-.pk-meta-tags-label {
-  font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted);
-  margin-bottom: 8px;
-}
-.pk-meta-tags-add { display: flex; gap: 6px; margin-bottom: 8px; }
-.pk-meta-tags-add .input { flex: 1; }
-.pk-meta-tags-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pk-meta-value[data-empty] { color: var(--text-faint); }
+.pk-tags { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.pk-tags-label { font-size: var(--fs-xs); font-weight: 500; color: var(--text-muted); }
+.pk-tags-count { font-variant-numeric: tabular-nums; color: var(--text-faint); }
+.pk-tags-add { display: flex; gap: 6px; }
+.pk-tags-add .input { flex: 1; min-width: 0; }
+.pk-tags-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .pk-tag-chip {
   display: inline-flex; align-items: center; gap: 2px; padding-left: 10px;
   border: 1px solid var(--border); border-radius: var(--radius-full);

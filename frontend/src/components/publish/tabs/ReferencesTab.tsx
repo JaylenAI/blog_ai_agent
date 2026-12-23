@@ -1,18 +1,11 @@
 import { useSourceLabel } from "../../../hooks/use-pipeline-guide";
 import type { ReferenceItem } from "../../../types/publish";
 import { Badge } from "../../common/Badge";
-import { Button } from "../../common/Button";
+import { CopyButton } from "../../common/CopyButton";
 import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
-import type { CopyText } from "../copy-text";
 
-export function ReferencesTab({
-  references,
-  copyText,
-}: {
-  references: ReferenceItem[];
-  copyText: CopyText;
-}) {
+export function ReferencesTab({ references }: { references: ReferenceItem[] }) {
   const sourceLabel = useSourceLabel();
   if (references.length === 0) {
     return (
@@ -34,18 +27,12 @@ export function ReferencesTab({
     <div className="pk-scroll">
       <div className="pk-ref-summary">
         총 {references.length}건의 참고자료
-        <Button
-          size="sm"
-          icon={<Icons.Share s={13} />}
-          onClick={() => {
-            const text = references
-              .map((r) => `- [${r.title}](${r.url})\n  ${r.summary}`)
-              .join("\n\n");
-            copyText(text, "참고자료 전체");
-          }}
+        <CopyButton
+          text={references.map((r) => `- [${r.title}](${r.url})\n  ${r.summary}`).join("\n\n")}
+          name="참고자료"
         >
           전체 복사
-        </Button>
+        </CopyButton>
       </div>
       {Object.entries(grouped).map(([type, refs]) => (
         <div key={type} className="pk-ref-group">

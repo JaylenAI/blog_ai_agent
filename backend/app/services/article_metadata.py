@@ -32,6 +32,11 @@ def sync_from_files(article: Article, files: FileManager) -> None:
         article.thumbnail_path = f"{slug}/images/{THUMBNAIL}"
 
 
+def tags_of(article: Article, meta: dict) -> list[str]:
+    """글의 태그. 옛 글은 meta.json 에만 있을 수 있다."""
+    return article.tags or clean_tags(meta.get("seo_keywords") or [])
+
+
 def _sync_meta(article: Article, meta: dict) -> None:
     if isinstance(tags := meta.get("seo_keywords"), list):
         article.tags = clean_tags(tags)[:MAX_TAGS]

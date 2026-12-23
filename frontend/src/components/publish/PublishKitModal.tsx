@@ -1,14 +1,11 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { usePublishKit } from "../../hooks/use-publish-kit";
-import { toastError } from "../../services/article-actions";
-import { useToastStore } from "../../stores/toast-store";
 import type { PublishKit } from "../../types/publish";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { ErrorState } from "../common/ErrorState";
 import { Icons } from "../common/Icons";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { tabPanelProps, Tabs, type TabItem } from "../common/Tabs";
-import type { CopyText } from "./copy-text";
 import { PublicationBar } from "./PublicationBar";
 import { HtmlTab } from "./tabs/HtmlTab";
 import { ImagesTab } from "./tabs/ImagesTab";
@@ -46,26 +43,13 @@ interface Props {
 export function PublishKitModal({ articleId, onClose }: Props) {
   const { kit, error, drawingsReady, failedDrawings, applyArticle, reload } = usePublishKit(articleId);
   const [tab, setTab] = useState<Tab>("markdown");
-  const addToast = useToastStore((s) => s.addToast);
-
-  const copyText = useCallback<CopyText>(
-    async (text, label) => {
-      try {
-        await navigator.clipboard.writeText(text);
-        addToast({ type: "success", message: `${label} 복사 완료` });
-      } catch (err) {
-        toastError(`${label} 복사 실패`, err);
-      }
-    },
-    [addToast],
-  );
 
   const tabs = TABS.map(({ count, ...item }) => ({ ...item, badge: (kit && count?.(kit)) || undefined }));
 
   const renderTab = (loaded: PublishKit) => {
     switch (tab) {
       case "markdown":
-        return <MarkdownTab kit={loaded} articleId={articleId} copyText={copyText} />;
+        return <MarkdownTab kit={loaded} articleId={articleId} />;
       case "html":
         return (
           <HtmlTab
@@ -73,15 +57,14 @@ export function PublishKitModal({ articleId, onClose }: Props) {
             hasContent={Boolean(loaded.markdown)}
             drawingsReady={drawingsReady}
             failedDrawings={failedDrawings}
-            copyText={copyText}
           />
         );
       case "meta":
-        return <MetaTab kit={loaded} copyText={copyText} />;
+        return <MetaTab kit={loaded} articleId={articleId} onChange={applyArticle} />;
       case "references":
-        return <ReferencesTab references={loaded.references} copyText={copyText} />;
+        return <ReferencesTab references={loaded.references} />;
       case "images":
-        return <ImagesTab kit={loaded} copyText={copyText} />;
+        return <ImagesTab kit={loaded} />;
     }
   };
 
