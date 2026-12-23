@@ -61,6 +61,11 @@ class ObsidianService:
         logger.info("Obsidian 저장 완료: %s", target)
         return target
 
+    def refresh_note(self, slug: str, *, title: str, published_url: str) -> None:
+        """저장해 둔 노트가 있으면 지금 상태로 다시 쓴다. 없거나 사용자가 고쳤으면 두고 간다."""
+        if self.vault_configured and self._own_note(slug):
+            self.save_article(slug, title=title, published_url=published_url)
+
     def _vault(self) -> Path:
         if not self._vault_path:
             raise InvalidStateError("Obsidian 폴더를 설정에서 먼저 정해 주세요")
@@ -116,7 +121,7 @@ def format_obsidian_note(
         f"status: {'published' if published_url else 'draft'}",
     ]
     if published_url:
-        lines.append(f"url: {json.dumps(published_url)}")
+        lines.append(f"url: {json.dumps(published_url, ensure_ascii=False)}")
     return "\n".join([*lines, "---", "", content])
 
 

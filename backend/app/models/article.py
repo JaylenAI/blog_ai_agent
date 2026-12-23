@@ -13,6 +13,9 @@ if TYPE_CHECKING:
     from app.models.pipeline_run import PipelineRun
 
 
+PUBLISHED_URL_LENGTH = 500
+
+
 class ArticleStatus(enum.StrEnum):
     DRAFT = "draft"
     RESEARCHING = "researching"
@@ -21,6 +24,8 @@ class ArticleStatus(enum.StrEnum):
     GENERATING = "generating"
     VALIDATING = "validating"
     REVIEW = "review"
+    # 발행용 HTML 까지 만들었다. 블로그에 올리고 주소를 적으면 PUBLISHED 가 된다.
+    READY = "ready"
     PUBLISHED = "published"
     FAILED = "failed"
 
@@ -55,7 +60,7 @@ class Article(TimestampMixin, Base):
     section_count: Mapped[int] = mapped_column(default=0)
     thumbnail_path: Mapped[str] = mapped_column(String(500), default="")
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    published_url: Mapped[str] = mapped_column(String(500), default="")
+    published_url: Mapped[str] = mapped_column(String(PUBLISHED_URL_LENGTH), default="")
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     extra_meta: Mapped[dict] = mapped_column(JSON, default=dict)
 

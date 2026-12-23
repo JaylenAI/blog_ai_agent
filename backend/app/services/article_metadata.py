@@ -1,9 +1,7 @@
 """글 폴더의 파일을 읽어 목록과 화면이 쓰는 글 정보를 DB 에 맞춘다."""
 
-from datetime import UTC, datetime
-
 from app.formats import get_format_registry
-from app.models.article import Article, ArticleStatus
+from app.models.article import Article
 from app.utils.file_manager import FileManager
 from app.utils.tags import clean_tags
 from app.utils.text import count_characters
@@ -42,8 +40,3 @@ def _sync_meta(article: Article, meta: dict) -> None:
         article.format_id = meta["format_id"]
     if meta.get("title") and article.title == article.topic:
         article.title = meta["title"]
-    published_url = meta.get("published_url", "")
-    if published_url and published_url != article.published_url:
-        article.published_url = published_url
-        article.published_at = datetime.now(UTC)
-        article.status = ArticleStatus.PUBLISHED

@@ -1,5 +1,6 @@
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -7,6 +8,9 @@ from app.models.article import ArticleStatus
 from app.utils.tags import Tags
 
 MAX_PAGE = 1_000_000
+
+# 사람이 고를 수 있는 상태. 나머지는 생성 과정이 정한다.
+ManualStatus = Literal[ArticleStatus.DRAFT, ArticleStatus.READY, ArticleStatus.PUBLISHED]
 
 
 class ArticleSort(StrEnum):
@@ -42,7 +46,7 @@ class ArticleCreate(BaseModel):
 class ArticleUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     category: str | None = Field(default=None, max_length=100)
-    status: ArticleStatus | None = None
+    status: ManualStatus | None = None
     word_count: int | None = None
     image_count: int | None = None
     tags: Tags | None = None

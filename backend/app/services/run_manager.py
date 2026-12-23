@@ -15,10 +15,17 @@ from app.config import settings
 from app.db.repositories.pipeline_event_repo import PipelineEventRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.session import async_session_factory
+from app.models.article import Article
 from app.models.pipeline_event import PipelineEventRecord
-from app.models.pipeline_run import BUSY_STATUSES, PipelineRun, PipelineStatus
+from app.models.pipeline_run import (
+    BUSY_STATUSES,
+    OPEN_STATUSES,
+    PipelineRun,
+    PipelineStatus,
+)
 from app.pipeline.base import PipelineEvent
 from app.pipeline.plan import writes_with_claude
+from app.services.article_status import follow_run
 from app.services.run_executor import RunExecutor
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
@@ -104,7 +111,7 @@ class RunManager:
                 PipelineStatus.CANCELLED,
                 "pipeline_cancelled",
                 STOPPED_BY_USER,
-                allowed=(*BUSY_STATUSES, PipelineStatus.PAUSED),
+                allowed=OPEN_STATUSES,
             )
 
     async def recover(self) -> None:
@@ -195,6 +202,8 @@ class RunManager:
             return True
 
     async def _record(self, session: AsyncSession, run: PipelineRun, event: PipelineEvent) -> None:
+        # 화면은 이벤트를 받자마자 목록을 다시 읽는다. 글의 상태도 같은 저장에 담는다.
+        follow_run(await session.get_one(Article, run.article_id), run)
         saved = await PipelineEventRepository(session).create(
             PipelineEventRecord(
                 run_id=run.id,

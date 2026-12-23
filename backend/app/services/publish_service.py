@@ -115,7 +115,9 @@ class PublishService:
                 f"{base_url}/images/{THUMBNAIL_FILE}" if article.thumbnail_path else None
             ),
             word_count=count_characters(markdown or ""),
-            status=article.status.value,
+            status=article.status,
+            published_url=article.published_url,
+            published_at=article.published_at,
         )
 
     def save_drawing(self, slug: str, key: str, png: bytes) -> None:

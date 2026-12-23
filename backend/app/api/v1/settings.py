@@ -7,6 +7,7 @@ from app.dependencies import get_article_service, get_user_settings
 from app.schemas.common import ApiResponse
 from app.schemas.settings import (
     BatchUpdateRequest,
+    BatchUpdateResult,
     BrandPersona,
     GeneralSettings,
     ObsidianSettings,
@@ -97,6 +98,5 @@ async def update_brand_persona(
 async def batch_update_articles(
     data: BatchUpdateRequest,
     service: ArticleService = Depends(get_article_service),
-) -> ApiResponse[dict]:
-    updated, not_found = await service.batch_update(data)
-    return ApiResponse(success=True, data={"updated": updated, "not_found": not_found})
+) -> ApiResponse[BatchUpdateResult]:
+    return ApiResponse(success=True, data=await service.batch_update(data))
