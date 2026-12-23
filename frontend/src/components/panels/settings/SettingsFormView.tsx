@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { SettingsForm } from "../../../hooks/use-settings-form";
 import { Button } from "../../common/Button";
+import { DoneMark } from "../../common/DoneMark";
 import { ErrorState } from "../../common/ErrorState";
 
 interface SettingsFormViewProps<T extends object> {
@@ -23,9 +24,19 @@ export function SettingsFormView<T extends object>({ form, children }: SettingsF
       }}
     >
       {children(form.value, form.change)}
-      <Button tone="primary" type="submit" busy={form.saving}>
-        {form.saving ? "저장 중" : "저장"}
-      </Button>
+      <div className="form-foot">
+        <Button
+          tone="primary"
+          type="submit"
+          busy={form.saving}
+          icon={form.saved && <DoneMark s={13} just />}
+        >
+          저장
+        </Button>
+        <span className="field-hint" role="status">
+          {form.saved && "저장했습니다"}
+        </span>
+      </div>
     </form>
   );
 }

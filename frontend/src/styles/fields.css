@@ -11,6 +11,7 @@ select.input { cursor: pointer; }
 textarea.input { display: block; width: 100%; height: auto; padding: 10px 12px; line-height: 1.6; resize: vertical; }
 
 .form { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.form-foot { display: flex; align-items: center; gap: 12px; }
 .field { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 .field .input { width: 100%; }
 .field-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-soft); }

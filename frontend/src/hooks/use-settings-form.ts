@@ -4,7 +4,7 @@ import { useToastStore } from "../stores/toast-store";
 import type { ApiResponse } from "../types/article";
 
 interface SettingsSource<T> {
-  /** 알림에 쓰는 이름. 예: "Obsidian 설정" */
+  /** 저장하지 못했을 때 알림에 쓰는 이름. 예: "Obsidian 설정" */
   label: string;
   load: () => Promise<ApiResponse<T>>;
   save: (value: T) => Promise<ApiResponse<T>>;
@@ -16,6 +16,8 @@ export interface SettingsForm<T> {
   /** 읽지 못한 이유. 값이 없는 것과 읽지 못한 것은 다르다. */
   loadError: string | null;
   saving: boolean;
+  /** 저장한 뒤로 고치지 않았다. */
+  saved: boolean;
   change: (patch: Partial<T>) => void;
   submit: () => Promise<void>;
   reload: () => void;
@@ -31,6 +33,7 @@ export function useSettingsForm<T extends object>(source: SettingsSource<T>): Se
   const [value, setValue] = useState<T | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const addToast = useToastStore((s) => s.addToast);
 
@@ -52,16 +55,17 @@ export function useSettingsForm<T extends object>(source: SettingsSource<T>): Se
 
   const change = useCallback((patch: Partial<T>) => {
     setValue((prev) => (prev ? { ...prev, ...patch } : prev));
+    setSaved(false);
   }, []);
 
   const submit = useCallback(async () => {
     if (!value) return;
     setSaving(true);
     try {
-      const saved = dataOf(await source.save(value));
-      setValue(saved);
-      source.onSaved?.(saved);
-      addToast({ type: "success", message: `${source.label} 저장을 마쳤습니다` });
+      const stored = dataOf(await source.save(value));
+      setValue(stored);
+      setSaved(true);
+      source.onSaved?.(stored);
     } catch (err) {
       addToast({ type: "error", message: `${source.label} 저장 실패: ${reasonOf(err)}` });
     } finally {
@@ -71,5 +75,5 @@ export function useSettingsForm<T extends object>(source: SettingsSource<T>): Se
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { value, loadError, saving, change, submit, reload };
+  return { value, loadError, saving, saved, change, submit, reload };
 }
