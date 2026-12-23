@@ -4,7 +4,7 @@ tags:
   - phase/6
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-24
 aliases:
   - UX Design
   - Phase 6
@@ -19,6 +19,8 @@ related:
 ---
 
 # Phase 6 — UX/UI 설계
+
+> 📌 **2026년 5월의 기획 문서입니다.** 그때 정한 내용을 그대로 둡니다. 지금 무엇이 되는지는 [[CURRENT_STATUS|현재 상태]]와 [[05-architecture/README|아키텍처]]를 보세요.
 
 > 부록 E Phase 6. Claude Design으로 제작한 인터랙티브 프로토타입 기반 UI/UX 사양.
 
