@@ -4,18 +4,12 @@ import { Icons } from "../common/Icons";
 
 type PublishChecklistProps = Pick<
   ReturnType<typeof usePublishChecklist>,
-  "checked" | "toggle" | "count"
+  "checked" | "toggle"
 >;
 
-export function PublishChecklist({ checked, toggle, count }: PublishChecklistProps) {
+export function PublishChecklist({ checked, toggle }: PublishChecklistProps) {
   return (
-    <section className="check-card" aria-label="발행 직전 확인">
-      <div className="check-head">
-        <span>발행 직전 확인</span>
-        <span className="check-count">
-          {count}/{PUBLISH_CHECKLIST.length}
-        </span>
-      </div>
+    <section aria-label="발행 직전 확인">
       {PUBLISH_CHECKLIST.map((item, i) => (
         <button
           key={item}

@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { GateModal } from "../gate/GateModal";
 import { approveGate, rejectGate, reviseOutline } from "../../services/pipeline/run-actions";
 import { usePipelineStore } from "../../stores/pipeline-store";
+import { clickBackdrop, pressEscape } from "../../test/dialog";
 import {
   makeEvent,
   makeReport,
@@ -27,6 +28,7 @@ vi.mock("../gate/ContentPreview", () => ({
 
 const ARTICLE_ID = 11;
 const mockOnClose = vi.fn();
+const openTab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
 
 describe("GateModal", () => {
   beforeEach(() => {
@@ -53,6 +55,7 @@ describe("GateModal", () => {
 
   it("renders ContentPreview for gate 2", () => {
     render(<GateModal gate="gate_two" runId={5} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    openTab(/본문/);
     expect(screen.getByTestId("content-preview")).toBeInTheDocument();
   });
 
@@ -68,6 +71,8 @@ describe("GateModal", () => {
     expect(screen.getByText("비교표가 1개뿐입니다")).toBeInTheDocument();
     expect(screen.queryByText("통과한 항목")).not.toBeInTheDocument();
     expect(screen.getByText("50%")).toBeInTheDocument();
+    openTab(/^통과/);
+    expect(screen.getByText("통과한 항목")).toBeInTheDocument();
   });
 
   it("다른 글의 검증 결과를 보여 주지 않는다", () => {
@@ -119,15 +124,13 @@ describe("GateModal", () => {
 
   it("calls onClose when clicking scrim", () => {
     render(<GateModal gate="gate_one" runId={1} articleId={ARTICLE_ID} onClose={mockOnClose} />);
-    const scrim = document.querySelector(".modal-scrim")!;
-    fireEvent.click(scrim);
+    clickBackdrop(screen.getByRole("dialog"));
     expect(mockOnClose).toHaveBeenCalled();
   });
 
   it("does not call onClose when clicking modal body", () => {
     render(<GateModal gate="gate_one" runId={1} articleId={ARTICLE_ID} onClose={mockOnClose} />);
-    const modal = document.querySelector(".modal")!;
-    fireEvent.click(modal);
+    fireEvent.click(screen.getByText("아웃라인 검수"));
     expect(mockOnClose).not.toHaveBeenCalled();
   });
 
@@ -146,6 +149,7 @@ describe("GateModal", () => {
 
   it("gate 2 approve enabled after all checklist items checked", () => {
     render(<GateModal gate="gate_two" runId={2} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    openTab(/발행 확인/);
 
     const checklistItems = [
       "카테고리 태그 10개 확인",
@@ -166,20 +170,20 @@ describe("GateModal", () => {
 
   it("closes on Escape key", () => {
     render(<GateModal gate="gate_one" runId={1} articleId={ARTICLE_ID} onClose={mockOnClose} />);
-    fireEvent.keyDown(window, { key: "Escape" });
+    pressEscape(screen.getByRole("dialog"));
+    expect(mockOnClose).toHaveBeenCalled();
   });
 
   it("has proper ARIA attributes", () => {
     render(<GateModal gate="gate_one" runId={1} articleId={ARTICLE_ID} onClose={mockOnClose} />);
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "gate-modal-title");
+    expect(screen.getByRole("dialog", { name: "아웃라인 검수" })).toBeInTheDocument();
   });
 
   it("gate 2 checklist persists to localStorage", () => {
     const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
 
     render(<GateModal gate="gate_two" runId={42} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    openTab(/발행 확인/);
 
     fireEvent.click(screen.getByText("카테고리 태그 10개 확인"));
 
@@ -215,6 +219,7 @@ describe("GateModal", () => {
     );
 
     render(<GateModal gate="gate_two" runId={99} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    openTab(/발행 확인/);
 
     const checklistItems = [
       "카테고리 태그 10개 확인",
