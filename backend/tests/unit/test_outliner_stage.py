@@ -126,7 +126,7 @@ async def test_outliner_claude_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "Outliner 응답 처리 실패" in result.error
+    assert "아웃라인을 만들지 못했습니다" in result.error
 
 
 async def test_outliner_json_parse_error() -> None:
@@ -134,7 +134,7 @@ async def test_outliner_json_parse_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "Outliner 응답 처리 실패" in result.error
+    assert "아웃라인을 만들지 못했습니다" in result.error
 
 
 async def test_outliner_reads_meta_and_refs() -> None:

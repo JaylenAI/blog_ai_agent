@@ -276,7 +276,7 @@ async def test_stage_timeout_stops_the_stage(monkeypatch: pytest.MonkeyPatch) ->
     events = await _collect_events(PipelineOrchestrator([stage]))
 
     assert [e.event_type for e in events] == ["stage_start", "stage_progress", "stage_error"]
-    assert "타임아웃 (0.05초)" in events[-1].message
+    assert "0.05초 동안 진행이 없어" in events[-1].message
     assert stage.stopped
 
 
@@ -285,7 +285,7 @@ async def test_saved_stage_timeout_scales_every_stage(monkeypatch: pytest.Monkey
     monkeypatch.setattr(settings, "stage_timeout", 600)
     monkeypatch.setattr(settings, "router_timeout", 0.05)
     events = await _collect_events(PipelineOrchestrator([HangingStage()], stage_timeout=1200))
-    assert "타임아웃 (0.1초)" in events[-1].message
+    assert "0.1초 동안 진행이 없어" in events[-1].message
 
 
 async def test_options_reach_every_stage() -> None:

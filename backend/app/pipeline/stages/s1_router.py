@@ -44,7 +44,7 @@ class RouterStage(Stage):
             return StageOutput(
                 stage_name=self.name,
                 success=False,
-                error=f"Claude CLI 응답 파싱 실패: {e}",
+                error=f"주제를 분석하지 못했습니다. {e}",
             )
 
         missing = [f for f in REQUIRED_FIELDS if f not in result]

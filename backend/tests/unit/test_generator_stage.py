@@ -182,7 +182,7 @@ async def test_generator_section_write_failure() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "섹션 1 작성 실패" in result.error
+    assert "섹션 1/" in result.error
 
 
 async def test_generator_second_section_failure() -> None:
@@ -191,7 +191,7 @@ async def test_generator_second_section_failure() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "섹션 2 작성 실패" in result.error
+    assert "섹션 2/" in result.error
 
 
 async def test_generator_no_diagrams() -> None:

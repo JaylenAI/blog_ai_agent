@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from unittest.mock import AsyncMock
 
+from app.claude.errors import ClaudeTimeoutError
 from app.pipeline.stages.section_writer import (
     MAX_SECTION_RETRIES,
     MIN_SECTION_CHARS,
@@ -97,7 +98,7 @@ async def test_runtime_error_fails_immediately() -> None:
 
 
 async def test_timeout_error_fails_immediately() -> None:
-    writer, mock_claude = _make_writer(error=TimeoutError("timed out"))
+    writer, mock_claude = _make_writer(error=ClaudeTimeoutError("timed out"))
     result = await writer.write_section(**SECTION_KWARGS)
 
     assert result.success is False

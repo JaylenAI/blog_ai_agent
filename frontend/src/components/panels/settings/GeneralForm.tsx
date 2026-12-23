@@ -19,7 +19,7 @@ export function GeneralForm() {
         <>
           <NumberField
             label="단계별 제한 시간 (초)"
-            hint="모든 단계가 이 값에 비례해 늘고 줄어듭니다. 단계가 제한 시간 안에 끝나지 않을 때 늘려 주세요"
+            hint="이 시간 동안 진행이 없으면 멈춥니다. 모든 단계가 이 값에 비례해 늘고 줄어듭니다"
             value={general.stage_timeout}
             onChange={(stage_timeout) => change({ stage_timeout })}
             min={60}
