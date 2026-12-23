@@ -2,12 +2,11 @@
 
 from app.formats import get_format_registry
 from app.models.article import Article
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
 from app.utils.tags import clean_tags
 from app.utils.text import count_characters
 
 MAX_TAGS = 20
-THUMBNAIL = "thumbnail.png"
 
 
 def sync_from_files(article: Article, files: FileManager) -> None:
@@ -28,8 +27,8 @@ def sync_from_files(article: Article, files: FileManager) -> None:
         article.word_count = count_characters(content)
 
     article.image_count = len(files.list_images(slug))
-    if (files.images_dir(slug) / THUMBNAIL).exists():
-        article.thumbnail_path = f"{slug}/images/{THUMBNAIL}"
+    if (files.images_dir(slug) / THUMBNAIL_FILE).exists():
+        article.thumbnail_path = f"{slug}/images/{THUMBNAIL_FILE}"
 
 
 def tags_of(article: Article, meta: dict) -> list[str]:

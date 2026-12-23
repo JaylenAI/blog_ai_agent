@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     diagram_width: int = 1200
     diagram_timeout: int = 30
     mermaid_cli_path: str = "mmdc"
+    # 썸네일을 찍는 Chrome. 비우면 설치된 것을 찾는다.
+    browser_path: str = ""
+    browser_sandbox: bool = True
+    browser_timeout: int = 30
     drawing_max_bytes: int = 5 * 1024 * 1024
 
     @property

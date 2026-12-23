@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.schemas.health import CheckStatus, HealthCheck, HealthChecks, HealthReport
 from app.services.user_settings import UserSettings
+from app.utils.browser import find_browser
 from app.utils.clock import utc_now
 from app.utils.command import run_command
 from app.utils.logger import get_logger
@@ -36,6 +37,7 @@ class HealthService:
             database=database,
             claude_cli=claude,
             mermaid_cli=mermaid,
+            browser=_browser(),
             obsidian_vault=self._vault(),
             tistory=blog,
         )
@@ -110,6 +112,13 @@ async def _mermaid_cli() -> HealthCheck:
     path = shutil.which(settings.mermaid_cli_path)
     if path is None:
         return _warning("Mermaid CLI 가 없어 다이어그램을 발행 화면에서 그립니다")
+    return HealthCheck(status=CheckStatus.OK, target=path)
+
+
+def _browser() -> HealthCheck:
+    path = find_browser()
+    if path is None:
+        return _warning("Chrome 이 없어 썸네일을 만들지 않습니다", target=settings.browser_path)
     return HealthCheck(status=CheckStatus.OK, target=path)
 
 

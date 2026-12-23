@@ -14,6 +14,8 @@ logger = get_logger(__name__)
 # 지금 보이는 본문
 CONTENT_FILE = "final.md"
 CRITIQUE_FILE = "critique.json"
+# 본문에 넣는 그림과 같은 폴더에 두는 대표 그림
+THUMBNAIL_FILE = "thumbnail.png"
 
 
 class FileManager:
@@ -79,13 +81,14 @@ class FileManager:
         return sorted(f.name for f in path.iterdir() if f.is_file())
 
     def list_images(self, slug: str) -> list[str]:
+        """본문에 넣는 그림. 대표 그림은 세지 않는다."""
         images = self.images_dir(slug)
         if not images.exists():
             return []
         suffixes = {".png", ".svg", ".jpg", ".jpeg"}
         return sorted(
             f.name for f in images.iterdir()
-            if f.is_file() and f.suffix.lower() in suffixes
+            if f.is_file() and f.suffix.lower() in suffixes and f.name != THUMBNAIL_FILE
         )
 
     def image_path(self, slug: str, name: str) -> Path | None:

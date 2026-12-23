@@ -65,6 +65,7 @@ async def test_missing_cli_means_degraded(
     assert status == "degraded"
     assert checks["claude_cli"]["status"] == "error"
     assert checks["mermaid_cli"]["status"] == "warning"
+    assert checks["browser"]["status"] == "warning"
 
 
 async def test_cli_that_never_answers_is_stopped(

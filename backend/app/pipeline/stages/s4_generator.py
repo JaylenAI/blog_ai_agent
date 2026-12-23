@@ -4,22 +4,18 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.images.image_generator import ImageGenerator
 from app.images.placement import place_images
-from app.images.playwright_renderer import render_thumbnail
+from app.images.thumbnail import draw_thumbnail
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.brief import ArticleBrief
 from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
 from app.services.user_settings import UserSettings
 from app.utils.drafts import Drafts
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
 logger = get_logger(__name__)
-
-# 분류를 정하지 않은 글의 대표 그림에 적는 말
-DEFAULT_CATEGORY = "Tech Blog"
-
 
 class GeneratorStage(Stage):
     def __init__(
@@ -152,19 +148,16 @@ class GeneratorStage(Stage):
 
         thumbnail_path = ""
         try:
-            thumb_output = self._fm.make_images_dir(stage_input.slug) / "thumbnail.png"
-            subtitle = brief.topic if brief.title != brief.topic else ""
-            ok = await render_thumbnail(
-                thumb_output,
+            if await draw_thumbnail(
+                self._fm,
+                stage_input.slug,
                 title=brief.title,
-                category=brief.category or DEFAULT_CATEGORY,
-                subtitle=subtitle,
-                author=profile.author,
-                blog_name=profile.blog_name,
-            )
-            if ok:
-                thumbnail_path = f"{stage_input.slug}/images/thumbnail.png"
-        except Exception as e:
+                category=brief.category,
+                topic=brief.topic,
+                profile=profile,
+            ):
+                thumbnail_path = f"{stage_input.slug}/images/{THUMBNAIL_FILE}"
+        except OSError as e:
             logger.warning("썸네일 생성 실패 (본문은 유지): %s", e)
 
         drafts.clear()

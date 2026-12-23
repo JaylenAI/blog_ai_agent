@@ -8,7 +8,13 @@ export interface HealthCheck {
   version: string;
 }
 
-export type CheckName = "database" | "claude_cli" | "mermaid_cli" | "obsidian_vault" | "tistory";
+export type CheckName =
+  | "database"
+  | "claude_cli"
+  | "mermaid_cli"
+  | "browser"
+  | "obsidian_vault"
+  | "tistory";
 
 export interface HealthReport {
   status: "healthy" | "degraded";

@@ -31,6 +31,12 @@ def isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def no_browser(monkeypatch: pytest.MonkeyPatch) -> None:
+    """글을 만드는 시험마다 실제 Chrome 이 뜨지 않게 한다."""
+    monkeypatch.setattr(settings, "browser_path", "/no/such/chrome")
+
+
+@pytest.fixture(autouse=True)
 async def setup_db() -> AsyncGenerator[None, None]:
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
