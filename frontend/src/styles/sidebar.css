@@ -139,27 +139,13 @@
   overflow: hidden; cursor: pointer;
 }
 .article-group { transition: opacity var(--t-color); }
-.article-group-more {
-  display: block; width: 100%; padding: 6px 8px 8px 38px;
-  text-align: left; font-size: var(--fs-xs); color: var(--accent);
-  border-radius: var(--radius-sm);
-}
-.article-group-more:hover { background: var(--bg-hover); }
+.btn.article-group-more { justify-content: flex-start; width: 100%; padding-left: 38px; font-size: var(--fs-xs); }
 .article-group[aria-busy="true"] {
   opacity: 0.6;
 }
 .article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 0 8px 4px 40px; }
 .article-tag-chip { font-size: var(--fs-xs); white-space: nowrap; color: var(--text-faint); }
 .article-tag-chip.more { color: var(--text-muted); }
-.article-delete-btn {
-  position: absolute; right: 8px; top: calc((var(--row-h) - 18px) / 2);
-  display: flex; align-items: center; justify-content: center;
-  width: 18px; height: 18px; border-radius: var(--radius-xs);
-  color: var(--text-muted); opacity: 0;
-  transition: opacity var(--t-color), background-color var(--t-color), color var(--t-color);
-}
+.article-delete-btn { position: absolute; right: 8px; top: calc((var(--row-h) - var(--control-xs)) / 2); opacity: 0; }
 .article-row-wrap:hover .article-delete-btn,
 .article-delete-btn:focus-visible { opacity: 1; }
-.article-delete-btn:hover {
-  background: var(--danger-soft); color: var(--danger);
-}
