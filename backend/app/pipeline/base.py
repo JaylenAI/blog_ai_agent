@@ -12,6 +12,7 @@ class StageInput:
     article_id: int
     slug: str
     topic: str
+    title: str = ""
     format_id: str = "concept"
     # 사용자가 형식을 직접 골랐으면 Router 가 바꾸지 않는다.
     format_selected: bool = False

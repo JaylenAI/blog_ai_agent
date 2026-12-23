@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { reasonOf } from "../api/errors";
 import { useToastStore } from "../stores/toast-store";
 import type { ApiResponse } from "../types/article";
 
@@ -18,10 +19,6 @@ export interface SettingsForm<T> {
   change: (patch: Partial<T>) => void;
   submit: () => Promise<void>;
   reload: () => void;
-}
-
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : "알 수 없는 오류";
 }
 
 function dataOf<T>(res: ApiResponse<T>): T {

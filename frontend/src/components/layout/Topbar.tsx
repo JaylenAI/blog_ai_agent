@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { api } from "../../api/client";
+import { reasonOf } from "../../api/errors";
 import { useAppStore } from "../../stores/app-store";
 import { useProfileStore } from "../../stores/profile-store";
 import { useActiveRun } from "../../stores/pipeline-store";
@@ -38,14 +39,10 @@ export function Topbar({
   const handleSaveObsidian = useCallback(async () => {
     if (!activeArticle) return;
     try {
-      const res = await api.articles.saveObsidian(activeArticle.id);
-      if (res.success) {
-        addToast({ type: "success", message: "Obsidian 저장 완료" });
-      } else {
-        addToast({ type: "error", message: res.error ?? "Obsidian 저장 실패" });
-      }
-    } catch {
-      addToast({ type: "error", message: "Obsidian 저장 실패 — vault 경로를 확인해 주세요" });
+      const { data } = await api.articles.saveObsidian(activeArticle.id);
+      addToast({ type: "success", message: `Obsidian에 「${data?.name}」 노트로 저장했습니다` });
+    } catch (e) {
+      addToast({ type: "error", message: `Obsidian에 저장하지 못했습니다: ${reasonOf(e)}` });
     }
   }, [activeArticle, addToast]);
 

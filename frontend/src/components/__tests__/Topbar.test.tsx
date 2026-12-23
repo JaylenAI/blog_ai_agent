@@ -14,7 +14,7 @@ vi.mock("../../api/client", () => ({
     },
     articles: {
       getContent: vi.fn().mockResolvedValue("content"),
-      saveObsidian: vi.fn().mockResolvedValue({ success: true }),
+      saveObsidian: vi.fn().mockResolvedValue({ success: true, data: { path: "/v/a.md", name: "a.md" } }),
     },
   },
 }));

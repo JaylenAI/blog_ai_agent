@@ -37,6 +37,7 @@ def _make_stage(
 
     mock_fm.read_text.side_effect = read_text_effect
     mock_fm.read_json.side_effect = read_json_effect
+    mock_fm.list_images.return_value = []
     mock_fm.article_dir.return_value = Path("/tmp/test-slug")
     mock_fm.write_text.return_value = Path("/tmp/test-slug/tistory.html")
 
@@ -90,7 +91,7 @@ async def test_publisher_saves_to_obsidian(mock_render: MagicMock) -> None:
         assert result.success is True
         assert result.data["obsidian_saved"] is True
 
-        saved_file = Path(tmpdir) / "AI란 무엇인가?.md"
+        saved_file = Path(tmpdir) / "AI란 무엇인가.md"
         assert saved_file.exists()
 
         content = saved_file.read_text(encoding="utf-8")
@@ -116,6 +117,7 @@ async def test_publisher_obsidian_nonexistent_vault(mock_render: MagicMock) -> N
 
     assert result.success is True
     assert result.data["obsidian_saved"] is False
+    assert "/nonexistent/path/vault" in result.data["obsidian_error"]
 
 
 @patch(

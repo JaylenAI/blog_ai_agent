@@ -51,6 +51,12 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
       return;
     case "stage_complete":
       if (event.stage === "validator") void loadValidations(articleId);
+      if (event.data?.obsidian_error) {
+        addToast({
+          type: "error",
+          message: `「${name}」 Obsidian에 저장하지 못했습니다: ${String(event.data.obsidian_error)}`,
+        });
+      }
       return;
     case "gate_pending": {
       if (!isGateKey(event.stage) || runId === null) return;

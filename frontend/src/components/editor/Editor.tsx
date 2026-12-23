@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Article } from "../../types/article";
 import { api } from "../../api/client";
+import { reasonOf } from "../../api/errors";
 import { useAppStore, useArticleStore } from "../../stores/app-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import type { StageKey } from "../../constants/pipeline-stages";
@@ -74,7 +75,7 @@ export function Editor({ article }: EditorProps) {
       closeEditor();
       addToast({ type: "success", message: "저장 완료" });
     } catch (err) {
-      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      const reason = reasonOf(err);
       addToast({ type: "error", message: `저장 실패: ${reason}` });
     } finally {
       setSaving(false);
