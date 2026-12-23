@@ -3,7 +3,7 @@ import mimetypes
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse, Response
 
-from app.dependencies import get_article_service, get_file_manager
+from app.dependencies import get_article_service, get_file_manager, get_pipeline_service
 from app.formats import get_format_registry
 from app.schemas.article import (
     ArticleCreate,
@@ -13,7 +13,9 @@ from app.schemas.article import (
 )
 from app.schemas.common import ApiResponse
 from app.schemas.publish import PublishKit, PublishKitDiagram, PublishKitImage, ReferenceItem
+from app.schemas.validation import ValidationReport
 from app.services.article_service import ArticleService
+from app.services.pipeline_service import PipelineService
 from app.utils.file_manager import FileManager
 
 router = APIRouter()
@@ -163,6 +165,18 @@ async def get_article_references(
         if isinstance(r, dict) and r.get("url")
     ]
     return ApiResponse(success=True, data=references)
+
+
+@router.get("/{article_id}/validations")
+async def get_article_validations(
+    article_id: int,
+    service: PipelineService = Depends(get_pipeline_service),
+) -> ApiResponse[ValidationReport | None]:
+    """가장 최근 검증 결과. 검증한 적이 없으면 data 가 null 이다."""
+    rows = await service.get_article_validations(article_id)
+    return ApiResponse(
+        success=True, data=ValidationReport.from_rows(rows) if rows else None
+    )
 
 
 @router.get("/{article_id}/publish-kit")

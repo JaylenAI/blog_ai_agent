@@ -28,7 +28,8 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-VALID_CATEGORIES = {c.value for c in ValidationCategory}
+# 실행이 멈추거나 끝나는 이벤트. 이때 글 정보를 파일에서 다시 읽는다.
+_SETTLING_EVENTS = {"gate_pending", "stage_error", "pipeline_complete"}
 
 
 class PipelineService:
@@ -66,21 +67,11 @@ class PipelineService:
         pipeline_run = PipelineRun(article_id=article.id)
         pipeline_run = await self._pipeline_repo.create(pipeline_run)
 
-        orchestrator = PipelineOrchestrator(
-            self._build_all_stages(auto_gate_one=auto_gate_one)
-        )
-
-        async for event in orchestrator.execute(
-            pipeline_run=pipeline_run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=resolved_format,
-            session=self._session,
+        stages = self._build_all_stages(auto_gate_one=auto_gate_one)
+        async for event in self._run_stages(
+            stages, pipeline_run, article, format_id=resolved_format
         ):
             yield event
-
-        await self._persist_metadata(article)
-        await self._save_validations(pipeline_run.id, article.slug)
 
     async def resume_pipeline(
         self, run_id: int
@@ -120,19 +111,8 @@ class PipelineService:
             )
             return
 
-        orchestrator = PipelineOrchestrator(remaining)
-
-        async for event in orchestrator.execute(
-            pipeline_run=run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=article.format_id,
-            session=self._session,
-        ):
+        async for event in self._run_stages(remaining, run, article):
             yield event
-
-        await self._persist_metadata(article)
-        await self._save_validations(run.id, article.slug)
 
     async def reject_pipeline(self, run_id: int, *, feedback: str = "") -> None:
         run = await self._pipeline_repo.find_by_id(run_id)
@@ -190,15 +170,7 @@ class PipelineService:
             OutlinerStage(self._claude, self._fm),
             GateOneStage(),
         ]
-        orchestrator = PipelineOrchestrator(stages)
-
-        async for event in orchestrator.execute(
-            pipeline_run=new_run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=article.format_id,
-            session=self._session,
-        ):
+        async for event in self._run_stages(stages, new_run, article):
             yield event
 
     async def cancel_run(self, run_id: int) -> None:
@@ -268,19 +240,8 @@ class PipelineService:
         )
         new_run = await self._pipeline_repo.create(new_run)
 
-        orchestrator = PipelineOrchestrator(self._build_all_stages())
-
-        async for event in orchestrator.execute(
-            pipeline_run=new_run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=article.format_id,
-            session=self._session,
-        ):
+        async for event in self._run_stages(self._build_all_stages(), new_run, article):
             yield event
-
-        await self._persist_metadata(article)
-        await self._save_validations(new_run.id, article.slug)
 
     async def validate_only(
         self, article_id: int
@@ -298,18 +259,39 @@ class PipelineService:
         pipeline_run = await self._pipeline_repo.create(pipeline_run)
 
         stages: list[Stage] = [ValidatorStage(self._claude, self._fm)]
-        orchestrator = PipelineOrchestrator(stages)
-
-        async for event in orchestrator.execute(
-            pipeline_run=pipeline_run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=article.format_id,
-            session=self._session,
-        ):
+        async for event in self._run_stages(stages, pipeline_run, article):
             yield event
 
-        await self._save_validations(pipeline_run.id, article.slug)
+    async def _run_stages(
+        self,
+        stages: list[Stage],
+        run: PipelineRun,
+        article: Article,
+        *,
+        format_id: str | None = None,
+    ) -> AsyncGenerator[PipelineEvent, None]:
+        """스테이지를 실행하면서 결과를 DB 에 반영한다.
+
+        이벤트를 내보내기 «전에» 저장한다. 화면은 이벤트를 받자마자 다시 조회한다.
+        """
+        orchestrator = PipelineOrchestrator(stages)
+        async for event in orchestrator.execute(
+            pipeline_run=run,
+            topic=article.topic,
+            slug=article.slug,
+            format_id=format_id or article.format_id,
+            session=self._session,
+        ):
+            if event.event_type == "stage_complete" and event.stage == PipelineStage.VALIDATOR:
+                await self._save_validations(run.id, event.data.get("validations", []))
+            if event.event_type in _SETTLING_EVENTS:
+                await self._persist_metadata(article)
+            yield event
+
+    async def get_article_validations(self, article_id: int) -> Sequence[Validation]:
+        if await self._article_repo.find_by_id(article_id) is None:
+            raise NotFoundError("글을 찾을 수 없습니다")
+        return await self._validation_repo.find_latest_for_article(article_id)
 
     async def get_validations(
         self, run_id: int
@@ -363,7 +345,7 @@ class PipelineService:
             if title and article.title == article.topic:
                 article.title = title
             published_url = meta.get("published_url", "")
-            if published_url:
+            if published_url and published_url != article.published_url:
                 article.published_url = published_url
                 article.published_at = datetime.now(UTC)
                 article.status = ArticleStatus.PUBLISHED
@@ -374,7 +356,7 @@ class PipelineService:
 
         outline = self._fm.read_json(article.slug, "outline.json")
         if isinstance(outline, dict):
-            sections = outline.get("sections", [])
+            sections = outline.get("outline", [])
             if isinstance(sections, list):
                 article.section_count = len(sections)
 
@@ -391,28 +373,17 @@ class PipelineService:
 
         await self._session.commit()
 
-    async def _save_validations(self, run_id: int, slug: str) -> None:
-        existing = await self._validation_repo.find_by_pipeline_run(run_id)
-        if existing:
-            return
-
-        critique = self._fm.read_json(slug, "critique.json")
-        if not critique or not isinstance(critique, dict):
-            return
-
-        items = critique.get("validations", [])
-        for item in items:
-            category = item.get("category", "")
-            if category not in VALID_CATEGORIES:
-                continue
-            validation = Validation(
+    async def _save_validations(self, run_id: int, items: list[dict]) -> None:
+        rows = [
+            Validation(
                 pipeline_run_id=run_id,
-                category=ValidationCategory(category),
-                item=item.get("item", ""),
-                passed=bool(item.get("passed")),
-                score=float(item.get("score", 0.0)),
-                message=item.get("message", ""),
+                category=ValidationCategory(item["category"]),
+                item=item["item"],
+                passed=item["passed"],
+                score=item["score"],
+                message=item["message"],
             )
-            self._session.add(validation)
-
+            for item in items
+        ]
+        await self._validation_repo.replace_for_run(run_id, rows)
         await self._session.commit()
