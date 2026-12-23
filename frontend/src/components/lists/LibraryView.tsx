@@ -11,6 +11,7 @@ import type { Article } from "../../types/article";
 import { ArticleListNotice } from "../common/ArticleListNotice";
 import { Button } from "../common/Button";
 import { DeleteArticleDialog } from "../common/DeleteArticleDialog";
+import { Presence } from "../common/Presence";
 import { ArticleTable } from "./ArticleTable";
 import { BulkEditDialog } from "./BulkEditDialog";
 import { LibraryFilters } from "./LibraryFilters";
@@ -115,16 +116,18 @@ export function LibraryView() {
         />
       )}
       <DeleteArticleDialog article={deleting} onClose={() => setDeleting(null)} />
-      {editing && (
-        <BulkEditDialog
-          articleIds={[...selected]}
-          onClose={() => setEditing(false)}
-          onDone={() => {
-            setEditing(false);
-            setSelected(NOTHING);
-          }}
-        />
-      )}
+      <Presence>
+        {editing && (
+          <BulkEditDialog
+            articleIds={[...selected]}
+            onClose={() => setEditing(false)}
+            onDone={() => {
+              setEditing(false);
+              setSelected(NOTHING);
+            }}
+          />
+        )}
+      </Presence>
     </ListFrame>
   );
 }

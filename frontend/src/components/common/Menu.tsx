@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode, type ToggleEvent } from "react";
+import { centerOf, type Point } from "../../services/motion";
 import { IconButton } from "./Button";
 import { Icons } from "./Icons";
 
@@ -7,7 +8,8 @@ export interface MenuAction {
   label: string;
   icon: ReactNode;
   disabled?: boolean;
-  onSelect: () => void;
+  /** 누른 자리를 받는다. */
+  onSelect: (at: Point) => void;
 }
 
 const GAP_PX = 6;
@@ -60,9 +62,10 @@ export function Menu({ label, actions }: { label: string; actions: readonly Menu
             role="menuitem"
             className="menu-item"
             disabled={action.disabled}
-            onClick={() => {
+            onClick={(e) => {
+              const at = centerOf(e.currentTarget);
               menu.current?.hidePopover();
-              action.onSelect();
+              action.onSelect(at);
             }}
           >
             {action.icon}

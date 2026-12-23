@@ -58,8 +58,8 @@ export function BulkEditDialog({ articleIds, onClose, onDone }: BulkEditDialogPr
         </div>
         <div className="dialog-foot">
           <Button onClick={onClose}>취소</Button>
-          <Button tone="primary" type="submit" disabled={saving || !changed}>
-            {saving ? "고치는 중..." : "고치기"}
+          <Button tone="primary" type="submit" busy={saving} disabled={!changed}>
+            {saving ? "고치는 중" : "고치기"}
           </Button>
         </div>
       </form>

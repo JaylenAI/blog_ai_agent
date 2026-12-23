@@ -5,6 +5,7 @@ import { ARTICLE_STATUS } from "../../constants/article-status";
 import { TOPBAR_MIN_WIDTH } from "../../constants/layout";
 import { LIST_VIEWS } from "../../constants/views";
 import { useElementWidth } from "../../hooks/use-element-size";
+import { centerOf } from "../../services/motion";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
 import { canResume, isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
 import { chooseTheme } from "../../services/theme";
@@ -53,7 +54,7 @@ export function Topbar() {
 
   return (
     <header ref={ref} className="topbar" data-size={size}>
-      <IconButton label="메뉴 열고 닫기" title="메뉴" onClick={() => togglePanel("sidebar")}>
+      <IconButton label="메뉴 열고 닫기" tip="메뉴" onClick={() => togglePanel("sidebar")}>
         <Icons.Sidebar />
       </IconButton>
       <Breadcrumb full={size === "full"} />
@@ -68,7 +69,7 @@ export function Topbar() {
             mood={mood}
             icon={icon}
             disabled={disabled}
-            onClick={onSelect}
+            onClick={(e) => onSelect(centerOf(e.currentTarget))}
           >
             {label}
           </Button>
@@ -132,7 +133,7 @@ function RunPill() {
     <button
       type="button"
       className={className}
-      title="검수 창 열기"
+      data-tip="검수 창 열기"
       onClick={() => openGateModal({ gate, runId, articleId })}
     >
       {content}
@@ -204,7 +205,7 @@ function useTopbarActions(): readonly TopbarAction[] {
     label: theme === "light" ? "어둡게" : "밝게",
     icon: theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />,
     shownFrom: "full",
-    onSelect: () => chooseTheme(theme === "light" ? "dark" : "light"),
+    onSelect: (at) => chooseTheme(theme === "light" ? "dark" : "light", at),
   });
   return actions;
 }

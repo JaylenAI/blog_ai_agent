@@ -73,6 +73,7 @@ export function Sidebar() {
             icon={<Icons.Inbox />}
             label="알림"
             count={unread > 0 ? unread : undefined}
+            bump
             onClick={() => openPanel("notifications")}
           />
           <SbRow

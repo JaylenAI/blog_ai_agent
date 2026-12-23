@@ -56,7 +56,7 @@ export function ArticleRow({ article, query, active, onOpen, onDelete }: Article
         mood="danger"
         className="article-delete-btn"
         label={`「${title}」 삭제`}
-        title="삭제"
+        tip="삭제"
         onClick={onDelete}
       >
         <Icons.X s={10} w={2} />

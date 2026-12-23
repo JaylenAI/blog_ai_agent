@@ -1,4 +1,5 @@
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+import { useSlidingMark } from "../../hooks/use-sliding-mark";
 import { Badge } from "./Badge";
 
 export interface TabItem<T extends string> {
@@ -26,7 +27,7 @@ export function tabPanelProps(panelId: string, value: string) {
 }
 
 export function Tabs<T extends string>({ label, panelId, items, value, onChange }: TabsProps<T>) {
-  const list = useRef<HTMLDivElement>(null);
+  const list = useSlidingMark<HTMLDivElement>(value);
 
   const handleKeyDown = (e: KeyboardEvent) => {
     const at = items.findIndex(({ id }) => id === value);

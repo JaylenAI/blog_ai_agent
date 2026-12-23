@@ -8,7 +8,7 @@ export function ValidationRow({ item }: { item: ValidationItem }) {
       <span className="vl-ico" role="img" aria-label={item.passed ? "통과" : "확인 필요"}>
         {item.passed ? <Icons.Check s={9} w={2.5} /> : "!"}
       </span>
-      <span className="vl-name" title={item.item}>
+      <span className="vl-name" data-tip={item.item}>
         {item.item}
         {!item.passed && item.message && <span className="vl-msg">{item.message}</span>}
       </span>

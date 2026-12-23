@@ -107,7 +107,7 @@ function ImageCard({ image, download }: { image: PublishKitImage; download: Down
         <img src={image.url} alt={image.name} loading="lazy" />
       </a>
       <div className="pk-image-info">
-        <span className="pk-image-name" title={image.name}>
+        <span className="pk-image-name" data-tip={image.name}>
           {image.name}
         </span>
         {image.drawing_url && (
@@ -122,7 +122,7 @@ function ImageCard({ image, download }: { image: PublishKitImage; download: Down
         <IconButton
           size="xs"
           label={`${image.name} 다운로드`}
-          title="다운로드"
+          tip="다운로드"
           onClick={() => download(image.url, image.name)}
         >
           <Icons.ExternalLink s={12} />
@@ -157,7 +157,7 @@ function DiagramCard({
         <IconButton
           size="xs"
           label={`${diagram.name} Mermaid 코드 복사`}
-          title="Mermaid 코드 복사"
+          tip="Mermaid 코드 복사"
           onClick={() => copyText(diagram.content, diagram.name)}
         >
           <Icons.Share s={12} />

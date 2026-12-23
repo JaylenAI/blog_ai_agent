@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { SidebarPanel as PanelName } from "../../constants/panels";
 import { isPanelOpen, isDocked, useUIStore } from "../../stores/ui-store";
 import { Dialog, DialogHeader } from "../common/Dialog";
+import { Presence } from "../common/Presence";
 import {
   EvalPanel,
   McpPanel,
@@ -28,13 +29,16 @@ const PANELS: Record<PanelName, { title: string; Panel: ComponentType }> = {
 export function SidebarPanel() {
   const open = useUIStore((s) => s.sidebarPanel);
   const close = useUIStore((s) => s.setSidebarPanel);
-  const beside = useUIStore((s) => isDocked(s, "sidebar") && isPanelOpen(s, "sidebar"));
 
-  if (!open) return null;
-  const { title, Panel } = PANELS[open];
+  return <Presence>{open && <PanelDialog key={open} name={open} onClose={() => close(null)} />}</Presence>;
+}
+
+function PanelDialog({ name, onClose }: { name: PanelName; onClose: () => void }) {
+  const beside = useUIStore((s) => isDocked(s, "sidebar") && isPanelOpen(s, "sidebar"));
+  const { title, Panel } = PANELS[name];
 
   return (
-    <Dialog key={open} variant="sheet" className={beside ? "beside-sidebar" : ""} onClose={() => close(null)}>
+    <Dialog variant="sheet" className={beside ? "beside-sidebar" : ""} onClose={onClose}>
       <DialogHeader>{title}</DialogHeader>
       <div className="dialog-body">
         <Panel />

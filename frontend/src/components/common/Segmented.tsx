@@ -1,3 +1,5 @@
+import { useSlidingMark } from "../../hooks/use-sliding-mark";
+
 export interface SegmentedOption<T extends string> {
   id: T;
   label: string;
@@ -12,8 +14,9 @@ interface SegmentedProps<T extends string> {
 
 /** 둘에서 넷 가운데 하나를 고르는 묶음 버튼. */
 export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
+  const list = useSlidingMark<HTMLDivElement>(value);
   return (
-    <div className="segmented" role="group" aria-label={label}>
+    <div ref={list} className="segmented" role="group" aria-label={label}>
       {options.map(({ id, label: name }) => (
         <button
           key={id}

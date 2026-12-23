@@ -88,6 +88,8 @@ div.sb-row { cursor: default; }
   background: transparent;
   padding: 0 4px;
 }
+.sb-row .count.bump { color: var(--accent); font-weight: 600; animation: bump var(--t-done); }
+@keyframes bump { 50% { transform: scale(1.35); } }
 .sb-row .dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: var(--accent);
@@ -134,7 +136,7 @@ div.sb-row { cursor: default; }
 .article-group[aria-busy="true"] {
   opacity: 0.6;
 }
-.article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 24px 6px 60px; }
+.article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 4px 6px 60px; }
 .article-tag-chip { font-size: var(--fs-xs); white-space: nowrap; color: var(--text-faint); }
 .article-tag-chip.more { color: var(--text-muted); }
 .article-delete-btn { position: absolute; right: 8px; top: calc((var(--row-h) - var(--control-xs)) / 2); opacity: 0; }

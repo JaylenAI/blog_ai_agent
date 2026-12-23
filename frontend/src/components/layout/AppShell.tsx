@@ -7,7 +7,9 @@ import { useUIStore } from "../../stores/ui-store";
 import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { ErrorAdvice, ErrorBoundary, ReloadButton } from "../common/ErrorBoundary";
+import { Presence } from "../common/Presence";
 import { ToastContainer } from "../common/ToastContainer";
+import { Tooltip } from "../common/Tooltip";
 import { MainView } from "./MainView";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
@@ -58,6 +60,7 @@ export function AppShell() {
       )}
       <Overlays />
       <ToastContainer />
+      <Tooltip />
     </div>
   );
 }
@@ -100,10 +103,12 @@ function Overlays() {
     >
       <SidebarPanel />
       <Suspense>
-        {articleId !== undefined && publishKitOpen && (
-          <PublishKitModal articleId={articleId} onClose={() => setPublishKitOpen(false)} />
-        )}
-        {gate && <GateModal key={gate.runId} {...gate} onClose={closeGate} />}
+        <Presence>
+          {articleId !== undefined && publishKitOpen && (
+            <PublishKitModal articleId={articleId} onClose={() => setPublishKitOpen(false)} />
+          )}
+        </Presence>
+        <Presence>{gate && <GateModal key={gate.runId} {...gate} onClose={closeGate} />}</Presence>
       </Suspense>
     </ErrorBoundary>
   );

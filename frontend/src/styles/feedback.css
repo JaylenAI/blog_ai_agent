@@ -65,19 +65,30 @@
 
 /* ===== Toasts ===== */
 .toasts {
-  position: fixed; right: 20px; bottom: 20px; z-index: 1;
+  position: fixed; right: 20px; bottom: calc(var(--covered, 0px) + 16px); z-index: 2;
   display: flex; flex-direction: column; gap: 10px; width: min(400px, calc(100vw - 24px));
 }
-[data-layout="narrow"] .toasts { right: 12px; bottom: 12px; }
+[data-layout="narrow"] .toasts { right: 12px; bottom: calc(var(--covered, 0px) + 12px); }
 .toast {
   display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
   border: 1px solid var(--border); border-radius: var(--radius); border-left: 3px solid var(--accent);
   background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-lg);
   font-size: var(--fs-sm); line-height: 1.5;
+  animation: enter var(--t-enter);
 }
+.toast[data-leaving] { animation: leave var(--t-exit) forwards; }
 .toast.success { border-left-color: var(--success); }
 .toast.error { border-left-color: var(--danger); }
 .toast-icon { display: inline-flex; margin-top: 3px; color: var(--accent); }
 .toast.success .toast-icon { color: var(--success); }
 .toast.error .toast-icon { color: var(--danger); }
 .toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* ===== 설명 풍선 ===== */
+.tooltip {
+  position: fixed; inset: auto; margin: 0; padding: 4px 8px; border: 0; pointer-events: none;
+  width: max-content; max-width: min(320px, calc(100vw - 12px));
+  border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+  font-size: var(--fs-xs); line-height: 1.5; overflow-wrap: anywhere;
+}
+.tooltip:popover-open { --from: translateY(-2px); animation: enter var(--t-color); }
