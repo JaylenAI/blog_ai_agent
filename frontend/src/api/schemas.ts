@@ -42,9 +42,9 @@ export const PipelineRunSchema = z.object({
   id: z.number(),
   article_id: z.number(),
   current_stage: z.string(),
-  status: z.string(),
+  status: z.enum(["pending", "running", "paused", "completed", "failed", "cancelled"]),
   error_message: z.string().optional(),
-  started_at: z.string(),
+  started_at: z.string().nullable(),
   completed_at: z.string().nullable(),
 });
 

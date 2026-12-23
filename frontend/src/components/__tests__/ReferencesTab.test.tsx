@@ -1,8 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
 import { ReferencesTab } from "../tabs/ReferencesTab";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useArticleStore } from "../../stores/article-store";
+import { makeArticle, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
 import type { PipelineEvent } from "../../types/pipeline";
+
+vi.mock("../../api/client", () => ({
+  api: { articles: { getReferences: vi.fn() } },
+}));
+import { api } from "../../api/client";
 
 interface Reference {
   url: string;
@@ -47,7 +53,8 @@ const sampleReferences: Reference[] = [
 
 describe("ReferencesTab", () => {
   beforeEach(() => {
-    usePipelineStore.setState({ events: [] });
+    resetRunStores();
+    vi.mocked(api.articles.getReferences).mockResolvedValue({ success: true, data: [] });
   });
 
   it("renders empty state when no references", () => {
@@ -57,21 +64,25 @@ describe("ReferencesTab", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders empty state when research event has no references", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent([])],
-    });
+  it("renders empty state when research event has no references", async () => {
+    openArticleWithEvents([makeResearchCompleteEvent([])]);
 
     render(<ReferencesTab />);
-    expect(
-      screen.getByText("파이프라인 실행 후 자료가 표시됩니다"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("파이프라인 실행 후 자료가 표시됩니다")).toBeInTheDocument();
+  });
+
+  it("다른 글로 옮기면 앞 글의 자료가 남지 않는다", async () => {
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)], makeArticle({ id: 1 }));
+    render(<ReferencesTab />);
+    expect(screen.getByText("React 성능 최적화 가이드")).toBeInTheDocument();
+
+    await act(async () => useArticleStore.setState({ activeArticle: makeArticle({ id: 2 }) }));
+    expect(screen.queryByText("React 성능 최적화 가이드")).not.toBeInTheDocument();
+    expect(api.articles.getReferences).toHaveBeenCalledWith(2);
   });
 
   it("renders reference list with titles", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("React 성능 최적화 가이드")).toBeInTheDocument();
@@ -80,18 +91,14 @@ describe("ReferencesTab", () => {
   });
 
   it("renders total reference count", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("3건")).toBeInTheDocument();
   });
 
   it("renders reference links with correct href and target", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     const links = screen.getAllByRole("link");
@@ -102,9 +109,7 @@ describe("ReferencesTab", () => {
   });
 
   it("renders source type labels", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("blog")).toBeInTheDocument();
@@ -113,9 +118,7 @@ describe("ReferencesTab", () => {
   });
 
   it("renders hostname from URL", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("example.com")).toBeInTheDocument();
@@ -124,8 +127,7 @@ describe("ReferencesTab", () => {
   });
 
   it("renders relevance scores scaled to 5", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeResearchCompleteEvent([
           {
             url: "https://example.com",
@@ -135,8 +137,7 @@ describe("ReferencesTab", () => {
             source_type: "blog",
           },
         ]),
-      ],
-    });
+      ]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("5")).toBeInTheDocument();

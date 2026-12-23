@@ -92,7 +92,6 @@ describe("Sidebar", () => {
     useArticleStore.setState({
       articles: [],
       activeArticle: null,
-      pipelineMode: "idle",
       articleContent: null,
       gateModal: null,
       articlesLoading: false,
@@ -105,12 +104,7 @@ describe("Sidebar", () => {
     useNotificationStore.setState({
       notifications: [],
     });
-    usePipelineStore.setState({
-      events: [],
-      currentRun: null,
-      isRunning: false,
-      error: null,
-    });
+    usePipelineStore.getState().reset();
   });
 
   it("브랜드 마크와 앱 이름을 렌더링한다", () => {

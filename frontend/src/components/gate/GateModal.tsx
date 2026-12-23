@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { usePipelineActions } from "../../hooks/use-pipeline-actions";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import type { GateKey } from "../../constants/pipeline-stages";
+import { approveGate, rejectGate, reviseOutline } from "../../services/pipeline/run-actions";
+import { isBusy } from "../../services/pipeline/run-state";
+import { useActiveRun, usePipelineStore } from "../../stores/pipeline-store";
 import { useAppStore } from "../../stores/app-store";
 import { OutlinePreview } from "./OutlinePreview";
 import { ContentPreview } from "./ContentPreview";
 import { Icons } from "../common/Icons";
 
 interface GateModalProps {
-  gate: "gate_one" | "gate_two";
+  gate: GateKey;
   runId: number;
+  articleId: number;
   onClose: () => void;
 }
 
-export function GateModal({ gate, runId, onClose }: GateModalProps) {
-  const { approveGate, rejectGate, rejectAndRevise } = usePipelineActions();
-  const isRunning = usePipelineStore((s) => s.isRunning);
+export function GateModal({ gate, runId, articleId, onClose }: GateModalProps) {
+  const isRunning = isBusy(useActiveRun());
   const closeGateModal = useAppStore((s) => s.closeGateModal);
   const [checklistComplete, setChecklistComplete] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -24,16 +26,16 @@ export function GateModal({ gate, runId, onClose }: GateModalProps) {
   const approveDisabled = isRunning || (!isGate1 && !checklistComplete);
 
   const handleApprove = useCallback(async () => {
-    await approveGate(runId);
-  }, [approveGate, runId]);
+    await approveGate(articleId, runId);
+  }, [articleId, runId]);
 
   const handleReject = useCallback(async () => {
     if (isGate1 && feedback.trim()) {
-      await rejectAndRevise(runId, feedback.trim());
+      await reviseOutline(articleId, runId, feedback.trim());
     } else {
-      await rejectGate(runId);
+      await rejectGate(articleId, runId);
     }
-  }, [isGate1, feedback, rejectGate, rejectAndRevise, runId]);
+  }, [isGate1, feedback, articleId, runId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

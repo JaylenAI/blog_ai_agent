@@ -5,6 +5,7 @@ import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
+import { makeEvent, openArticleWithEvents } from "../../test/run-fixtures";
 import type { Article } from "../../types/article";
 
 vi.mock("../../api/client", () => ({
@@ -47,7 +48,6 @@ describe("Editor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useArticleStore.setState({
-      pipelineMode: "idle",
       articleContent: null,
       activeArticle: null,
     });
@@ -88,9 +88,12 @@ describe("Editor", () => {
   });
 
   it("shows pipeline mode label when active", () => {
-    useArticleStore.setState({ pipelineMode: "research" });
+    openArticleWithEvents(
+      [makeEvent({ event_type: "stage_start", stage: "researcher" })],
+      baseArticle,
+    );
     render(<Editor article={baseArticle} />);
-    expect(screen.getByText("Stage 2 · 자료수집")).toBeInTheDocument();
+    expect(screen.getByText("Researcher · 자료수집 중")).toBeInTheDocument();
   });
 
   it("renders markdown content when available", () => {
@@ -100,7 +103,6 @@ describe("Editor", () => {
   });
 
   it("shows skeleton sections in early stage without content", () => {
-    useArticleStore.setState({ pipelineMode: "research" });
     render(<Editor article={baseArticle} />);
     expect(screen.getAllByText("대기").length).toBeGreaterThan(0);
   });

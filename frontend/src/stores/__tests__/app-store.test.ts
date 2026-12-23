@@ -103,16 +103,12 @@ describe("useUIStore", () => {
   });
 
   it("openGateModal and closeGateModal work correctly", () => {
-    useArticleStore.getState().openGateModal("gate_one", 42);
-    expect(useArticleStore.getState().gateModal).toEqual({ gate: "gate_one", runId: 42 });
+    useArticleStore.getState().openGateModal({ gate: "gate_one", runId: 42, articleId: 1 });
+    expect(useArticleStore.getState().gateModal).toEqual({ gate: "gate_one", runId: 42, articleId: 1 });
     useArticleStore.getState().closeGateModal();
     expect(useArticleStore.getState().gateModal).toBeNull();
   });
 
-  it("setPipelineMode updates mode", () => {
-    useArticleStore.getState().setPipelineMode("research");
-    expect(useArticleStore.getState().pipelineMode).toBe("research");
-  });
 });
 
 describe("useToastStore", () => {

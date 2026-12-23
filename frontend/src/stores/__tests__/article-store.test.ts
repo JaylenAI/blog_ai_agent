@@ -26,7 +26,6 @@ beforeEach(() => {
   act(() =>
     useArticleStore.setState({
       activeArticle: null,
-      pipelineMode: "idle",
       articles: [],
       articleContent: null,
       gateModal: null,
@@ -39,7 +38,6 @@ describe("useArticleStore", () => {
   it("initializes with default values", () => {
     const s = useArticleStore.getState();
     expect(s.activeArticle).toBeNull();
-    expect(s.pipelineMode).toBe("idle");
     expect(s.articles).toEqual([]);
     expect(s.articleContent).toBeNull();
     expect(s.gateModal).toBeNull();
@@ -60,13 +58,6 @@ describe("useArticleStore", () => {
     expect(useArticleStore.getState().activeArticle).toBeNull();
   });
 
-  it("setPipelineMode updates mode", () => {
-    act(() => useArticleStore.getState().setPipelineMode("research"));
-    expect(useArticleStore.getState().pipelineMode).toBe("research");
-    act(() => useArticleStore.getState().setPipelineMode("generate"));
-    expect(useArticleStore.getState().pipelineMode).toBe("generate");
-  });
-
   it("setArticles replaces articles list", () => {
     const articles = [mockArticle, { ...mockArticle, id: 2, slug: "second" }];
     act(() => useArticleStore.getState().setArticles(articles));
@@ -83,19 +74,32 @@ describe("useArticleStore", () => {
     expect(articles[0].id).toBe(2);
   });
 
+  it("updateArticle 은 목록과 열린 글을 바꾸고 본문은 그대로 둔다", () => {
+    act(() => {
+      useArticleStore.getState().setArticles([mockArticle]);
+      useArticleStore.getState().setActiveArticle(mockArticle);
+      useArticleStore.getState().setArticleContent("# 본문");
+      useArticleStore.getState().updateArticle({ ...mockArticle, title: "새 제목" });
+    });
+    const s = useArticleStore.getState();
+    expect(s.articles[0]?.title).toBe("새 제목");
+    expect(s.activeArticle?.title).toBe("새 제목");
+    expect(s.articleContent).toBe("# 본문");
+  });
+
   it("setArticleContent updates content", () => {
     act(() => useArticleStore.getState().setArticleContent("# 새 내용"));
     expect(useArticleStore.getState().articleContent).toBe("# 새 내용");
   });
 
   it("openGateModal sets gate and runId", () => {
-    act(() => useArticleStore.getState().openGateModal("gate_one", 42));
+    act(() => useArticleStore.getState().openGateModal({ gate: "gate_one", runId: 42, articleId: 1 }));
     const modal = useArticleStore.getState().gateModal;
-    expect(modal).toEqual({ gate: "gate_one", runId: 42 });
+    expect(modal).toEqual({ gate: "gate_one", runId: 42, articleId: 1 });
   });
 
   it("closeGateModal clears modal", () => {
-    act(() => useArticleStore.getState().openGateModal("gate_two", 10));
+    act(() => useArticleStore.getState().openGateModal({ gate: "gate_two", runId: 10, articleId: 1 }));
     act(() => useArticleStore.getState().closeGateModal());
     expect(useArticleStore.getState().gateModal).toBeNull();
   });

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useAppStore } from "../../stores/app-store";
-import { usePipelineActions } from "../../hooks/use-pipeline-actions";
+import { loadValidations } from "../../services/pipeline/validations";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../editor/LazyMarkdownRenderer";
 import { api } from "../../api/client";
 
@@ -12,11 +12,10 @@ export function ContentPreview({ runId }: ContentPreviewProps) {
   const articleContent = useAppStore((s) => s.articleContent);
   const activeArticle = useAppStore((s) => s.activeArticle);
   const setArticleContent = useAppStore((s) => s.setArticleContent);
-  const { fetchValidations } = usePipelineActions();
 
   useEffect(() => {
-    void fetchValidations(runId);
-  }, [runId, fetchValidations]);
+    void loadValidations(runId);
+  }, [runId]);
 
   useEffect(() => {
     if (!articleContent && activeArticle) {
@@ -38,7 +37,7 @@ export function ContentPreview({ runId }: ContentPreviewProps) {
       }}
     >
       {articleContent ? (
-        <MarkdownRenderer content={articleContent} />
+        <MarkdownRenderer content={articleContent} articleId={activeArticle?.id} />
       ) : (
         <p style={{ color: "var(--text-faint)" }}>콘텐츠를 불러오는 중...</p>
       )}

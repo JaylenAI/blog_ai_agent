@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +44,29 @@ class PipelineOrchestrator:
         format_id: str = "concept",
         session: AsyncSession,
     ) -> AsyncGenerator[PipelineEvent, None]:
+        """스테이지를 차례로 실행하고 이벤트를 흘린다.
+
+        모든 이벤트에 run_id 와 article_id 를 붙인다. 화면은 이 값으로 어느 글의
+        진행인지 가리고 검수 창을 연다.
+        """
+        run_ref = {
+            "run_id": pipeline_run.id,
+            "article_id": pipeline_run.article_id,
+        }
+        async for event in self._execute(
+            pipeline_run, topic, slug, format_id=format_id, session=session
+        ):
+            yield replace(event, data={**event.data, **run_ref})
+
+    async def _execute(
+        self,
+        pipeline_run: PipelineRun,
+        topic: str,
+        slug: str,
+        *,
+        format_id: str = "concept",
+        session: AsyncSession,
+    ) -> AsyncGenerator[PipelineEvent, None]:
         pipeline_run.status = PipelineStatus.RUNNING
         pipeline_run.started_at = datetime.now(UTC)
         await session.commit()
@@ -55,21 +79,14 @@ class PipelineOrchestrator:
         )
 
         durations: dict[str, float] = dict(pipeline_run.stage_durations or {})
-        first = True
         for stage in self._stages:
             pipeline_run.current_stage = PipelineStage(stage.name)
             await session.commit()
-
-            start_data: dict = {}
-            if first:
-                start_data["run_id"] = pipeline_run.id
-                first = False
 
             yield PipelineEvent(
                 event_type="stage_start",
                 stage=stage.name,
                 message=f"{stage.name} 스테이지 시작",
-                data=start_data,
             )
 
             stage_start = datetime.now(UTC)

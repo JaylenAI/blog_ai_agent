@@ -17,7 +17,8 @@ export const STATUS_LABELS: Record<string, string> = {
   paused: "일시정지",
 };
 
-export function formatTime(iso: string): string {
+export function formatTime(iso: string | null): string {
+  if (!iso) return "-";
   const d = new Date(iso);
   return d.toLocaleString("ko-KR", {
     month: "short",

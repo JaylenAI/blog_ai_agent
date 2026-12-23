@@ -1,12 +1,3 @@
-export type PipelineMode =
-  | "idle"
-  | "research"
-  | "outline"
-  | "generate"
-  | "validate"
-  | "gate2"
-  | "published";
-
 export type EventType =
   | "stage_start"
   | "stage_complete"
@@ -22,6 +13,14 @@ export interface PipelineEvent {
   message: string;
   data: Record<string, unknown>;
 }
+
+export type RunStatus =
+  | "pending"
+  | "running"
+  | "paused"
+  | "completed"
+  | "failed"
+  | "cancelled";
 
 export interface ValidationItem {
   category: "style" | "seo" | "aeo" | "geo";
@@ -43,8 +42,8 @@ export interface PipelineRun {
   id: number;
   article_id: number;
   current_stage: string;
-  status: string;
+  status: RunStatus;
   error_message?: string;
-  started_at: string;
+  started_at: string | null;
   completed_at: string | null;
 }

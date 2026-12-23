@@ -1,33 +1,33 @@
 import { create } from "zustand";
 import type { Article } from "../types/article";
-import type { PipelineMode } from "../types/pipeline";
+import type { GateKey } from "../constants/pipeline-stages";
 
-interface GateModalState {
-  gate: "gate_one" | "gate_two";
+export interface GateModalState {
+  gate: GateKey;
   runId: number;
+  articleId: number;
 }
 
 interface ArticleState {
   activeArticle: Article | null;
-  pipelineMode: PipelineMode;
   articles: Article[];
   articleContent: string | null;
   gateModal: GateModalState | null;
   articlesLoading: boolean;
 
   setActiveArticle: (article: Article | null) => void;
-  setPipelineMode: (mode: PipelineMode) => void;
   setArticles: (articles: Article[]) => void;
   addArticle: (article: Article) => void;
+  /** 서버에서 다시 읽은 글 정보를 목록과 열린 글에 반영한다. 본문은 건드리지 않는다. */
+  updateArticle: (article: Article) => void;
   setArticleContent: (content: string | null) => void;
-  openGateModal: (gate: GateModalState["gate"], runId: number) => void;
+  openGateModal: (modal: GateModalState) => void;
   closeGateModal: () => void;
   setArticlesLoading: (loading: boolean) => void;
 }
 
 export const useArticleStore = create<ArticleState>((set) => ({
   activeArticle: null,
-  pipelineMode: "idle",
   articles: [],
   articleContent: null,
   gateModal: null,
@@ -35,12 +35,16 @@ export const useArticleStore = create<ArticleState>((set) => ({
 
   setActiveArticle: (article) =>
     set({ activeArticle: article, articleContent: null }),
-  setPipelineMode: (mode) => set({ pipelineMode: mode }),
   setArticles: (articles) => set({ articles }),
   addArticle: (article) =>
     set((s) => ({ articles: [article, ...s.articles] })),
+  updateArticle: (article) =>
+    set((s) => ({
+      articles: s.articles.map((a) => (a.id === article.id ? article : a)),
+      activeArticle: s.activeArticle?.id === article.id ? article : s.activeArticle,
+    })),
   setArticleContent: (content) => set({ articleContent: content }),
-  openGateModal: (gate, runId) => set({ gateModal: { gate, runId } }),
+  openGateModal: (modal) => set({ gateModal: modal }),
   closeGateModal: () => set({ gateModal: null }),
   setArticlesLoading: (loading) => set({ articlesLoading: loading }),
 }));

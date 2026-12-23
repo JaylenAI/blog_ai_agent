@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import { api } from "../../api/client";
 import type { ReferenceItem } from "../../types/publish";
+import { lastEvent } from "../../services/pipeline/run-state";
 import { Icons } from "../common/Icons";
+
+const NO_REFERENCES: readonly ReferenceItem[] = [];
 
 function safeHostname(url: string): string {
   try {
@@ -15,30 +18,31 @@ function safeHostname(url: string): string {
 
 export function ReferencesTab() {
   const selectedArticleId = useAppStore((s) => s.activeArticle?.id);
-  const events = usePipelineStore((s) => s.events);
-  const [references, setReferences] = useState<ReferenceItem[]>([]);
+  const { events } = useActiveRun();
+  const [savedReferences, setSavedReferences] = useState<readonly ReferenceItem[]>(NO_REFERENCES);
   const [loading, setLoading] = useState(false);
 
-  const sseReferences = (() => {
-    const researchEvent = events.find(
+  const liveReferences = useMemo(() => {
+    const researched = lastEvent(
+      events,
       (e) => e.event_type === "stage_complete" && e.stage === "researcher",
     );
-    return (researchEvent?.data?.references ?? []) as ReferenceItem[];
-  })();
+    return (researched?.data?.references ?? NO_REFERENCES) as readonly ReferenceItem[];
+  }, [events]);
+  const hasLive = liveReferences.length > 0;
+  const references = hasLive ? liveReferences : savedReferences;
 
   useEffect(() => {
-    if (sseReferences.length > 0) {
-      setReferences(sseReferences);
-      return;
-    }
-    if (!selectedArticleId) return;
+    // 글을 바꾸면 앞 글의 자료가 남지 않게 먼저 비운다.
+    setSavedReferences(NO_REFERENCES);
+    if (hasLive || !selectedArticleId) return;
 
     let cancelled = false;
     setLoading(true);
     api.articles
       .getReferences(selectedArticleId)
       .then((res) => {
-        if (!cancelled && res.data) setReferences(res.data);
+        if (!cancelled && res.data) setSavedReferences(res.data);
       })
       .catch(() => {})
       .finally(() => {
@@ -46,8 +50,9 @@ export function ReferencesTab() {
       });
     return () => {
       cancelled = true;
+      setLoading(false);
     };
-  }, [selectedArticleId, sseReferences.length]);
+  }, [selectedArticleId, hasLive]);
 
   if (loading) {
     return <div className="empty">자료 로딩 중...</div>;

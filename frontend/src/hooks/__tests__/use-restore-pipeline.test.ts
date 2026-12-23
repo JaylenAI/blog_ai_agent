@@ -3,8 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { useRestorePipeline } from "../use-restore-pipeline";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
-import type { PipelineRun } from "../../types/pipeline";
-import type { Article } from "../../types/article";
+import { makeArticle, makeServerRun, resetRunStores } from "../../test/run-fixtures";
 
 vi.mock("../../api/client", () => ({
   api: {
@@ -13,7 +12,6 @@ vi.mock("../../api/client", () => ({
     },
     articles: {
       get: vi.fn(),
-      getContent: vi.fn(),
     },
   },
 }));
@@ -21,45 +19,11 @@ vi.mock("../../api/client", () => ({
 import { api } from "../../api/client";
 const mockGetActiveRun = vi.mocked(api.pipeline.getActiveRun);
 const mockGetArticle = vi.mocked(api.articles.get);
-const mockGetContent = vi.mocked(api.articles.getContent);
-
-function makeRun(overrides: Partial<PipelineRun> & { id: number; article_id: number }): PipelineRun {
-  return {
-    current_stage: "router",
-    status: "running",
-    started_at: "2026-01-01T00:00:00",
-    completed_at: null,
-    ...overrides,
-  };
-}
-
-function makeArticle(overrides: Partial<Article> & { id: number }): Article {
-  return {
-    slug: "test",
-    title: null,
-    topic: "test",
-    category: null,
-    format_id: "standard",
-    status: "draft",
-    content_path: null,
-    word_count: 0,
-    image_count: 0,
-    tags: [],
-    reference_count: 0,
-    section_count: 0,
-    thumbnail_path: "",
-    created_at: "2026-01-01T00:00:00",
-    updated_at: "2026-01-01T00:00:00",
-    ...overrides,
-  };
-}
 
 describe("useRestorePipeline", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    usePipelineStore.getState().reset();
-    useArticleStore.getState().setPipelineMode("idle");
-    useArticleStore.getState().closeGateModal();
+    resetRunStores();
   });
 
   it("does nothing when no active run", async () => {
@@ -79,7 +43,7 @@ describe("useRestorePipeline", () => {
   it("restores running pipeline state", async () => {
     mockGetActiveRun.mockResolvedValueOnce({
       success: true,
-      data: makeRun({ id: 5, article_id: 3, current_stage: "researcher", status: "running" }),
+      data: makeServerRun({ id: 5, article_id: 3, current_stage: "researcher", status: "running" }),
     });
     mockGetArticle.mockResolvedValueOnce({
       success: true,
@@ -89,14 +53,18 @@ describe("useRestorePipeline", () => {
     renderHook(() => useRestorePipeline());
 
     await waitFor(() => {
-      expect(usePipelineStore.getState().isRunning).toBe(true);
+      expect(usePipelineStore.getState().runs[3]).toMatchObject({
+        runId: 5,
+        stage: "researcher",
+        status: "running",
+      });
     });
   });
 
   it("opens gate modal for paused gate_one run", async () => {
     mockGetActiveRun.mockResolvedValueOnce({
       success: true,
-      data: makeRun({ id: 10, article_id: 2, current_stage: "gate_one", status: "paused" }),
+      data: makeServerRun({ id: 10, article_id: 2, current_stage: "gate_one", status: "paused" }),
     });
     mockGetArticle.mockResolvedValueOnce({
       success: true,
@@ -109,26 +77,24 @@ describe("useRestorePipeline", () => {
       expect(useArticleStore.getState().gateModal).toEqual({
         gate: "gate_one",
         runId: 10,
+        articleId: 2,
       });
     });
   });
 
-  it("fetches content for paused gate_two", async () => {
+  it("opens gate modal for paused gate_two run", async () => {
     mockGetActiveRun.mockResolvedValueOnce({
       success: true,
-      data: makeRun({ id: 11, article_id: 4, current_stage: "gate_two", status: "paused" }),
+      data: makeServerRun({ id: 11, article_id: 4, current_stage: "gate_two", status: "paused" }),
     });
-    mockGetArticle.mockResolvedValueOnce({
-      success: true,
-      data: makeArticle({ id: 4, slug: "s", topic: "t", title: "T", status: "draft" }),
-    });
-    mockGetContent.mockResolvedValueOnce("# Content");
+    mockGetArticle.mockResolvedValueOnce({ success: true, data: makeArticle({ id: 4 }) });
 
     renderHook(() => useRestorePipeline());
 
     await waitFor(() => {
-      expect(mockGetContent).toHaveBeenCalledWith(4);
+      expect(useArticleStore.getState().gateModal?.gate).toBe("gate_two");
     });
+    expect(useArticleStore.getState().activeArticle?.id).toBe(4);
   });
 
   it("handles restore failure gracefully", async () => {

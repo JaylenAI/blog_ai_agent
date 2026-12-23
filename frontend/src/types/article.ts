@@ -28,6 +28,9 @@ export type ArticleStatus =
   | "published"
   | "failed";
 
+/** 생성 분량. 글자 수 범위는 글 형식 정의가 정한다. */
+export type ArticleLength = "standard" | "long";
+
 export interface ArticleCreate {
   topic: string;
   title?: string;

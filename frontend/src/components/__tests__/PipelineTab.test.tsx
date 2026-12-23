@@ -1,30 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { PipelineTab } from "../tabs/PipelineTab";
-import { usePipelineStore } from "../../stores/pipeline-store";
 import { useArticleStore } from "../../stores/article-store";
-import type { PipelineEvent } from "../../types/pipeline";
-
-function makeEvent(
-  overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
-): PipelineEvent {
-  return {
-    message: "",
-    data: {},
-    ...overrides,
-  };
-}
+import { makeArticle, makeEvent, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
 
 describe("PipelineTab", () => {
   beforeEach(() => {
-    usePipelineStore.setState({
-      events: [],
-      validations: [],
-      validationSummary: null,
-    });
-    useArticleStore.setState({
-      gateModal: null,
-    });
+    resetRunStores();
   });
 
   it("renders all pipeline stage names", () => {
@@ -50,8 +32,7 @@ describe("PipelineTab", () => {
   });
 
   it("marks completed stages with done class", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "stage_start",
           stage: "router",
@@ -62,8 +43,7 @@ describe("PipelineTab", () => {
           stage: "router",
           message: "Router done",
         }),
-      ],
-    });
+      ]);
 
     const { container } = render(<PipelineTab />);
     const routerStage = container.querySelector(".pl-stage.done");
@@ -71,15 +51,13 @@ describe("PipelineTab", () => {
   });
 
   it("marks active stages correctly", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "stage_start",
           stage: "router",
           message: "Router started",
         }),
-      ],
-    });
+      ]);
 
     const { container } = render(<PipelineTab />);
     const activeStage = container.querySelector(".pl-stage.active");
@@ -87,15 +65,13 @@ describe("PipelineTab", () => {
   });
 
   it("marks error stages with error class", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "stage_error",
           stage: "router",
           message: "Router failed",
         }),
-      ],
-    });
+      ]);
 
     const { container } = render(<PipelineTab />);
     const errorStage = container.querySelector(".pl-stage.error");
@@ -103,47 +79,63 @@ describe("PipelineTab", () => {
   });
 
   it("shows gate button when gate_pending event exists", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "gate_pending",
           stage: "gate_one",
           message: "Outline ready",
           data: { run_id: 42 },
         }),
-      ],
-    });
+      ]);
 
     render(<PipelineTab />);
     expect(screen.getByText("아웃라인 검수 열기")).toBeInTheDocument();
   });
 
   it("shows gate 2 button text for gate_two", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "gate_pending",
           stage: "gate_two",
           message: "Final review",
           data: { run_id: 10 },
         }),
-      ],
-    });
+      ]);
 
     render(<PipelineTab />);
     expect(screen.getByText("최종 검수 열기")).toBeInTheDocument();
   });
 
+  it("다른 글의 진행은 표시하지 않는다", () => {
+    openArticleWithEvents(
+      [makeEvent({ event_type: "stage_start", stage: "router" })],
+      makeArticle({ id: 1 }),
+    );
+    useArticleStore.setState({ activeArticle: makeArticle({ id: 2 }) });
+
+    const { container } = render(<PipelineTab />);
+    expect(container.querySelector(".pl-stage.active")).not.toBeInTheDocument();
+  });
+
+  it("검수를 지나 다음 단계로 가면 검수 단계도 끝난 것으로 표시한다", () => {
+    openArticleWithEvents([
+      makeEvent({ event_type: "gate_pending", stage: "gate_one", data: { run_id: 1 } }),
+      makeEvent({ event_type: "stage_start", stage: "generator" }),
+    ]);
+
+    render(<PipelineTab />);
+    expect(screen.getByText("Gate 1").closest(".pl-stage")?.className).toContain("done");
+    expect(screen.queryByText("아웃라인 검수 열기")).not.toBeInTheDocument();
+  });
+
   it("displays librarian cards when researcher is active", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeEvent({
           event_type: "stage_start",
           stage: "researcher",
           message: "Research started",
         }),
-      ],
-    });
+      ]);
 
     render(<PipelineTab />);
     expect(screen.getByText("librarian-official")).toBeInTheDocument();

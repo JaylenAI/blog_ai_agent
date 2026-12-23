@@ -5,11 +5,11 @@ import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import mermaid from "mermaid";
 import type { Components } from "react-markdown";
+import { api } from "../../api/client";
 import { useUIStore } from "../../stores/ui-store";
 import { stripWrappingCodeFence } from "./strip-fence";
 import "../../styles/markdown.css";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 function initMermaidTheme(theme: "light" | "dark") {
   mermaid.initialize({
@@ -102,7 +102,7 @@ function buildComponents(articleId?: number): Partial<Components> {
       let resolvedSrc = src ?? "";
       if (articleId && resolvedSrc.startsWith("images/")) {
         const filename = resolvedSrc.slice("images/".length);
-        resolvedSrc = `${BASE_URL}/articles/${articleId}/images/${encodeURIComponent(filename)}`;
+        resolvedSrc = api.articles.imageUrl(articleId, filename);
       }
       return (
         <img
