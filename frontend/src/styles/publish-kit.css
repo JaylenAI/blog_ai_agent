@@ -79,10 +79,13 @@
 .pk-view-btn.active {
   background: var(--accent-soft); color: var(--accent);
 }
-.pk-generated-badge {
-  font-size: 10px; padding: 2px 8px; border-radius: 8px;
-  background: oklch(70% 0.1 60 / 0.15); color: oklch(55% 0.1 60);
+.pk-toolbar-divider { width: 1px; margin: 4px 8px; background: var(--border); }
+.pk-hint {
+  margin: 0; padding: 8px 20px; flex-shrink: 0;
+  font-size: 12px; line-height: 1.5; color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
 }
+.pk-hint-warn { color: var(--warn, var(--text)); }
 .pk-copy-btn {
   display: flex; align-items: center; gap: 4px;
   padding: 5px 12px; font-size: 12px; font-weight: 500;
@@ -194,8 +197,8 @@
 }
 .pk-image-dl {
   display: flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; border-radius: 4px;
-  color: var(--text-muted); flex-shrink: 0;
+  min-width: 22px; height: 22px; padding: 0 4px; border-radius: 4px;
+  font-size: 11px; color: var(--text-muted); flex-shrink: 0;
 }
 .pk-image-dl:hover { background: var(--bg-hover); color: var(--accent); }
 
@@ -216,6 +219,9 @@
   white-space: pre-wrap; word-break: break-word;
   color: var(--text-soft); max-height: 200px; overflow-y: auto;
 }
+
+.pk-diagram-header > span { flex: 1; }
+.pk-diagram-image { display: block; width: 100%; height: auto; }
 
 /* Thumbnail */
 .pk-thumbnail-wrap {

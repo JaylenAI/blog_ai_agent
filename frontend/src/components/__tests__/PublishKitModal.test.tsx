@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { PublishKitModal } from "../publish/PublishKitModal";
+import { shortenDataUris } from "../publish/tabs/HtmlTab";
 
 const mockGet = vi.fn();
 const mockGetHtml = vi.fn();
+const mockDraw = vi.fn();
+
+vi.mock("../../services/publish/drawings", () => ({
+  drawMissing: (...args: unknown[]) => mockDraw(...args),
+}));
 
 vi.mock("../../api/client", () => ({
   api: {
@@ -25,9 +31,23 @@ const mockKit = {
   category: "AI/ML",
   tags: ["LLM", "GPT", "AI"],
   markdown: "# 테스트\n\n본문입니다.",
-  html: "<h1>테스트</h1><p>본문입니다.</p>",
-  images: [{ name: "image1.png", url: "/api/v1/articles/1/images/image1.png" }],
-  diagrams: [{ name: "flow.mmd", content: "graph TD\n  A-->B" }],
+  images: [
+    {
+      name: "image1.png",
+      url: "/api/v1/articles/1/images/image1.png",
+      drawing_key: null,
+      drawing_url: null,
+    },
+  ],
+  diagrams: [
+    {
+      name: "다이어그램 1",
+      content: "graph TD\n  A-->B",
+      drawing_key: "k1",
+      drawing_url: "/api/v1/articles/1/drawings/k1",
+    },
+  ],
+  drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
   references: [
     {
       url: "https://example.com/ref1",
@@ -53,7 +73,8 @@ describe("PublishKitModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ success: true, data: mockKit });
-    mockGetHtml.mockResolvedValue(null);
+    mockGetHtml.mockResolvedValue({ success: true, data: "<h1>테스트</h1>" });
+    mockDraw.mockResolvedValue({ drawn: 0, failed: 0 });
   });
 
   it("renders header with title and word count", async () => {
@@ -140,12 +161,12 @@ describe("PublishKitModal", () => {
     });
   });
 
-  it("shows diagram code in images tab", async () => {
+  it("shows the drawn diagram in images tab", async () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
     await waitFor(() => screen.getByText("이미지"));
     fireEvent.click(screen.getByText("이미지"));
     await waitFor(() => {
-      expect(screen.getByText("flow.mmd")).toBeInTheDocument();
+      expect(screen.getByText("다이어그램 1")).toBeInTheDocument();
     });
   });
 
@@ -195,5 +216,54 @@ describe("PublishKitModal", () => {
     expect(screen.getByText("LLM")).toBeInTheDocument();
     expect(screen.getByText("GPT")).toBeInTheDocument();
     expect(screen.getByText("AI")).toBeInTheDocument();
+  });
+
+  it("says why the kit could not be read", async () => {
+    mockGet.mockRejectedValue(new Error("서버가 응답하지 않습니다"));
+    render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("서버가 응답하지 않습니다");
+  });
+
+  describe("HTML tab", () => {
+    const openHtml = async () => {
+      render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
+      await screen.findByText("렌더링");
+      fireEvent.click(screen.getByText("HTML"));
+    };
+
+    it("shows the server HTML and asks again when the image mode changes", async () => {
+      await openHtml();
+      expect(await screen.findByText("<h1>테스트</h1>")).toBeInTheDocument();
+      expect(mockGetHtml).toHaveBeenLastCalledWith(1, "embed");
+
+      mockGetHtml.mockResolvedValue({ success: true, data: "<p>자리</p>" });
+      fireEvent.click(screen.getByText("그림 자리"));
+      expect(await screen.findByText("<p>자리</p>")).toBeInTheDocument();
+      expect(mockGetHtml).toHaveBeenLastCalledWith(1, "placeholder");
+    });
+
+    it("waits for the drawings, then reloads the kit once", async () => {
+      let finish: (result: { drawn: number; failed: number }) => void = () => {};
+      mockDraw.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await openHtml();
+      expect(screen.getByText("다이어그램을 그림으로 바꾸는 중...")).toBeInTheDocument();
+      expect(mockGetHtml).not.toHaveBeenCalled();
+
+      finish({ drawn: 1, failed: 1 });
+      expect(await screen.findByText("<h1>테스트</h1>")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("다이어그램 1개는");
+      expect(mockGet).toHaveBeenCalledTimes(2);
+    });
+
+    it("says why the HTML could not be made", async () => {
+      mockGetHtml.mockRejectedValue(new Error("아직 만들어진 본문이 없습니다"));
+      await openHtml();
+      expect(await screen.findByRole("alert")).toHaveTextContent("아직 만들어진 본문이 없습니다");
+    });
+
+    it("shortens image data on screen only", () => {
+      const html = `<img src="data:image/png;base64,${"A".repeat(8192)}">`;
+      expect(shortenDataUris(html)).toBe('<img src="data:image/png;base64,…(6KB)">');
+    });
   });
 });
