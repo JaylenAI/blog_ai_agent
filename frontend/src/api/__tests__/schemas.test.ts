@@ -5,7 +5,7 @@ import {
   PipelineRunSchema,
   ValidationItemSchema,
   ValidationSummarySchema,
-  ValidationResultSchema,
+  ValidationReportSchema,
   BlogFormatSchema,
   FormatSuggestionSchema,
   PublishKitSchema,
@@ -187,7 +187,7 @@ describe("ValidationSchemas", () => {
         by_category: { seo: { total: 1, passed: 1 } },
       },
     };
-    expect(ValidationResultSchema.parse(result).validations).toHaveLength(1);
+    expect(ValidationReportSchema.parse(result).validations).toHaveLength(1);
   });
 });
 

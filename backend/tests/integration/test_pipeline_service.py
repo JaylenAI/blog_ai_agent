@@ -21,10 +21,11 @@ from .conftest import (
 )
 
 
-async def _create_test_article(session: AsyncSession) -> Article:
-    repo = ArticleRepository(session)
-    return await repo.create(
-        Article(slug="test-llm", title="LLM이란 무엇인가", topic="LLM이란 무엇인가")
+async def _create_test_article(
+    session: AsyncSession, *, topic: str = "LLM이란 무엇인가", slug: str = "test-llm"
+) -> Article:
+    return await ArticleRepository(session).create(
+        Article(slug=slug, title=topic, topic=topic)
     )
 
 
@@ -337,96 +338,72 @@ async def test_get_validations(db_session: AsyncSession) -> None:
     assert validations[0].item == "격식체"
 
 
-# ── _save_validations ──
+# ── 검증 결과 저장 ──
 
 
-async def test_save_validations_from_critique(db_session: AsyncSession) -> None:
-    article = await _create_test_article(db_session)
-    pipe_repo = PipelineRepository(db_session)
-    run = await pipe_repo.create(PipelineRun(article_id=article.id))
-
-    mock_claude = build_mock_claude()
-    mock_fm = build_mock_file_manager(with_content=True)
-
-    service = PipelineService(db_session, mock_claude, mock_fm)
-    await service._save_validations(run.id, article.slug)
-
-    val_repo = ValidationRepository(db_session)
-    validations = await val_repo.find_by_pipeline_run(run.id)
-    assert len(validations) == len(MOCK_CRITIQUE["validations"])
-
-    categories = {v.category for v in validations}
-    assert ValidationCategory.STYLE in categories
-    assert ValidationCategory.SEO in categories
-
-
-async def test_save_validations_idempotent(db_session: AsyncSession) -> None:
-    article = await _create_test_article(db_session)
-    pipe_repo = PipelineRepository(db_session)
-    run = await pipe_repo.create(PipelineRun(article_id=article.id))
-
-    mock_claude = build_mock_claude()
-    mock_fm = build_mock_file_manager(with_content=True)
-
-    service = PipelineService(db_session, mock_claude, mock_fm)
-    await service._save_validations(run.id, article.slug)
-    await service._save_validations(run.id, article.slug)
-
-    val_repo = ValidationRepository(db_session)
-    validations = await val_repo.find_by_pipeline_run(run.id)
-    assert len(validations) == len(MOCK_CRITIQUE["validations"])
-
-
-async def test_save_validations_no_critique_file(db_session: AsyncSession) -> None:
-    article = await _create_test_article(db_session)
-    pipe_repo = PipelineRepository(db_session)
-    run = await pipe_repo.create(PipelineRun(article_id=article.id))
-
-    mock_claude = build_mock_claude()
-    mock_fm = build_mock_file_manager()
-
-    service = PipelineService(db_session, mock_claude, mock_fm)
-    await service._save_validations(run.id, article.slug)
-
-    val_repo = ValidationRepository(db_session)
-    validations = await val_repo.find_by_pipeline_run(run.id)
-    assert len(validations) == 0
-
-
-async def test_save_validations_skips_invalid_category(db_session: AsyncSession) -> None:
-    article = await _create_test_article(db_session)
-    pipe_repo = PipelineRepository(db_session)
-    run = await pipe_repo.create(PipelineRun(article_id=article.id))
-
-    from unittest.mock import MagicMock
-    mock_claude = build_mock_claude()
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = {
-        "validations": [
-            {
-                "category": "unknown_cat",
-                "item": "이상한 항목",
-                "passed": True,
-                "score": 1.0,
-                "message": "OK",
-            },
-            {
-                "category": "style",
-                "item": "격식체",
-                "passed": True,
-                "score": 0.9,
-                "message": "OK",
-            },
-        ]
+def _item(name: str, *, passed: bool = True) -> dict:
+    return {
+        "category": "style",
+        "item": name,
+        "passed": passed,
+        "score": 1.0 if passed else 0.0,
+        "message": "",
     }
 
-    service = PipelineService(db_session, mock_claude, mock_fm)
-    await service._save_validations(run.id, article.slug)
 
-    val_repo = ValidationRepository(db_session)
-    validations = await val_repo.find_by_pipeline_run(run.id)
-    assert len(validations) == 1
-    assert validations[0].category == ValidationCategory.STYLE
+async def test_validations_are_saved_before_gate_event(db_session: AsyncSession) -> None:
+    """화면은 검수 대기 이벤트를 받자마자 결과를 묻는다. 그때 이미 있어야 한다."""
+    article = await _create_test_article(db_session)
+    service = PipelineService(
+        db_session,
+        build_mock_claude(full_pipeline=True),
+        build_mock_file_manager(with_content=True),
+    )
+
+    seen_at_gate: list[int] = []
+    async for event in service.start_pipeline(article.id, auto_gate_one=True):
+        if event.event_type == "gate_pending":
+            rows = await service.get_article_validations(article.id)
+            seen_at_gate.append(len(rows))
+
+    assert seen_at_gate and seen_at_gate[0] > 0
+
+
+async def test_revalidation_replaces_what_the_article_shows(db_session: AsyncSession) -> None:
+    article = await _create_test_article(db_session)
+    repo = PipelineRepository(db_session)
+    service = PipelineService(db_session, build_mock_claude(), build_mock_file_manager())
+    first = await repo.create(PipelineRun(article_id=article.id))
+    second = await repo.create(PipelineRun(article_id=article.id))
+    await service._save_validations(first.id, [_item("처음"), _item("처음 2")])
+    await service._save_validations(second.id, [_item("다시", passed=False)])
+
+    rows = await service.get_article_validations(article.id)
+
+    assert [(r.item, r.passed) for r in rows] == [("다시", False)]
+    assert len(await service.get_validations(first.id)) == 2
+
+
+async def test_saving_twice_for_a_run_keeps_the_last(db_session: AsyncSession) -> None:
+    article = await _create_test_article(db_session)
+    run = await PipelineRepository(db_session).create(PipelineRun(article_id=article.id))
+    service = PipelineService(db_session, build_mock_claude(), build_mock_file_manager())
+    await service._save_validations(run.id, [_item("고치기 전"), _item("그대로")])
+    await service._save_validations(run.id, [_item("고친 뒤")])
+
+    assert [r.item for r in await service.get_validations(run.id)] == ["고친 뒤"]
+
+
+async def test_article_validations_do_not_mix_articles(db_session: AsyncSession) -> None:
+    mine = await _create_test_article(db_session)
+    other = await _create_test_article(db_session, topic="다른 글", slug="other")
+    run = await PipelineRepository(db_session).create(PipelineRun(article_id=other.id))
+    service = PipelineService(db_session, build_mock_claude(), build_mock_file_manager())
+    await service._save_validations(run.id, [_item("다른 글의 결과")])
+
+    assert list(await service.get_article_validations(mine.id)) == []
+    with pytest.raises(NotFoundError):
+        await service.get_article_validations(9999)
 
 
 # ── cancel_run ──

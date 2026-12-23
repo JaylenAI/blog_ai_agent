@@ -12,6 +12,9 @@ if TYPE_CHECKING:
     from app.models.pipeline_run import PipelineRun
 
 
+ITEM_MAX_LENGTH = 200
+
+
 class ValidationCategory(enum.StrEnum):
     STYLE = "style"
     SEO = "seo"
@@ -25,7 +28,7 @@ class Validation(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id"))
     category: Mapped[ValidationCategory] = mapped_column(Enum(ValidationCategory))
-    item: Mapped[str] = mapped_column(String(200))
+    item: Mapped[str] = mapped_column(String(ITEM_MAX_LENGTH))
     passed: Mapped[bool] = mapped_column(Boolean, default=False)
     score: Mapped[float] = mapped_column(Float, default=0.0)
     message: Mapped[str] = mapped_column(Text, default="")

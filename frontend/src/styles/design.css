@@ -531,6 +531,10 @@ pre.code {
   font-size: 12.5px; color: var(--text-soft); min-width: 0;
 }
 .vl-row .vl-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vl-row .vl-msg { display: block; margin-top: 1px; font-size: 12px; color: var(--text-muted); white-space: normal; }
+.vl-row.warn { align-items: flex-start; }
+.vl-row.warn .vl-ico { margin-top: 2px; }
+.vl-count { margin-left: auto; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .vl-row:hover { background: var(--bg-sub); }
 .vl-row .vl-ico {
   width: 14px; height: 14px; flex-shrink: 0;
@@ -574,6 +578,15 @@ pre.code {
   padding: 3px 7px; border-radius: 4px;
 }
 .modal-title { font-family: var(--font-serif); font-size: 22px; font-weight: 500; letter-spacing: -0.01em; flex: 1; }
+.check-card { margin-top: 16px; padding: 14px; background: var(--bg-sub); border-radius: var(--radius); }
+.check-head { display: flex; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
+.check-count { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.check-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; text-align: left; font-size: 12.5px; color: var(--text-muted); }
+.check-row[aria-checked="true"] { color: var(--text-faint); text-decoration: line-through; }
+.check-box { width: 14px; height: 14px; flex-shrink: 0; display: grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: var(--radius-xs); color: white; }
+.check-row[aria-checked="true"] .check-box { background: var(--success); border-color: var(--success); }
+.gate-lead { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+.gate-lead strong { color: var(--text); }
 .modal-body { flex: 1; padding: 18px 22px; overflow-y: auto; font-size: 13.5px; }
 .modal-foot {
   padding: 14px 22px; border-top: 1px solid var(--border);
@@ -606,6 +619,8 @@ pre.code {
 .vstat { padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border); }
 .vstat .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .vstat .value { font-size: 22px; font-weight: 600; font-family: var(--font-serif); font-style: italic; margin-top: 2px; }
+.validate-grid.compact { margin: 6px 0 0; }
+.validate-grid.compact .value { font-size: 16px; }
 .vstat.pass { background: var(--success-soft); border-color: transparent; color: var(--success); }
 .vstat.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 

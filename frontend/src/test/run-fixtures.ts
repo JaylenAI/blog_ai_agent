@@ -1,5 +1,5 @@
 import type { Article } from "../types/article";
-import type { PipelineEvent, PipelineRun } from "../types/pipeline";
+import type { PipelineEvent, PipelineRun, ValidationItem, ValidationReport } from "../types/pipeline";
 import { useArticleStore } from "../stores/article-store";
 import { usePipelineStore } from "../stores/pipeline-store";
 
@@ -41,6 +41,32 @@ export function makeEvent(
   overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
 ): PipelineEvent {
   return { message: "", data: {}, ...overrides };
+}
+
+export function makeValidation(overrides: Partial<ValidationItem> = {}): ValidationItem {
+  return {
+    category: "seo",
+    item: "제목 길이",
+    passed: true,
+    score: 0.9,
+    message: "적절한 길이",
+    ...overrides,
+  };
+}
+
+export function makeReport(validations: ValidationItem[] = [makeValidation()]): ValidationReport {
+  const passed = validations.filter((v) => v.passed).length;
+  const total = validations.length;
+  return {
+    validations,
+    summary: {
+      total,
+      passed,
+      failed: total - passed,
+      score: total === 0 ? 0 : passed / total,
+      by_category: {},
+    },
+  };
 }
 
 export function resetRunStores(): void {

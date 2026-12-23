@@ -8,6 +8,7 @@ from app.config import settings
 from app.formats import get_format_registry
 from app.formats.schema import FormatSpec
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
+from app.pipeline.validation_items import normalize_model_items, not_evaluated, summarize
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 
@@ -46,34 +47,28 @@ class ValidatorStage(Stage):
 
         rule_results = _run_rule_checks(content, meta, format_spec)
 
-        try:
-            seo_keywords = ", ".join(meta.get("seo_keywords", []))
-            result = await self._claude.run_json(
-                self._prompt.render(
-                    content=content,
-                    seo_keywords=seo_keywords or "키워드 없음",
-                    format_spec=format_spec,
-                )
-            )
-            claude_results = result.get("validations", [])
-        except (RuntimeError, ValueError) as e:
-            logger.warning("Validator Claude 평가 실패: %s", e)
-            claude_results = []
-
-        all_validations = rule_results + claude_results
+        seo_keywords = ", ".join(meta.get("seo_keywords", [])) or "키워드 없음"
+        all_validations = rule_results + await self._evaluate(
+            self._prompt.render(
+                content=content, seo_keywords=seo_keywords, format_spec=format_spec
+            ),
+            label="AI 평가",
+        )
 
         use_oracle = (
             stage_input.data.get("use_oracle", False)
             or len(content) >= settings.oracle_threshold_chars
         )
-        oracle_results: list[dict] = []
         if use_oracle:
-            oracle_results = await self._run_oracle(content, meta)
-            all_validations = all_validations + oracle_results
+            all_validations += await self._evaluate(
+                self._oracle_prompt.render(content=content, seo_keywords=seo_keywords),
+                label="오라클 평가",
+                prefix="[Oracle] ",
+            )
 
         critique = {
             "validations": all_validations,
-            "summary": _compute_summary(all_validations),
+            "summary": summarize(all_validations),
             "oracle_used": use_oracle,
         }
         self._fm.write_json(stage_input.slug, "critique.json", critique)
@@ -93,23 +88,16 @@ class ValidatorStage(Stage):
             data=critique,
         )
 
-    async def _run_oracle(self, content: str, meta: dict) -> list[dict]:
+    async def _evaluate(self, prompt: str, *, label: str, prefix: str = "") -> list[dict]:
+        """모델에 평가를 맡긴다. 실패해도 규칙 검사 결과는 살리고, 못 했다는 항목을 남긴다."""
         try:
-            seo_keywords = ", ".join(meta.get("seo_keywords", []))
-            result = await self._claude.run_json(
-                self._oracle_prompt.render(
-                    content=content,
-                    seo_keywords=seo_keywords or "키워드 없음",
-                )
-            )
-            oracle_items = result.get("validations", [])
-            for item in oracle_items:
-                item["item"] = f"[Oracle] {item.get('item', '')}"
-            logger.info("Oracle 검증 완료: %d 항목", len(oracle_items))
-            return oracle_items
+            result = await self._claude.run_json(prompt, list_key="validations")
         except (RuntimeError, ValueError) as e:
-            logger.warning("Oracle 검증 실패: %s", e)
-            return []
+            logger.warning("%s 실패: %s", label, e)
+            return [not_evaluated(label, e)]
+        items = normalize_model_items(result.get("validations"), prefix=prefix)
+        logger.info("%s 완료: %d 항목", label, len(items))
+        return items or [not_evaluated(label, "쓸 수 있는 평가 항목이 없습니다")]
 
 
 def _run_rule_checks(
@@ -581,26 +569,4 @@ def _check_burstiness(content: str) -> dict:
         "score": min(1.0, std / settings.burstiness_min_std) if not passed else 1.0,
         "message": f"문장 길이 표준편차 {std:.1f}"
         + ("" if passed else f" — {settings.burstiness_min_std} 이상 권장 (자연스러운 글)"),
-    }
-
-
-def _compute_summary(validations: list[dict]) -> dict:
-    total = len(validations)
-    passed = sum(1 for v in validations if v.get("passed"))
-
-    by_category: dict[str, dict[str, int]] = {}
-    for v in validations:
-        cat = v.get("category", "unknown")
-        if cat not in by_category:
-            by_category[cat] = {"total": 0, "passed": 0}
-        by_category[cat]["total"] += 1
-        if v.get("passed"):
-            by_category[cat]["passed"] += 1
-
-    return {
-        "total": total,
-        "passed": passed,
-        "failed": total - passed,
-        "score": round(passed / total, 2) if total > 0 else 0.0,
-        "by_category": by_category,
     }

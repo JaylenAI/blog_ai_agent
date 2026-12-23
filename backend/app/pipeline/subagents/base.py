@@ -43,6 +43,7 @@ class LibrarianSubagent(ABC):
             result = await self._claude.run_json(
                 prompt,
                 allowed_tools=["WebSearch", "WebFetch"],
+                list_key="references",
             )
         except (RuntimeError, ValueError) as e:
             logger.warning("Librarian %s 실패: %s", self.name, e)

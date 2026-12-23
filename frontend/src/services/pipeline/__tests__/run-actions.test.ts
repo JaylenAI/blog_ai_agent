@@ -3,14 +3,20 @@ import { useArticleStore } from "../../../stores/article-store";
 import { useNotificationStore } from "../../../stores/notification-store";
 import { usePipelineStore } from "../../../stores/pipeline-store";
 import { useToastStore } from "../../../stores/toast-store";
-import { makeArticle, makeEvent, openArticleWithEvents, resetRunStores } from "../../../test/run-fixtures";
+import {
+  makeArticle,
+  makeEvent,
+  makeReport,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../../test/run-fixtures";
 import type { PipelineEvent } from "../../../types/pipeline";
 import { approveGate, cancelRun, rejectGate, retryRun, revalidate, startArticle } from "../run-actions";
 
 vi.mock("../../../api/client", () => ({
   api: {
     pipeline: { cancel: vi.fn(), reject: vi.fn() },
-    articles: { create: vi.fn(), get: vi.fn(), getContent: vi.fn() },
+    articles: { create: vi.fn(), get: vi.fn(), getContent: vi.fn(), getValidations: vi.fn() },
   },
 }));
 import { api } from "../../../api/client";
@@ -50,6 +56,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   vi.mocked(api.articles.get).mockResolvedValue({ success: false });
   vi.mocked(api.articles.getContent).mockResolvedValue("# 본문");
+  vi.mocked(api.articles.getValidations).mockResolvedValue({ success: true, data: makeReport() });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -162,5 +169,24 @@ describe("revalidate", () => {
     );
     await revalidate(4);
     expect(toasts()).toEqual([["error", "재검증 실패: 본문이 없습니다"]]);
+  });
+});
+
+describe("검증 결과", () => {
+  const validated = makeEvent({ event_type: "stage_complete", stage: "validator" });
+  const resultOf = (articleId: number) => usePipelineStore.getState().validations[articleId];
+
+  it("검증 단계가 끝나면 그 글의 결과를 읽어 둔다", async () => {
+    fetchMock.mockResolvedValue(sse([validated, gatePending(4, "gate_two")]));
+    await approveGate(7, 4);
+    await vi.waitFor(() => expect(resultOf(7)).toMatchObject({ status: "ready" }));
+    expect(api.articles.getValidations).toHaveBeenCalledWith(7);
+    expect(resultOf(8)).toBeUndefined();
+  });
+
+  it("재검증이 끝나면 새 결과를 읽는다", async () => {
+    fetchMock.mockResolvedValue(sse([validated]));
+    await revalidate(7);
+    await vi.waitFor(() => expect(resultOf(7)).toMatchObject({ status: "ready" }));
   });
 });

@@ -39,7 +39,7 @@ def parse_stream_line(line: str) -> StreamEvent | None:
     return StreamEvent(event_type=event_type, subtype=subtype, text="")
 
 
-def extract_json(text: str) -> dict:
+def extract_json(text: str) -> dict | list:
     text = text.strip()
 
     try:

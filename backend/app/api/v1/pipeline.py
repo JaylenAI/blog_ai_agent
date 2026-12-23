@@ -9,12 +9,8 @@ from sse_starlette.sse import EventSourceResponse
 from app.db.session import async_session_factory
 from app.dependencies import create_pipeline_service, get_pipeline_service
 from app.schemas.common import ApiResponse
-from app.schemas.pipeline import (
-    PipelineRunResponse,
-    PipelineStartRequest,
-    ValidationResponse,
-    ValidationSummary,
-)
+from app.schemas.pipeline import PipelineRunResponse, PipelineStartRequest
+from app.schemas.validation import ValidationReport
 from app.services.pipeline_service import PipelineService
 from app.utils.logger import get_logger
 
@@ -144,37 +140,9 @@ async def cancel_run(
 async def get_validations(
     run_id: int,
     service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    validations = await service.get_validations(run_id)
-    items = [ValidationResponse.model_validate(v) for v in validations]
-
-    total = len(items)
-    passed = sum(1 for v in items if v.passed)
-
-    by_category: dict[str, dict[str, int]] = {}
-    for v in items:
-        cat = v.category.value
-        if cat not in by_category:
-            by_category[cat] = {"total": 0, "passed": 0}
-        by_category[cat]["total"] += 1
-        if v.passed:
-            by_category[cat]["passed"] += 1
-
-    summary = ValidationSummary(
-        total=total,
-        passed=passed,
-        failed=total - passed,
-        score=round(passed / total, 2) if total > 0 else 0.0,
-        by_category=by_category,
-    )
-
-    return ApiResponse(
-        success=True,
-        data={
-            "validations": [v.model_dump() for v in items],
-            "summary": summary.model_dump(),
-        },
-    )
+) -> ApiResponse[ValidationReport]:
+    rows = await service.get_validations(run_id)
+    return ApiResponse(success=True, data=ValidationReport.from_rows(rows))
 
 
 @router.get("/runs")

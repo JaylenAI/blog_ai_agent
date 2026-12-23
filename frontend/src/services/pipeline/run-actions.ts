@@ -9,6 +9,7 @@ import type { PipelineEvent } from "../../types/pipeline";
 import { applyRunEffects, reloadArticle } from "./run-effects";
 import { EMPTY_RUN, type ArticleRun } from "./run-state";
 import { closeRunStream, openRunStream } from "./run-stream";
+import { loadValidations } from "./validations";
 
 const CONFLICT = 409;
 
@@ -154,6 +155,8 @@ export async function revalidate(articleId: number): Promise<void> {
     (event) => {
       if (event.event_type === "stage_error" || event.event_type === "pipeline_error") {
         failure = event.message;
+      } else if (event.event_type === "stage_complete") {
+        void loadValidations(articleId);
       }
     },
   );

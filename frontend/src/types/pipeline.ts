@@ -30,6 +30,11 @@ export interface ValidationItem {
   message: string;
 }
 
+export interface ValidationReport {
+  validations: ValidationItem[];
+  summary: ValidationSummary;
+}
+
 export interface ValidationSummary {
   total: number;
   passed: number;

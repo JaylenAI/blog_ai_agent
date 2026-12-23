@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.claude.prompts.base import PromptTemplate
+from app.config import settings
 
 ORACLE_CRITERIA = [
     ("style", "비유 적절성", "각 섹션의 비유가 주제에 맞고 신선한가"),
@@ -49,5 +50,5 @@ class OraclePrompt(PromptTemplate):
 
 [REQUEST]
 각 기준에 대해 엄격하게 평가하세요.
-score 0.7 미만이면 passed=false로 판정합니다.
+score {settings.validation_pass_score} 미만이면 passed=false로 판정합니다.
 반드시 위 형식의 JSON만 응답하세요."""

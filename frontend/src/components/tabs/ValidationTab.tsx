@@ -1,89 +1,50 @@
-import { usePipelineStore } from "../../stores/pipeline-store";
-import { Icons } from "../common/Icons";
-
-const CATEGORY_LABELS: Record<
-  string,
-  { title: string; pill: string }
-> = {
-  style: { title: "STYLE.MD 양식", pill: "" },
-  seo: { title: "SEO", pill: "검색엔진" },
-  aeo: { title: "AEO", pill: "답변엔진" },
-  geo: { title: "GEO", pill: "생성엔진" },
-};
+import { VALIDATION_CATEGORIES } from "../../constants/validation-categories";
+import { loadValidations } from "../../services/pipeline/validations";
+import { useArticleStore } from "../../stores/article-store";
+import { useValidation } from "../../stores/pipeline-store";
+import { ErrorState } from "../common/ErrorState";
+import { LoadingSpinner } from "../common/LoadingSpinner";
+import { ValidationRow } from "../validation/ValidationRow";
+import { ValidationStats } from "../validation/ValidationStats";
 
 export function ValidationTab() {
-  const { validations, validationSummary } = usePipelineStore();
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const state = useValidation(articleId);
 
-  if (!validationSummary) {
-    return <div className="empty">검증 결과 없음</div>;
+  if (articleId === undefined) {
+    return <div className="empty">글을 열면 검증 결과가 보입니다</div>;
   }
-
-  const grouped = new Map<string, typeof validations>();
-  for (const v of validations) {
-    const list = grouped.get(v.category) ?? [];
-    list.push(v);
-    grouped.set(v.category, list);
+  const report = state?.report;
+  const failure = state?.status === "failed" && (
+    <ErrorState
+      message={`검증 결과를 읽지 못했습니다: ${state.error}`}
+      onRetry={() => void loadValidations(articleId)}
+    />
+  );
+  if (!report) {
+    if (failure) return failure;
+    if (state?.status === "ready") return <div className="empty">아직 검증하지 않은 글입니다</div>;
+    return <LoadingSpinner message="검증 결과를 불러오는 중..." />;
   }
-
-  const categoryLabels = {
-    ...CATEGORY_LABELS,
-    style: {
-      title: "STYLE.MD 양식",
-      pill: `${grouped.get("style")?.length ?? 0}항목`,
-    },
-  };
 
   return (
     <div>
-      <div className="validate-grid">
-        <div className="vstat pass">
-          <div className="label">PASS</div>
-          <div className="value">{validationSummary.passed}</div>
-        </div>
-        <div className="vstat warn">
-          <div className="label">WARN</div>
-          <div className="value">{validationSummary.failed}</div>
-        </div>
-        <div className="vstat">
-          <div className="label">점수</div>
-          <div className="value">
-            {Math.round(validationSummary.score * 100)}%
-          </div>
-        </div>
-      </div>
-
-      {Array.from(grouped.entries()).map(([cat, items]) => {
-        const labels = categoryLabels[
-          cat as keyof typeof categoryLabels
-        ] ?? {
-          title: cat.toUpperCase(),
-          pill: "",
-        };
+      {failure}
+      <ValidationStats summary={report.summary} />
+      {VALIDATION_CATEGORIES.map(({ key, title, note }) => {
+        const items = report.validations.filter((v) => v.category === key);
+        if (items.length === 0) return null;
+        const passed = items.filter((v) => v.passed).length;
         return (
-          <div key={cat} className="vl-section">
+          <div key={key} className="vl-section">
             <div className="vl-section-title">
-              {labels.title}{" "}
-              {labels.pill && (
-                <span className="pill">{labels.pill}</span>
-              )}
+              {title} <span className="pill">{note}</span>
+              <span className="vl-count">
+                {passed}/{items.length}
+              </span>
             </div>
             {items.map((v, i) => (
-              <div
-                key={i}
-                className={`vl-row ${v.passed ? "pass" : "warn"}`}
-              >
-                <span className="vl-ico">
-                  {v.passed ? (
-                    <Icons.Check s={9} w={2.5} />
-                  ) : (
-                    "!"
-                  )}
-                </span>
-                <span className="vl-name">{v.item}</span>
-                <span className="vl-num">
-                  {Math.round(v.score * 100)}%
-                </span>
-              </div>
+              <ValidationRow key={`${v.item}-${i}`} item={v} />
             ))}
           </div>
         );

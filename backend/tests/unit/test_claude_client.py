@@ -152,3 +152,12 @@ async def test_run_json_parses_response() -> None:
         result = await client.run_json("test")
 
     assert result == {"key": "value"}
+
+
+async def test_run_json_wraps_a_bare_list_only_when_asked() -> None:
+    client = ClaudeClient()
+    client.run = AsyncMock(return_value=ClaudeResponse(text='[{"a": 1}]'))  # type: ignore[method-assign]
+
+    assert await client.run_json("p", list_key="items") == {"items": [{"a": 1}]}
+    with pytest.raises(ValueError, match="JSON 객체가 아닌"):
+        await client.run_json("p")

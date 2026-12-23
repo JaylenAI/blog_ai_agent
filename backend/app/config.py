@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     max_retry_count: int = 3
 
     oracle_threshold_chars: int = 10000
+    validation_pass_score: float = 0.7
     slop_can_do_threshold: int = 5
     slop_emphasis_threshold: int = 3
     slop_superlatives_threshold: int = 2

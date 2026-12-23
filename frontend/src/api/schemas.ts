@@ -67,7 +67,7 @@ export const ValidationSummarySchema = z.object({
   ),
 });
 
-export const ValidationResultSchema = z.object({
+export const ValidationReportSchema = z.object({
   validations: z.array(ValidationItemSchema),
   summary: ValidationSummarySchema,
 });

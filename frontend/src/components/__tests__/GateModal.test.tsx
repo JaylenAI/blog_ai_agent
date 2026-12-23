@@ -2,7 +2,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { GateModal } from "../gate/GateModal";
 import { approveGate, rejectGate, reviseOutline } from "../../services/pipeline/run-actions";
-import { makeEvent, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
+import { usePipelineStore } from "../../stores/pipeline-store";
+import {
+  makeEvent,
+  makeReport,
+  makeValidation,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../test/run-fixtures";
 
 vi.mock("../../services/pipeline/run-actions", () => ({
   approveGate: vi.fn().mockResolvedValue(undefined),
@@ -15,9 +22,7 @@ vi.mock("../gate/OutlinePreview", () => ({
 }));
 
 vi.mock("../gate/ContentPreview", () => ({
-  ContentPreview: ({ runId }: { runId: number }) => (
-    <div data-testid="content-preview" data-run-id={runId} />
-  ),
+  ContentPreview: () => <div data-testid="content-preview" />,
 }));
 
 const ARTICLE_ID = 11;
@@ -49,10 +54,29 @@ describe("GateModal", () => {
   it("renders ContentPreview for gate 2", () => {
     render(<GateModal gate="gate_two" runId={5} articleId={ARTICLE_ID} onClose={mockOnClose} />);
     expect(screen.getByTestId("content-preview")).toBeInTheDocument();
-    expect(screen.getByTestId("content-preview")).toHaveAttribute(
-      "data-run-id",
-      "5",
-    );
+  });
+
+  it("최종 검수는 통과하지 못한 항목과 이유를 먼저 보여 준다", () => {
+    usePipelineStore.getState().setValidation(ARTICLE_ID, {
+      status: "ready",
+      report: makeReport([
+        makeValidation({ item: "통과한 항목" }),
+        makeValidation({ item: "표 개수", passed: false, message: "비교표가 1개뿐입니다" }),
+      ]),
+    });
+    render(<GateModal gate="gate_two" runId={5} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    expect(screen.getByText("비교표가 1개뿐입니다")).toBeInTheDocument();
+    expect(screen.queryByText("통과한 항목")).not.toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+  });
+
+  it("다른 글의 검증 결과를 보여 주지 않는다", () => {
+    usePipelineStore.getState().setValidation(ARTICLE_ID + 1, {
+      status: "ready",
+      report: makeReport([makeValidation({ passed: false, message: "다른 글의 문제" })]),
+    });
+    render(<GateModal gate="gate_two" runId={5} articleId={ARTICLE_ID} onClose={mockOnClose} />);
+    expect(screen.queryByText("다른 글의 문제")).not.toBeInTheDocument();
   });
 
   it("gate 1 approve button shows '본문 생성 시작'", () => {
@@ -202,8 +226,7 @@ describe("GateModal", () => {
     ];
 
     for (const item of checklistItems) {
-      const el = screen.getByText(item);
-      expect(el.closest("div")).toHaveStyle("text-decoration: line-through");
+      expect(screen.getByRole("checkbox", { name: item })).toBeChecked();
     }
 
     const approveBtn = screen
