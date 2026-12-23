@@ -63,6 +63,7 @@ class ImageGenerator:
         response = await self._claude.run_json(
             self._planner.render(content=content, topic=topic),
             timeout=self._timeout,
+            list_key="images",
         )
         plan = response.get("images", [])
         plan = plan[: self._max_images]

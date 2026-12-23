@@ -165,14 +165,24 @@ class ClaudeClient:
         timeout: int | None = None,
         allowed_tools: list[str] | None = None,
         add_dir: str | None = None,
+        list_key: str | None = None,
     ) -> dict:
+        """응답에서 JSON 객체를 꺼낸다.
+
+        list_key 를 주면 모델이 바깥 객체를 빼고 배열만 보냈을 때 그 이름으로 감싼다.
+        """
         response = await self.run(
             prompt,
             timeout=timeout,
             allowed_tools=allowed_tools,
             add_dir=add_dir,
         )
-        return extract_json(response.text)
+        parsed = extract_json(response.text)
+        if isinstance(parsed, list) and list_key:
+            return {list_key: parsed}
+        if not isinstance(parsed, dict):
+            raise ValueError(f"JSON 객체가 아닌 응답: {response.text[:200]}")
+        return parsed
 
     async def stream(self, prompt: str) -> AsyncGenerator[StreamEvent, None]:
         args = self._build_args(prompt)
