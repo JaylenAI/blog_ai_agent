@@ -1,3 +1,4 @@
+export { NotificationsPanel } from "./NotificationsPanel";
 export { DashboardPanel } from "./DashboardPanel";
 export { PipelinesPanel } from "./PipelinesPanel";
 export { SettingsPanel } from "./SettingsPanel";

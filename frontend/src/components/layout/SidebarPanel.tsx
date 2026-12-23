@@ -1,97 +1,47 @@
-import { useEffect } from "react";
-import { useAppStore, type SidebarPanel as PanelType } from "../../stores/app-store";
-import { Icons } from "../common/Icons";
+import type { ComponentType } from "react";
+import { isPanelOpen, isDocked, useUIStore, type SidebarPanel as PanelType } from "../../stores/ui-store";
+import { Dialog, DialogHeader } from "../common/Dialog";
 import {
   DashboardPanel,
-  PipelinesPanel,
-  SettingsPanel,
-  StyleGuidePanel,
-  TistoryPanel,
-  SubagentsPanel,
-  SkillsPanel,
   EvalPanel,
   McpPanel,
+  NotificationsPanel,
+  PipelinesPanel,
+  SettingsPanel,
+  SkillsPanel,
+  StyleGuidePanel,
+  SubagentsPanel,
+  TistoryPanel,
 } from "../panels";
 
-const PANEL_TITLES: Record<NonNullable<PanelType>, string> = {
-  dashboard: "블로그 대시보드",
-  settings: "종합 설정",
-  pipelines: "파이프라인 실행 이력",
-  "style-guide": "STYLE.md",
-  tistory: "Tistory 연결",
-  subagents: "Subagents",
-  skills: "Skills",
-  eval: "Eval Harness",
-  mcp: "MCP & API",
+const PANELS: Record<PanelType, { title: string; Panel: ComponentType }> = {
+  notifications: { title: "알림", Panel: NotificationsPanel },
+  dashboard: { title: "블로그 대시보드", Panel: DashboardPanel },
+  pipelines: { title: "파이프라인 실행 이력", Panel: PipelinesPanel },
+  subagents: { title: "자료 조사원", Panel: SubagentsPanel },
+  skills: { title: "글 작성 단계", Panel: SkillsPanel },
+  eval: { title: "자동 검증 항목", Panel: EvalPanel },
+  "style-guide": { title: "글쓰기 규칙", Panel: StyleGuidePanel },
+  tistory: { title: "Tistory 연결", Panel: TistoryPanel },
+  mcp: { title: "시스템 상태", Panel: McpPanel },
+  settings: { title: "종합 설정", Panel: SettingsPanel },
 };
 
-function PanelContent({ panel }: { panel: NonNullable<PanelType> }) {
-  switch (panel) {
-    case "dashboard":
-      return <DashboardPanel />;
-    case "settings":
-      return <SettingsPanel />;
-    case "pipelines":
-      return <PipelinesPanel />;
-    case "style-guide":
-      return <StyleGuidePanel />;
-    case "tistory":
-      return <TistoryPanel />;
-    case "subagents":
-      return <SubagentsPanel />;
-    case "skills":
-      return <SkillsPanel />;
-    case "eval":
-      return <EvalPanel />;
-    case "mcp":
-      return <McpPanel />;
-    default:
-      return (
-        <div className="sb-panel-placeholder">
-          <Icons.Beaker s={32} w={1} />
-          <p>{PANEL_TITLES[panel]}</p>
-          <span>개발 예정</span>
-        </div>
-      );
-  }
-}
-
+/** 사이드바에서 연 창. 사이드바가 붙어 있으면 그 오른쪽에 나온다. */
 export function SidebarPanel() {
-  const { sidebarPanel, setSidebarPanel } = useAppStore();
+  const open = useUIStore((s) => s.sidebarPanel);
+  const close = useUIStore((s) => s.setSidebarPanel);
+  const beside = useUIStore((s) => isDocked(s, "sidebar") && isPanelOpen(s, "sidebar"));
 
-  useEffect(() => {
-    if (!sidebarPanel) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSidebarPanel(null);
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [sidebarPanel, setSidebarPanel]);
-
-  if (!sidebarPanel) return null;
+  if (!open) return null;
+  const { title, Panel } = PANELS[open];
 
   return (
-    <div
-      className="sb-panel-overlay"
-      onClick={() => setSidebarPanel(null)}
-    >
-      <div className="sb-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="sb-panel-header">
-          <span className="sb-panel-title">
-            {PANEL_TITLES[sidebarPanel]}
-          </span>
-          <button
-            className="sb-panel-close"
-            onClick={() => setSidebarPanel(null)}
-            aria-label="닫기"
-          >
-            <Icons.X s={14} />
-          </button>
-        </div>
-        <div className="sb-panel-body">
-          <PanelContent panel={sidebarPanel} />
-        </div>
+    <Dialog key={open} variant="sheet" className={beside ? "beside-sidebar" : ""} onClose={() => close(null)}>
+      <DialogHeader>{title}</DialogHeader>
+      <div className="dialog-body">
+        <Panel />
       </div>
-    </div>
+    </Dialog>
   );
 }

@@ -3,6 +3,7 @@ import { reasonOf } from "../api/errors";
 import { ARTICLE_STATUS } from "../constants/article-status";
 import { articleTitle, useArticleStore } from "../stores/article-store";
 import { useToastStore } from "../stores/toast-store";
+import { useUIStore } from "../stores/ui-store";
 import type { Article, ArticleStatus } from "../types/article";
 
 function toastError(what: string, err: unknown): void {
@@ -15,12 +16,18 @@ export async function reloadArticle(articleId: number): Promise<void> {
   if (res.success && res.data) useArticleStore.getState().updateArticle(res.data);
 }
 
+/** 글을 본문 자리에 연다. null 이면 새 글을 시작하는 화면이다. */
+export function showArticle(article: Article | null): void {
+  useArticleStore.getState().setActiveArticle(article);
+  useUIStore.getState().closeDrawer();
+}
+
 /** 번호만 아는 글을 연다. 목록에 보이지 않는 글도 열 수 있다. */
 export async function openArticle(articleId: number): Promise<void> {
   try {
     const res = await api.articles.get(articleId);
     if (!res.data) throw new Error(res.error ?? "글을 찾을 수 없습니다");
-    useArticleStore.getState().setActiveArticle(res.data);
+    showArticle(res.data);
   } catch (err) {
     toastError("글을 열지 못했습니다", err);
   }

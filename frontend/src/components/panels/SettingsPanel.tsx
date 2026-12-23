@@ -1,9 +1,12 @@
 import { useState, type ComponentType } from "react";
+import { tabPanelProps, Tabs } from "../common/Tabs";
 import { BatchEditPanel } from "./BatchEditPanel";
 import { GeneralForm } from "./settings/GeneralForm";
 import { ObsidianForm } from "./settings/ObsidianForm";
 import { PersonaForm } from "./settings/PersonaForm";
 import { ProfileForm } from "./settings/ProfileForm";
+
+const PANEL_ID = "settings";
 
 const TABS = [
   { id: "profile", label: "프로필", Form: ProfileForm },
@@ -18,30 +21,13 @@ type TabId = (typeof TABS)[number]["id"];
 export function SettingsPanel() {
   const [active, setActive] = useState<TabId>("profile");
   return (
-    <div className="settings-panel">
-      <div className="settings-tabs" role="tablist" aria-label="설정">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            role="tab"
-            id={`settings-tab-${id}`}
-            aria-selected={active === id}
-            aria-controls="settings-body"
-            className={`settings-tab ${active === id ? "active" : ""}`}
-            onClick={() => setActive(id)}
-          >
-            {label}
-          </button>
-        ))}
+    <>
+      <div className="dialog-tabs sticky">
+        <Tabs label="설정" panelId={PANEL_ID} items={TABS} value={active} onChange={setActive} />
       </div>
-      <div
-        className="settings-body"
-        id="settings-body"
-        role="tabpanel"
-        aria-labelledby={`settings-tab-${active}`}
-      >
+      <div {...tabPanelProps(PANEL_ID, active)}>
         {TABS.map(({ id, Form }) => active === id && <Form key={id} />)}
       </div>
-    </div>
+    </>
   );
 }
