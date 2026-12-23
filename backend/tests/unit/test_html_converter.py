@@ -1,4 +1,7 @@
+from datetime import datetime
+
 from app.publishers.html_converter import (
+    blog_time,
     convert_for_tistory,
     markdown_to_html,
 )
@@ -60,9 +63,9 @@ def test_image_conversion() -> None:
     assert "loading=\"lazy\"" in html
 
 
-def test_image_with_base_url() -> None:
+def test_image_source_can_be_replaced() -> None:
     md = "![다이어그램](images/diag.png)"
-    html = markdown_to_html(md, image_base_url="https://cdn.example.com")
+    html = markdown_to_html(md, image_source=lambda src: f"https://cdn.example.com/{src}")
     assert 'src="https://cdn.example.com/images/diag.png"' in html
 
 
@@ -193,12 +196,6 @@ def test_h3_interrupts_list() -> None:
     assert "<h3>작은 제목</h3>" in html
 
 
-def test_invalid_image_syntax() -> None:
-    from app.publishers.html_converter import _convert_image
-    result = _convert_image("not an image", "")
-    assert "<p>" in result
-
-
 def test_og_meta_tags_complete() -> None:
     content = "## 테스트"
     meta = {
@@ -248,3 +245,12 @@ def test_og_meta_tags_minimal() -> None:
     assert 'og:title' in html
     assert 'twitter:card' in html
     assert 'og:url' not in html  # blog_url 없으면 og:url 없음
+
+
+def test_json_ld_cannot_be_closed_by_the_title() -> None:
+    html = convert_for_tistory("본문", {"title": "</script><script>alert(1)</script>"})
+    assert "<script>alert(1)" not in html
+
+
+def test_blog_time_uses_the_blog_timezone() -> None:
+    assert blog_time(datetime(2026, 1, 1, 20, 0, 0)) == "2026-01-02T05:00:00+09:00"
