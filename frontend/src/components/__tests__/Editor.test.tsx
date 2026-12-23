@@ -11,7 +11,8 @@ import type { Article } from "../../types/article";
 vi.mock("../../api/client", () => ({
   api: {
     articles: {
-      updateContent: vi.fn().mockResolvedValue({ success: true }),
+      get: vi.fn().mockResolvedValue({ success: true, data: null }),
+      updateContent: vi.fn().mockResolvedValue({ success: true, data: { word_count: 1 } }),
       getContent: vi.fn().mockResolvedValue(null),
     },
   },
@@ -178,6 +179,23 @@ describe("Editor", () => {
       expect(useToastStore.getState().toasts.at(-1)?.message).toContain("디스크 공간 부족");
     });
     expect(screen.getByRole("textbox")).toHaveValue("# Updated");
+  });
+
+  it("keeps the editor open when more was typed while saving", async () => {
+    let finish: (response: never) => void = () => {};
+    vi.mocked(api.articles.updateContent).mockReturnValueOnce(
+      new Promise((resolve) => (finish = resolve)),
+    );
+    useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByRole("button", { name: "편집" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 하나" } });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 하나 둘" } });
+    finish({ success: true, data: { word_count: 1 } } as never);
+
+    await waitFor(() => expect(useArticleStore.getState().articleContent).toBe("# 하나"));
+    expect(screen.getByRole("textbox")).toHaveValue("# 하나 둘");
   });
 
   it("does not leak a draft into another article", () => {

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../api/client";
-import { reasonOf } from "../../api/errors";
-import { articleTitle, useArticleStore } from "../../stores/article-store";
+import { saveContent } from "../../services/article-content";
+import { articleTitle } from "../../stores/article-store";
 import { isDialogOpen } from "../../stores/dialog-store";
-import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
 import type { Article } from "../../types/article";
 import { ConfirmModal } from "../common/ConfirmModal";
@@ -20,8 +18,6 @@ interface EditSessionProps {
 export function EditSession({ article, saved, draft }: EditSessionProps) {
   const setEditDraft = useUIStore((s) => s.setEditDraft);
   const discardEditDraft = useUIStore((s) => s.discardEditDraft);
-  const setArticleContent = useArticleStore((s) => s.setArticleContent);
-  const addToast = useToastStore((s) => s.addToast);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const dirty = draft !== saved;
@@ -36,19 +32,11 @@ export function EditSession({ article, saved, draft }: EditSessionProps) {
   const save = useCallback(async () => {
     if (saving) return;
     setSaving(true);
-    try {
-      const res = await api.articles.updateContent(article.id, draft);
-      if (!res.success) throw new Error(res.error ?? "서버가 저장을 거부했습니다");
-      // 저장하는 동안 다른 글로 옮겼으면 그 글의 본문을 덮지 않는다.
-      if (useArticleStore.getState().activeArticle?.id === article.id) setArticleContent(draft);
-      close();
-      addToast({ type: "success", message: "저장 완료" });
-    } catch (err) {
-      addToast({ type: "error", message: `저장 실패: ${reasonOf(err)}` });
-    } finally {
-      setSaving(false);
-    }
-  }, [saving, article.id, draft, setArticleContent, close, addToast]);
+    const done = await saveContent(article.id, draft);
+    setSaving(false);
+    // 저장하는 사이에 더 쓴 것이 있으면 편집기를 닫지 않는다.
+    if (done && useUIStore.getState().editDrafts[article.id] === draft) close();
+  }, [saving, article.id, draft, close]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

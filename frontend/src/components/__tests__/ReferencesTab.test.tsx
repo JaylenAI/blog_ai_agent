@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ReferencesTab } from "../tabs/ReferencesTab";
 import { useArticleStore } from "../../stores/article-store";
 import { makeArticle, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
@@ -9,6 +9,7 @@ vi.mock("../../api/client", () => ({
   api: { articles: { getReferences: vi.fn() } },
 }));
 import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
 
 interface Reference {
   url: string;
@@ -57,18 +58,26 @@ describe("ReferencesTab", () => {
     vi.mocked(api.articles.getReferences).mockResolvedValue({ success: true, data: [] });
   });
 
-  it("renders empty state when no references", () => {
+  it("연 글이 없으면 무엇을 하면 되는지 말한다", () => {
     render(<ReferencesTab />);
-    expect(
-      screen.getByText("파이프라인 실행 후 자료가 표시됩니다"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("글을 열면 모은 자료가 보입니다")).toBeInTheDocument();
+  });
+
+  it("읽지 못한 것과 0건을 구분한다", async () => {
+    vi.mocked(api.articles.getReferences).mockRejectedValueOnce(new ApiError(500, "디스크 오류"));
+    useArticleStore.setState({ activeArticle: makeArticle() });
+    render(<ReferencesTab />);
+    expect(await screen.findByText("모은 자료를 불러오지 못했습니다: 디스크 오류")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("아직 모은 자료가 없습니다")).toBeInTheDocument();
   });
 
   it("renders empty state when research event has no references", async () => {
     openArticleWithEvents([makeResearchCompleteEvent([])]);
 
     render(<ReferencesTab />);
-    expect(await screen.findByText("파이프라인 실행 후 자료가 표시됩니다")).toBeInTheDocument();
+    expect(await screen.findByText("아직 모은 자료가 없습니다")).toBeInTheDocument();
   });
 
   it("다른 글로 옮기면 앞 글의 자료가 남지 않는다", async () => {
