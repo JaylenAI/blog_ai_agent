@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { reasonOf } from "../../api/errors";
-import { reloadContent } from "../../services/pipeline/run-effects";
+import { reloadContent } from "../../services/article-content";
 import { useArticleStore } from "../../stores/article-store";
 import { ErrorState } from "../common/ErrorState";
 import { LoadingSpinner } from "../common/LoadingSpinner";
