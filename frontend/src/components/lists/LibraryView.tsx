@@ -7,10 +7,8 @@ import { useArticleList, useArticleStats } from "../../hooks/use-article-list";
 import { useListFrame, useSteadyPage } from "../../hooks/use-list-frame";
 import { showArticle } from "../../services/article-actions";
 import { EMPTY_LIBRARY_FILTER, useListStore } from "../../stores/list-store";
-import type { Article } from "../../types/article";
 import { ArticleListNotice } from "../common/ArticleListNotice";
 import { Button } from "../common/Button";
-import { DeleteArticleDialog } from "../common/DeleteArticleDialog";
 import { Presence } from "../common/Presence";
 import { ArticleTable } from "./ArticleTable";
 import { BulkEditDialog } from "./BulkEditDialog";
@@ -43,7 +41,6 @@ export function LibraryView() {
   // 고른 글은 쪽을 넘기거나 다시 찾아도 그대로 남는다.
   const [selected, setSelected] = useState(NOTHING);
   const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState<Article | null>(null);
 
   const select = (articleIds: readonly number[], on: boolean) => {
     const next = new Set(selected);
@@ -112,10 +109,8 @@ export function LibraryView() {
           query={q}
           selected={selected}
           onSelect={select}
-          onDelete={setDeleting}
         />
       )}
-      <DeleteArticleDialog article={deleting} onClose={() => setDeleting(null)} />
       <Presence>
         {editing && (
           <BulkEditDialog

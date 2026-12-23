@@ -55,20 +55,22 @@ export function openAddressedArticle(articleId: number): Promise<void> {
   });
 }
 
-export async function deleteArticle(article: Article): Promise<void> {
+/** 글을 서버에서 지운다. 지웠으면 true. */
+export async function deleteArticle(article: Article): Promise<boolean> {
   const name = articleTitle(article);
   try {
     const res = await api.articles.delete(article.id);
     if (!res.success) throw new Error(res.error ?? "서버가 요청을 거부했습니다");
   } catch (err) {
     toastError(`「${name}」 글을 지우지 못했습니다`, err);
-    return;
+    return false;
   }
   forgetDraft(article.id);
+  useUIStore.getState().discardEditDraft(article.id);
   const { activeArticle, setActiveArticle, markArticlesChanged } = useArticleStore.getState();
   if (activeArticle?.id === article.id) setActiveArticle(null);
   markArticlesChanged();
-  useToastStore.getState().addToast({ type: "success", message: `「${name}」 글을 지웠습니다` });
+  return true;
 }
 
 export async function changeStatus(article: Article, status: ArticleStatus): Promise<void> {

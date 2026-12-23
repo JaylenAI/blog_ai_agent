@@ -12,8 +12,6 @@ import { useNotificationStore } from "../../stores/notification-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { initialsOf, useProfileStore } from "../../stores/profile-store";
 import { useUIStore } from "../../stores/ui-store";
-import type { Article } from "../../types/article";
-import { DeleteArticleDialog } from "../common/DeleteArticleDialog";
 import { DialogClose } from "../common/Dialog";
 import { Icons } from "../common/Icons";
 import { ArticleGroup } from "./sidebar/ArticleGroup";
@@ -29,7 +27,6 @@ export function Sidebar() {
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState("");
   const search = useSearchText(query, setQuery);
-  const [deleteTarget, setDeleteTarget] = useState<Article | null>(null);
   const unread = useNotificationStore((s) => s.notifications.filter((n) => !n.read).length);
 
   const toggleSearch = () => {
@@ -88,7 +85,6 @@ export function Sidebar() {
             groups={UNPUBLISHED}
             query={query}
             defaultOpen
-            onDelete={setDeleteTarget}
           />
           <ArticleGroup
             label="발행 완료"
@@ -96,7 +92,6 @@ export function Sidebar() {
             groups={PUBLISHED}
             query={query}
             defaultOpen={false}
-            onDelete={setDeleteTarget}
           />
           {view === "write" && (
             <SbRow
@@ -142,8 +137,6 @@ export function Sidebar() {
           <SbRow icon={<Icons.Cog />} label="종합 설정" onClick={() => openPanel("settings")} />
         </div>
       </div>
-
-      <DeleteArticleDialog article={deleteTarget} onClose={() => setDeleteTarget(null)} />
 
       <div className="sb-foot">
         <div className="avatar">{initialsOf(profile)}</div>

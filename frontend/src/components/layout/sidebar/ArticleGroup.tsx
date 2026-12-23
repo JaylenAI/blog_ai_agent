@@ -6,7 +6,6 @@ import { useArticleList } from "../../../hooks/use-article-list";
 import { showArticle } from "../../../services/article-actions";
 import { openLibrary } from "../../../services/lists";
 import { useArticleStore } from "../../../stores/article-store";
-import type { Article } from "../../../types/article";
 import { ArticleListNotice } from "../../common/ArticleListNotice";
 import { Button } from "../../common/Button";
 import { ArticleRow } from "./ArticleRow";
@@ -19,11 +18,10 @@ interface ArticleGroupProps {
   groups: readonly string[];
   query: string;
   defaultOpen: boolean;
-  onDelete: (article: Article) => void;
 }
 
 /** 사이드바의 글 묶음 하나. 최근 글 몇 편과 전체 수를 보여 준다. */
-export function ArticleGroup({ label, icon, groups, query, defaultOpen, onDelete }: ArticleGroupProps) {
+export function ArticleGroup({ label, icon, groups, query, defaultOpen }: ArticleGroupProps) {
   const [open, setOpen] = useState(defaultOpen);
   const activeId = useArticleStore((s) => s.activeArticle?.id);
   const list = useArticleList({
@@ -49,7 +47,7 @@ export function ArticleGroup({ label, icon, groups, query, defaultOpen, onDelete
         onClick={() => setOpen(!expanded)}
       />
       {expanded && (
-        <div className="article-group" aria-busy={list.loading}>
+        <div className="article-group" aria-busy={list.loading} data-stale={list.stale || undefined}>
           <ArticleListNotice
             list={list}
             searching={searching}
@@ -62,7 +60,6 @@ export function ArticleGroup({ label, icon, groups, query, defaultOpen, onDelete
               query={query}
               active={article.id === activeId}
               onOpen={() => showArticle(article)}
-              onDelete={() => onDelete(article)}
             />
           ))}
           {rest > 0 && (
