@@ -47,10 +47,8 @@ export function ArticleRow({ article, query, active, onOpen }: ArticleRowProps) 
         ) : (
           tags.length > 0 && (
             <div className="article-row-tags">
-              {tags.map((tag) => (
-                <span key={tag} className="article-tag-chip">#{tag}</span>
-              ))}
-              {hidden > 0 && <span className="article-tag-chip more">+{hidden}</span>}
+              <span className="article-row-tag-names">{tags.map((tag) => `#${tag}`).join("  ")}</span>
+              {hidden > 0 && <span className="more">+{hidden}</span>}
             </div>
           )
         )}

@@ -89,7 +89,7 @@ describe("Sidebar", () => {
   it("겹치는 태그는 한 번만 보여 준다", async () => {
     serverHas([makeListItem({ tags: ["캐시", "캐시", "AI"] })]);
     render(<Sidebar />);
-    expect(await screen.findAllByText("#캐시")).toHaveLength(1);
+    expect(await screen.findByText("#캐시 #AI")).toBeInTheDocument();
     expect(screen.queryByText("+1")).not.toBeInTheDocument();
   });
 

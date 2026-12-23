@@ -5,8 +5,6 @@ import { Badge, type Tone } from "../common/Badge";
 import { EmptyState } from "../common/EmptyState";
 import { Stat, StatGrid } from "../common/Stat";
 
-const MAX_POINTS = 3;
-
 const CHANGE_MARKS: Record<Exclude<OutlineChange, "same">, { label: string; tone: Tone }> = {
   added: { label: "추가", tone: "success" },
   renamed: { label: "제목 바뀜", tone: "accent" },
@@ -83,17 +81,17 @@ function OutlineComparison({ before, after }: { before: Outline; after: Outline 
 
 function OutlineItem({ section, change = "same" }: { section: OutlineSection; change?: OutlineChange }) {
   const { section_number: number, heading, key_points: points, images, estimated_words: words } = section;
-  const more = points.length - MAX_POINTS;
   return (
     <li className="outline-item" data-change={change}>
       <span className="outline-num">{number}.</span>
       <div>
         <div className="outline-h2">{heading}</div>
         {points.length > 0 && (
-          <div className="outline-key">
-            {points.slice(0, MAX_POINTS).join(" · ")}
-            {more > 0 && ` 외 ${more}건`}
-          </div>
+          <ul className="outline-points">
+            {points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
         )}
       </div>
       <span className="outline-tags">

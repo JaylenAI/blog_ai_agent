@@ -138,9 +138,9 @@ div.sb-row { cursor: default; }
 .article-group .undo-removal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 4px 8px 6px 38px; }
 .article-group .undo-phase { grid-row: 2; font-size: var(--fs-xs); }
 .article-group .undo-removal > .btn { grid-area: 1 / 2 / 3 / 3; align-self: center; }
-.article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 4px 6px 60px; }
-.article-tag-chip { font-size: var(--fs-xs); white-space: nowrap; color: var(--text-faint); }
-.article-tag-chip.more { color: var(--text-muted); }
+.article-row-tags { display: flex; gap: 8px; margin: 0 10px 6px 60px; font-size: var(--fs-xs); color: var(--text-faint); }
+.article-row-tag-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.article-row-tags .more { color: var(--text-muted); }
 .article-delete-btn { position: absolute; right: 8px; top: calc((var(--row-h) - var(--control-xs)) / 2); }
 /* 만드는 중이라 지울 수 없을 때도 가리키기 전에는 보이지 않는다. 보일 때는 제목이 자리를 비킨다. */
 .article-row-wrap:not(:hover) > .article-delete-btn:not(:focus-visible) { opacity: 0; }
