@@ -1,8 +1,9 @@
-import { isGateKey, stageInfo } from "../../constants/pipeline-stages";
+import { isGateKey, stageInfo, stageStatus } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { EventType, PipelineEvent } from "../../types/pipeline";
+import { reloadArticle } from "../article-actions";
 import { isOpen, reloadContent } from "../article-content";
 import { runIdOf } from "./run-state";
 import { loadValidations } from "./validations";
@@ -33,6 +34,8 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
 
   switch (event.event_type) {
     case "stage_start":
+      // 단계가 넘어가면 글의 상태와 제목이 바뀐다. 멈추면 듣던 쪽이 다시 읽는다.
+      void reloadArticle(articleId).catch(() => undefined);
       if (useArticleStore.getState().gateModal?.articleId === articleId) {
         useArticleStore.getState().closeGateModal();
       }
@@ -47,6 +50,13 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
           message: `「${name}」 Obsidian에 저장하지 못했습니다: ${String(event.data.obsidian_error)}`,
         });
       }
+      if (Array.isArray(event.data?.image_errors) && event.data.image_errors.length > 0) {
+        const reasons = [...new Set(event.data.image_errors.map(String))].join(" / ");
+        addToast({
+          type: "error",
+          message: `「${name}」 그리지 못한 그림이 있습니다: ${reasons}`,
+        });
+      }
       return;
     case "gate_pending": {
       if (!isGateKey(event.stage) || runId === null) return;
@@ -55,11 +65,11 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
       if (isOpen(articleId)) {
         useArticleStore.getState().openGateModal({ gate: event.stage, runId, articleId });
       } else {
-        addToast({ type: "info", message: `「${name}」 ${gate.name} 검수를 기다립니다` });
+        addToast({ type: "info", message: `「${name}」 ${gate.name}를 기다립니다` });
       }
       addNotification({
         type: "gate",
-        title: `${gate.name} 검수 대기`,
+        title: stageStatus(gate),
         message: name,
         ...ref,
       });

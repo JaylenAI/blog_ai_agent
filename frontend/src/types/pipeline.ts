@@ -76,6 +76,8 @@ export interface PipelineRun {
   error_message?: string;
   started_at: string | null;
   completed_at: string | null;
+  /** 단계마다 실제로 일한 시간(초) */
+  stage_durations: Record<string, number>;
 }
 
 export interface PipelineRunListItem extends PipelineRun {
@@ -96,4 +98,25 @@ export interface PipelineRunQuery extends PageQuery {
 export interface PipelineRunLog {
   run: PipelineRun;
   events: PipelineEvent[];
+}
+
+/** 글이 어떤 자료와 기준으로 만들어지는지. */
+export interface PipelineGuide {
+  sources: ResearchSource[];
+  /** 이보다 적게 모이면 글을 쓰지 않고 멈춘다. */
+  min_references: number;
+  checks: CheckItem[];
+}
+
+export interface ResearchSource {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export interface CheckItem {
+  category: ValidationItem["category"];
+  item: string;
+  /** 규칙으로 재는지, 모델에게 묻는지 */
+  by: "rule" | "model";
 }

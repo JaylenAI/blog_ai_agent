@@ -17,6 +17,7 @@ const clock = new Intl.DateTimeFormat(LOCALE, {
 
 /** 걸린 시간. 「3분 20초」, 한 시간이 넘으면 「1시간 5분」. */
 export function formatDuration(seconds: number): string {
+  if (seconds < 1) return "1초 미만";
   const total = Math.round(seconds);
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);

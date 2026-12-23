@@ -72,6 +72,7 @@ export const PipelineRunSchema = z.object({
   error_message: z.string().optional(),
   started_at: z.string().nullable(),
   completed_at: z.string().nullable(),
+  stage_durations: z.record(z.string(), z.number()),
 });
 
 export const PipelineRunListSchema = pageOf(
@@ -82,8 +83,18 @@ export const PipelineRunListSchema = pageOf(
   }),
 );
 
+const ValidationCategorySchema = z.enum(["style", "seo", "aeo", "geo"]);
+
+export const PipelineGuideSchema = z.object({
+  sources: z.array(z.object({ id: z.string(), label: z.string(), description: z.string() })),
+  min_references: z.number(),
+  checks: z.array(
+    z.object({ category: ValidationCategorySchema, item: z.string(), by: z.enum(["rule", "model"]) }),
+  ),
+});
+
 export const ValidationItemSchema = z.object({
-  category: z.enum(["style", "seo", "aeo", "geo"]),
+  category: ValidationCategorySchema,
   item: z.string(),
   passed: z.boolean(),
   score: z.number(),
