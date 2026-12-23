@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.pipeline.base import StageInput, StageOutput
+from app.pipeline.sources import RESEARCH_SOURCES
 from app.pipeline.stages.s2_researcher import ResearcherStage, _deduplicate
 from app.pipeline.subagents.base import Reference
 
@@ -143,24 +144,21 @@ async def test_researcher_handles_librarian_exception() -> None:
 
 async def test_researcher_all_librarians_fail() -> None:
     stage, _, mock_fm = _make_stage()
+    broken = [
+        MagicMock(
+            source_type=source.id,
+            search=AsyncMock(side_effect=RuntimeError("사용 한도 초과")),
+        )
+        for source in RESEARCH_SOURCES
+    ]
 
-    with patch.object(stage, "_librarians") as mock_libs:
-        mock_lib1 = AsyncMock()
-        mock_lib1.search.side_effect = RuntimeError("실패1")
-        mock_lib2 = AsyncMock()
-        mock_lib2.search.side_effect = RuntimeError("실패2")
-        mock_lib3 = AsyncMock()
-        mock_lib3.search.side_effect = RuntimeError("실패3")
-        mock_lib4 = AsyncMock()
-        mock_lib4.search.side_effect = RuntimeError("실패4")
-        mock_libs.__iter__ = lambda self: iter([
-            mock_lib1, mock_lib2, mock_lib3, mock_lib4
-        ])
-
+    with patch.object(stage, "_librarians", broken):
         result = await stage.execute(_make_input())
 
     assert result.success is False
     assert "최소 기준" in result.error
+    # 어디서 왜 못 찾았는지를 사람이 아는 이름으로 말한다. 이유가 같으면 묶는다.
+    assert result.error.endswith("공식 문서, GitHub, 영문 블로그, 국내 블로그: 사용 한도 초과")
     mock_fm.write_json.assert_called_once()
 
 

@@ -1,7 +1,7 @@
 import asyncio
 import time
 from dataclasses import replace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
 
@@ -83,7 +83,8 @@ async def test_single_stage_success() -> None:
     assert events[0].event_type == "stage_start"
     assert events[0].stage == "router"
     assert events[1].event_type == "stage_complete"
-    assert events[1].data == {"slug": "test", **RUN_REF}
+    # 단계에 걸린 시간을 함께 싣는다. 화면이 단계별 시간을 그대로 보여 준다.
+    assert events[1].data == {"slug": "test", "stage_seconds": ANY, **RUN_REF}
     assert events[2].event_type == "pipeline_complete"
 
 
