@@ -7,7 +7,6 @@ export { useUIStore, useArticleStore, useToastStore };
 export type { Toast };
 
 export type SidebarPanel = null | "pipelines" | "style-guide" | "tistory" | "subagents" | "skills" | "eval" | "mcp" | "dashboard" | "settings";
-export type EditorMode = "view" | "edit";
 
 type MergedState = ReturnType<typeof useUIStore.getState> &
   ReturnType<typeof useArticleStore.getState> &

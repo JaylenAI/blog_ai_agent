@@ -13,8 +13,7 @@ beforeEach(() => {
       accentHue: 255,
       sidebarPanel: null,
       publishKitOpen: false,
-      editorMode: "view",
-      editDraft: null,
+      editDrafts: {},
       userProfile: {
         displayName: "Jaylen H.",
         blogUrl: "jaylenhan.tistory.com",
@@ -35,8 +34,7 @@ describe("useUIStore", () => {
     expect(state.accentHue).toBe(255);
     expect(state.sidebarPanel).toBeNull();
     expect(state.publishKitOpen).toBe(false);
-    expect(state.editorMode).toBe("view");
-    expect(state.editDraft).toBeNull();
+    expect(state.editDrafts).toEqual({});
   });
 
   it("toggleSidebar flips sidebarOpen", () => {
@@ -93,28 +91,22 @@ describe("useUIStore", () => {
     expect(useUIStore.getState().publishKitOpen).toBe(false);
   });
 
-  it("setEditorMode to edit keeps editDraft undefined", () => {
-    act(() => useUIStore.getState().setEditorMode("edit"));
-    expect(useUIStore.getState().editorMode).toBe("edit");
-    expect(useUIStore.getState().editDraft).toBeUndefined();
-  });
-
-  it("setEditorMode to view clears editDraft", () => {
+  it("setEditDraft keeps one draft per article", () => {
     act(() => {
-      useUIStore.getState().setEditorMode("edit");
-      useUIStore.getState().setEditDraft("draft content");
+      useUIStore.getState().setEditDraft(1, "첫 글");
+      useUIStore.getState().setEditDraft(2, "둘째 글");
+      useUIStore.getState().setEditDraft(1, "첫 글 수정");
     });
-    expect(useUIStore.getState().editDraft).toBe("draft content");
-
-    act(() => useUIStore.getState().setEditorMode("view"));
-    expect(useUIStore.getState().editDraft).toBeNull();
+    expect(useUIStore.getState().editDrafts).toEqual({ 1: "첫 글 수정", 2: "둘째 글" });
   });
 
-  it("setEditDraft updates draft", () => {
-    act(() => useUIStore.getState().setEditDraft("새 초안"));
-    expect(useUIStore.getState().editDraft).toBe("새 초안");
-    act(() => useUIStore.getState().setEditDraft(null));
-    expect(useUIStore.getState().editDraft).toBeNull();
+  it("discardEditDraft removes only that article's draft", () => {
+    act(() => {
+      useUIStore.getState().setEditDraft(1, "첫 글");
+      useUIStore.getState().setEditDraft(2, "둘째 글");
+      useUIStore.getState().discardEditDraft(1);
+    });
+    expect(useUIStore.getState().editDrafts).toEqual({ 2: "둘째 글" });
   });
 
   it("initial userProfile has correct defaults", () => {

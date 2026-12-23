@@ -33,8 +33,7 @@ describe("useUIStore", () => {
       rightPanelTab: "pipeline",
       sidebarPanel: null,
       publishKitOpen: false,
-      editorMode: "view",
-      editDraft: null,
+      editDrafts: {},
     });
   });
 
@@ -83,28 +82,6 @@ describe("useUIStore", () => {
     expect(useUIStore.getState().publishKitOpen).toBe(true);
     useUIStore.getState().setPublishKitOpen(false);
     expect(useUIStore.getState().publishKitOpen).toBe(false);
-  });
-
-  it("setEditorMode switches modes and clears draft on view", () => {
-    useUIStore.getState().setEditDraft("# hello");
-    useUIStore.getState().setEditorMode("edit");
-    expect(useUIStore.getState().editorMode).toBe("edit");
-    useUIStore.getState().setEditorMode("view");
-    expect(useUIStore.getState().editorMode).toBe("view");
-    expect(useUIStore.getState().editDraft).toBeNull();
-  });
-});
-
-describe("useArticleStore", () => {
-  beforeEach(() => {
-    useArticleStore.setState({
-      activeArticle: null,
-      pipelineMode: "idle",
-      articles: [],
-      articleContent: null,
-      gateModal: null,
-      articlesLoading: false,
-    });
   });
 
   it("setActiveArticle clears articleContent", () => {

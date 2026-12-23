@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Editor } from "../editor/Editor";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
+import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
 import type { Article } from "../../types/article";
 
@@ -51,7 +52,7 @@ describe("Editor", () => {
       activeArticle: null,
     });
     usePipelineStore.getState().reset();
-    useUIStore.setState({ editorMode: "view", editDraft: null });
+    useUIStore.setState({ editDrafts: {} });
   });
 
   it("renders article title", () => {
@@ -110,39 +111,81 @@ describe("Editor", () => {
     expect(screen.getByLabelText("편집")).toBeInTheDocument();
   });
 
-  it("switches to edit mode on edit button click", () => {
+  it("opens the editor with the current content on edit click", () => {
     useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByLabelText("편집"));
-    expect(useUIStore.getState().editorMode).toBe("edit");
-  });
-
-  it("shows cancel and save buttons in edit mode", () => {
-    useArticleStore.setState({ articleContent: "# Content" });
-    useUIStore.setState({ editorMode: "edit", editDraft: "# Content" });
-    render(<Editor article={baseArticle} />);
+    expect(screen.getByRole("textbox")).toHaveValue("# Content");
     expect(screen.getByLabelText("편집 취소")).toBeInTheDocument();
     expect(screen.getByLabelText("저장")).toBeInTheDocument();
   });
 
-  it("cancels editing and returns to view mode", () => {
+  it("closes without asking when nothing changed", () => {
     useArticleStore.setState({ articleContent: "# Content" });
-    useUIStore.setState({ editorMode: "edit", editDraft: "# Content" });
     render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByLabelText("편집"));
     fireEvent.click(screen.getByLabelText("편집 취소"));
-    expect(useUIStore.getState().editorMode).toBe("view");
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("saves content via API", async () => {
-    useArticleStore.setState({ articleContent: "# Old" });
-    useUIStore.setState({ editorMode: "edit", editDraft: "# Updated" });
+  it("asks before throwing away unsaved changes", () => {
+    useArticleStore.setState({ articleContent: "# Content" });
     render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# 수정" } });
+    fireEvent.click(screen.getByLabelText("편집 취소"));
 
+    fireEvent.click(screen.getByRole("button", { name: "계속 편집" }));
+    expect(screen.getByRole("textbox")).toHaveValue("# 수정");
+
+    fireEvent.click(screen.getByLabelText("편집 취소"));
+    fireEvent.click(screen.getByRole("button", { name: "버리기" }));
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("saves the edited text and shows it", async () => {
+    useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
     fireEvent.click(screen.getByLabelText("저장"));
 
     await waitFor(() => {
       expect(api.articles.updateContent).toHaveBeenCalledWith(1, "# Updated");
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
+    expect(screen.getByTestId("md-renderer")).toHaveTextContent("# Updated");
+  });
+
+  it("keeps the draft and shows the reason when saving is refused", async () => {
+    vi.mocked(api.articles.updateContent).mockResolvedValueOnce({
+      success: false,
+      data: null,
+      error: "디스크 공간 부족",
+    } as never);
+    useArticleStore.setState({ activeArticle: baseArticle, articleContent: "# Old" });
+    render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
+    fireEvent.click(screen.getByLabelText("저장"));
+
+    await waitFor(() => {
+      expect(useToastStore.getState().toasts.at(-1)?.message).toContain("디스크 공간 부족");
+    });
+    expect(screen.getByRole("textbox")).toHaveValue("# Updated");
+  });
+
+  it("does not leak a draft into another article", () => {
+    useArticleStore.setState({ articleContent: "# A" });
+    const { rerender } = render(<Editor article={baseArticle} />);
+    fireEvent.click(screen.getByLabelText("편집"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "# A 수정" } });
+
+    rerender(<Editor article={{ ...baseArticle, id: 2 }} />);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    rerender(<Editor article={baseArticle} />);
+    expect(screen.getByRole("textbox")).toHaveValue("# A 수정");
   });
 
   it("uses topic as title when title is null", () => {
