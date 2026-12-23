@@ -19,7 +19,7 @@ from app.pipeline.validation_items import (
 )
 from app.schemas.validation import RewriteSummary
 from app.utils.drafts import Drafts
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import section_heading, split_sections
 
@@ -80,12 +80,12 @@ class ValidatorStage(Stage):
         stage_input: StageInput,
         on_progress: ProgressCallback | None = None,
     ) -> StageOutput:
-        content = self._fm.read_text(stage_input.slug, "final.md")
+        content = self._fm.read_text(stage_input.slug, CONTENT_FILE)
         if not content:
             return StageOutput(
                 stage_name=self.name,
                 success=False,
-                error="final.md를 찾을 수 없습니다",
+                error="검증할 본문이 없습니다",
             )
 
         brief = ArticleBrief.load(self._fm, stage_input)
@@ -97,14 +97,13 @@ class ValidatorStage(Stage):
         record = None
         if drafts:
             review, record = await self._improve(review, brief, drafts, on_progress)
-            latest = self._fm.read_text(stage_input.slug, "final.md") or content
+            latest = self._fm.read_text(stage_input.slug, CONTENT_FILE) or content
             if latest != content:
                 # 그 사이 사람이 고친 본문이 우선이다. 고쳐 쓴 것은 버리고 그 본문을 잰다.
                 review = await self._review(latest, brief, drafts, use_oracle=review.oracle_used)
                 record = None
             elif review.content != content:
-                self._fm.backup_content(stage_input.slug)
-                self._fm.write_text(stage_input.slug, "final.md", review.content)
+                self._fm.replace_content(stage_input.slug, review.content)
 
         critique = {
             "validations": review.items,

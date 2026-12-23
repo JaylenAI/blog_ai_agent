@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.config import settings
 from app.utils.file_manager import FileManager
 
 
@@ -94,19 +95,27 @@ def test_backup_content(tmp_path: Path) -> None:
     assert versions[0]["version_id"] == version_id
 
 
-def test_backup_content_max_versions(tmp_path: Path) -> None:
+def test_only_the_newest_versions_are_kept(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
-    fm.write_text("slug", "final.md", "content")
+    for i in range(settings.max_article_versions + 3):
+        fm.replace_content("slug", f"# {i}")
 
-    import time
-    ids = []
-    for _ in range(12):
-        vid = fm.backup_content("slug", max_versions=10)
-        ids.append(vid)
-        time.sleep(0.002)
+    kept = [fm.get_version_content("slug", v["version_id"]) for v in fm.list_versions("slug")]
+    newest = settings.max_article_versions + 1
+    assert kept == [f"# {i}" for i in range(newest, newest - settings.max_article_versions, -1)]
 
+
+def test_replacing_the_body_keeps_the_previous_one(tmp_path: Path) -> None:
+    fm = _make_manager(tmp_path)
+    fm.replace_content("slug", "# v1")
+    assert fm.list_versions("slug") == []
+
+    fm.replace_content("slug", "# v2")
+    fm.replace_content("slug", "# v2")
     versions = fm.list_versions("slug")
-    assert len(versions) == 10
+    assert [fm.get_version_content("slug", v["version_id"]) for v in versions] == ["# v1"]
+    assert fm.read_text("slug", "final.md") == "# v2"
+    assert fm.list_files("slug") == ["final.md"]
 
 
 def test_backup_content_no_final(tmp_path: Path) -> None:

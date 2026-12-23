@@ -147,10 +147,10 @@ async def test_generator_saves_final_md() -> None:
     stage, _, mock_fm = _make_stage()
     await stage.execute(_make_input())
 
-    write_calls = mock_fm.write_text.call_args_list
-    final_call = next(c for c in write_calls if c[0][1] == "final.md")
-    assert "들어가며" in final_call[0][2]
-    assert "AI의 기본 개념" in final_call[0][2]
+    slug, content = mock_fm.replace_content.call_args[0]
+    assert slug == "ai란-무엇인가"
+    assert "들어가며" in content
+    assert "AI의 기본 개념" in content
 
 
 async def test_generator_counts_diagrams() -> None:

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     obsidian_vault_path: str = ""
 
     sisyphus_dir: str = ".sisyphus"
+    # 글 하나에 남겨 두는 고치기 전 본문의 수. 넘으면 오래된 것부터 지운다.
+    max_article_versions: int = Field(default=10, ge=1)
     data_dir: Path = Path("data")
     style_guide_path: Path = REPOSITORY / "docs" / "style-guide" / "blog-style.md"
 

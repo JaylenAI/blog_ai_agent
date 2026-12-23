@@ -1,4 +1,7 @@
 import json
+import shutil
+import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -7,6 +10,9 @@ from app.utils.logger import get_logger
 from app.utils.text import count_characters
 
 logger = get_logger(__name__)
+
+# 지금 보이는 본문
+CONTENT_FILE = "final.md"
 
 
 class FileManager:
@@ -28,7 +34,10 @@ class FileManager:
     def write_text(self, slug: str, filename: str, content: str) -> Path:
         path = self.article_dir(slug) / filename
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        # 쓰다가 멈춰도 앞 내용이 반쯤 잘린 채 남지 않는다.
+        partial = path.with_name(f"{path.name}.part")
+        partial.write_text(content, encoding="utf-8")
+        partial.replace(path)
         logger.info("Wrote %s (%d bytes)", path, len(content))
         return path
 
@@ -95,8 +104,6 @@ class FileManager:
         return self.drawings_dir(slug) / f"{Path(key).name}.png"
 
     def delete_article_dir(self, slug: str) -> bool:
-        import shutil
-
         path = self._base / slug
         if not path.exists():
             return False
@@ -104,11 +111,14 @@ class FileManager:
         logger.info("Deleted article directory: %s", path)
         return True
 
-    def backup_content(self, slug: str, max_versions: int = 10) -> str | None:
-        import time
-        import uuid
+    def replace_content(self, slug: str, content: str) -> None:
+        """본문을 바꾼다. 있던 본문은 버전으로 남긴다."""
+        if self.read_text(slug, CONTENT_FILE) != content:
+            self.backup_content(slug)
+            self.write_text(slug, CONTENT_FILE, content)
 
-        content = self.read_text(slug, "final.md")
+    def backup_content(self, slug: str) -> str | None:
+        content = self.read_text(slug, CONTENT_FILE)
         if not content:
             return None
 
@@ -120,8 +130,7 @@ class FileManager:
         version_file.write_text(content, encoding="utf-8")
 
         existing = sorted(versions_dir.glob("*.md"), key=lambda f: f.stem)
-        while len(existing) > max_versions:
-            oldest = existing.pop(0)
+        for oldest in existing[: -settings.max_article_versions]:
             oldest.unlink()
             logger.info("Removed old version: %s", oldest)
 
@@ -161,7 +170,6 @@ class FileManager:
         content = self.get_version_content(slug, version_id)
         if content is None:
             return False
-        self.backup_content(slug)
-        self.write_text(slug, "final.md", content)
+        self.replace_content(slug, content)
         logger.info("Restored version %s for %s", version_id, slug)
         return True
