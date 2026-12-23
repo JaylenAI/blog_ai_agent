@@ -45,7 +45,8 @@ export const useArticleStore = create<ArticleState>((set) => ({
   setActiveArticle: (article) =>
     set((s) => ({
       activeArticle: article,
-      articleContent: null,
+      // 이미 열어 둔 글을 다시 고르면 본문을 새로 읽지 않으므로 지우지 않는다.
+      articleContent: article && s.activeArticle?.id === article.id ? s.articleContent : null,
       names: article ? { ...s.names, ...namesOf([article]) } : s.names,
     })),
   updateArticle: (article) =>
