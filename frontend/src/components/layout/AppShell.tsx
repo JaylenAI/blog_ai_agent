@@ -12,6 +12,7 @@ import { Launcher } from "../editor/Launcher";
 import { ToastContainer } from "../common/ToastContainer";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { startArticle, type StartOptions } from "../../services/pipeline/run-actions";
+import { loadValidations } from "../../services/pipeline/validations";
 
 const Editor = lazy(() =>
   import("../editor/Editor").then((m) => ({ default: m.Editor })),
@@ -82,6 +83,10 @@ export function AppShell() {
         if (fetchId === contentFetchId.current) setContentLoading(false);
       });
   }, [activeArticleId, setArticleContent]);
+
+  useEffect(() => {
+    if (activeArticleId !== undefined) void loadValidations(activeArticleId);
+  }, [activeArticleId]);
 
   const handleStart = useCallback(
     async (options: StartOptions) => {

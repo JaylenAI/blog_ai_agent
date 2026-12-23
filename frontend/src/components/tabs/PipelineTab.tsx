@@ -1,6 +1,7 @@
-import { useActiveRun, usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun, useValidation } from "../../stores/pipeline-store";
 import { useAppStore } from "../../stores/app-store";
 import { Icons } from "../common/Icons";
+import { ValidationStats } from "../validation/ValidationStats";
 import { PIPELINE_STAGES, type StageKey } from "../../constants/pipeline-stages";
 import { isBusy, waitingGate } from "../../services/pipeline/run-state";
 
@@ -132,36 +133,6 @@ function GenerateProgress() {
   );
 }
 
-function ValidateInline() {
-  const validationSummary = usePipelineStore(
-    (s) => s.validationSummary,
-  );
-  if (!validationSummary) return null;
-
-  return (
-    <div className="validate-grid" style={{ marginTop: 6 }}>
-      <div className="vstat pass">
-        <div className="label">PASS</div>
-        <div className="value" style={{ fontSize: 16 }}>
-          {validationSummary.passed}
-        </div>
-      </div>
-      <div className="vstat warn">
-        <div className="label">WARN</div>
-        <div className="value" style={{ fontSize: 16 }}>
-          {validationSummary.failed}
-        </div>
-      </div>
-      <div className="vstat">
-        <div className="label">점수</div>
-        <div className="value" style={{ fontSize: 16 }}>
-          {Math.round(validationSummary.score * 100)}%
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PipelineTab() {
   const run = useActiveRun();
   const articleId = useAppStore((s) => s.activeArticle?.id);
@@ -169,6 +140,7 @@ export function PipelineTab() {
   const gateModal = useAppStore((s) => s.gateModal);
   const pendingGate = waitingGate(run);
   const { runId } = run;
+  const report = useValidation(articleId)?.report;
 
   const completedStages = new Set<string>();
   for (const e of run.events) {
@@ -271,7 +243,8 @@ export function PipelineTab() {
               )}
 
               {(state === "active" || state === "done") &&
-                p.key === "validator" && (
+                p.key === "validator" &&
+                report && (
                   <div
                     className="pl-detail"
                     style={{
@@ -279,7 +252,7 @@ export function PipelineTab() {
                         state === "active" ? "block" : undefined,
                     }}
                   >
-                    <ValidateInline />
+                    <ValidationStats summary={report.summary} compact />
                   </div>
                 )}
             </div>
