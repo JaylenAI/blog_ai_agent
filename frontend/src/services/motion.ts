@@ -12,11 +12,17 @@ type MotionToken = "--t-enter" | "--t-done" | "--t-flash" | "--t-shake";
 /** 동작 줄이기를 켠 사람에게는 아무것도 움직이지 않는다. */
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** 한꺼번에 나타나는 줄 가운데 차례를 두는 수. 그 뒤는 함께 나타난다. */
+const MAX_STAGGERED = 8;
+
+const tokenOf = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const milliseconds = (time: string) => parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+
 function timingOf(token: MotionToken): KeyframeAnimationOptions {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const [time = "", ...easing] = value.split(" ");
-  const unit = time.endsWith("ms") ? 1 : 1000;
-  return { duration: parseFloat(time) * unit, easing: easing.join(" ") };
+  const [time = "", ...easing] = tokenOf(token).split(" ");
+  return { duration: milliseconds(time), easing: easing.join(" ") };
 }
 
 /** 스타일만으로 할 수 없는 움직임. 시작 모습이 그때그때 정해질 때만 쓴다. */
@@ -28,6 +34,18 @@ export function animate(
 ): void {
   if (!element.animate || isCalm()) return;
   element.animate(frames, { ...timingOf(token), ...options });
+}
+
+/** 새로 들어온 줄을 차례대로 나타나게 한다. */
+export function appear(elements: readonly Element[]): void {
+  if (elements.length === 0 || isCalm()) return;
+  const step = milliseconds(tokenOf("--stagger"));
+  elements.forEach((element, i) =>
+    animate(element, [{ opacity: 0 }, { opacity: 1 }], "--t-enter", {
+      delay: Math.min(i, MAX_STAGGERED - 1) * step,
+      fill: "backwards",
+    }),
+  );
 }
 
 /** 받아들이지 않은 입력을 알린다. 이유는 글자로 따로 적는다. */
