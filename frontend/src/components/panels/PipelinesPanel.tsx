@@ -3,10 +3,11 @@ import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
 import { useAppStore } from "../../stores/app-store";
 import { isStageKey, stageInfo } from "../../constants/pipeline-stages";
+import { formatDateTime } from "../../services/format-time";
 import { retryRun } from "../../services/pipeline/run-actions";
 import { RESUMABLE } from "../../services/pipeline/run-state";
 import type { PipelineRun, RunStatus } from "../../types/pipeline";
-import { STATUS_LABELS, formatTime } from "./shared";
+import { STATUS_LABELS } from "./shared";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { ErrorState } from "../common/ErrorState";
 
@@ -83,7 +84,7 @@ export function PipelinesPanel() {
                 </span>
               </td>
               <td>{isStageKey(r.current_stage) ? stageInfo(r.current_stage).name : r.current_stage}</td>
-              <td>{formatTime(r.started_at)}</td>
+              <td>{r.started_at ? formatDateTime(r.started_at) : "-"}</td>
               <td>
                 {CANCELLABLE.has(r.status) && (
                   <button

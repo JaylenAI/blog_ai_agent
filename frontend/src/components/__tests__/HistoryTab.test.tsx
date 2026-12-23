@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { HistoryTab } from "../tabs/HistoryTab";
 import { useArticleStore } from "../../stores/article-store";
+import { formatDateTime } from "../../services/format-time";
 import type { Article } from "../../types/article";
 
 const mockArticle: Article = {
@@ -27,8 +28,8 @@ const mockArticle: Article = {
 };
 
 const mockVersions = [
-  { version_id: "v1", timestamp: "2026-01-01 10:00", size: 2048, word_count: 500 },
-  { version_id: "v2", timestamp: "2026-01-02 14:30", size: 4096, word_count: 1200 },
+  { version_id: "v1", timestamp: "2026-01-01T01:00:00Z", size: 2048, word_count: 500 },
+  { version_id: "v2", timestamp: "2026-01-02T05:30:00Z", size: 4096, word_count: 1200 },
 ];
 
 const mockListVersions = vi.fn();
@@ -86,8 +87,8 @@ describe("HistoryTab", () => {
 
     render(<HistoryTab />);
     await waitFor(() => {
-      expect(screen.getByText("2026-01-01 10:00")).toBeInTheDocument();
-      expect(screen.getByText("2026-01-02 14:30")).toBeInTheDocument();
+      expect(screen.getByText(formatDateTime(mockVersions[0]!.timestamp))).toBeInTheDocument();
+      expect(screen.getByText(formatDateTime(mockVersions[1]!.timestamp))).toBeInTheDocument();
     });
     expect(screen.getByText(/500자/)).toBeInTheDocument();
     expect(screen.getByText(/1,200자/)).toBeInTheDocument();

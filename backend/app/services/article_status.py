@@ -1,9 +1,8 @@
 """글의 상태를 정하는 한 곳. 만드는 동안은 실행을 따르고, 그 밖에는 사람이 정한다."""
 
-from datetime import UTC, datetime
-
 from app.models.article import Article, ArticleStatus
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus, RunKind
+from app.utils.clock import utc_now
 
 _AT_STAGE = {
     PipelineStage.ROUTER: ArticleStatus.RESEARCHING,
@@ -38,7 +37,7 @@ def _status_of(article: Article, run: PipelineRun) -> ArticleStatus:
 def set_by_hand(article: Article, status: ArticleStatus) -> None:
     article.status = status
     if status == ArticleStatus.PUBLISHED:
-        article.published_at = article.published_at or datetime.now(UTC)
+        article.published_at = article.published_at or utc_now()
     elif not article.published_url:
         article.published_at = None
 

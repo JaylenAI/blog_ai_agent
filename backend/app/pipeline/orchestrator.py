@@ -3,13 +3,13 @@ import contextlib
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import replace
-from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus
 from app.pipeline.base import PipelineEvent, Stage, StageInput, StageOutput
+from app.utils.clock import utc_now
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -105,7 +105,7 @@ class PipelineOrchestrator:
         session: AsyncSession,
     ) -> AsyncGenerator[PipelineEvent, None]:
         pipeline_run.status = PipelineStatus.RUNNING
-        pipeline_run.started_at = pipeline_run.started_at or datetime.now(UTC)
+        pipeline_run.started_at = pipeline_run.started_at or utc_now()
         pipeline_run.error_message = ""
         await session.commit()
 
@@ -178,7 +178,7 @@ class PipelineOrchestrator:
             )
 
         pipeline_run.status = PipelineStatus.COMPLETED
-        pipeline_run.completed_at = datetime.now(UTC)
+        pipeline_run.completed_at = utc_now()
         await session.commit()
 
         yield PipelineEvent(

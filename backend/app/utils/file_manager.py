@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.config import settings
@@ -128,8 +129,6 @@ class FileManager:
         return version_id
 
     def list_versions(self, slug: str) -> list[dict]:
-        import time
-
         versions_dir = self._base / slug / "versions"
         if not versions_dir.exists():
             return []
@@ -144,7 +143,7 @@ class FileManager:
                 content = f.read_text(encoding="utf-8")
                 result.append({
                     "version_id": stem,
-                    "timestamp": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)),
+                    "timestamp": datetime.fromtimestamp(ts, UTC).isoformat(),
                     "size": len(content),
                     "word_count": count_characters(content),
                 })

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { reasonOf } from "../../api/errors";
 import { ARTICLE_STATUS } from "../../constants/article-status";
+import { formatDate } from "../../services/format-time";
 import { clearPublication, recordPublication } from "../../services/publish/publication";
 import type { Article } from "../../types/article";
 import type { PublishKit } from "../../types/publish";
@@ -45,7 +46,7 @@ export function PublicationBar({ articleId, kit, onChange }: PublicationBarProps
       <div className="pk-publication">
         <span className="pk-publication-done">
           <Icons.Check s={13} /> {ARTICLE_STATUS.published.label}
-          {kit.published_at && ` · ${new Date(kit.published_at).toLocaleDateString("ko-KR")}`}
+          {kit.published_at && ` · ${formatDate(kit.published_at)}`}
         </span>
         <a
           className="pk-publication-link"

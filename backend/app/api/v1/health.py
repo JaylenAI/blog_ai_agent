@@ -1,6 +1,5 @@
 import asyncio
 import shutil
-from datetime import UTC, datetime
 
 import httpx
 from fastapi import APIRouter, Depends
@@ -9,6 +8,7 @@ from app.config import settings
 from app.dependencies import get_user_settings
 from app.schemas.common import ApiResponse
 from app.services.user_settings import UserSettings
+from app.utils.clock import utc_now
 from app.version import VERSION
 
 router = APIRouter()
@@ -20,7 +20,7 @@ async def health_check() -> ApiResponse[dict]:
         success=True,
         data={
             "status": "healthy",
-            "timestamp": datetime.now(UTC).isoformat(),
+            "timestamp": utc_now().isoformat(),
             "version": VERSION,
         },
     )
@@ -109,7 +109,7 @@ async def health_detailed(
         success=True,
         data={
             "status": overall,
-            "timestamp": datetime.now(UTC).isoformat(),
+            "timestamp": utc_now().isoformat(),
             "version": VERSION,
             "checks": checks,
         },

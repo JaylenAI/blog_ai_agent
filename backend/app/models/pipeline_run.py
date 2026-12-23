@@ -4,10 +4,10 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, DateTime, Enum, Float, ForeignKey, Index, Text, text
+from sqlalchemy import JSON, Enum, Float, ForeignKey, Index, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin
+from app.models.base import Base, TimestampMixin, UtcDateTime
 
 if TYPE_CHECKING:
     from app.models.article import Article
@@ -73,8 +73,8 @@ class PipelineRun(TimestampMixin, Base):
     status: Mapped[PipelineStatus] = mapped_column(
         Enum(PipelineStatus), default=PipelineStatus.PENDING
     )
-    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     error_message: Mapped[str] = mapped_column(Text, default="")
     # 검수에서 돌려보내며 적은 수정 요청
     feedback: Mapped[str] = mapped_column(Text, default="", server_default="")

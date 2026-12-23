@@ -4,10 +4,10 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import JSON, DateTime, Enum, Index, String
+from sqlalchemy import JSON, Enum, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin
+from app.models.base import Base, TimestampMixin, UtcDateTime
 
 if TYPE_CHECKING:
     from app.models.pipeline_run import PipelineRun
@@ -59,9 +59,9 @@ class Article(TimestampMixin, Base):
     reference_count: Mapped[int] = mapped_column(default=0)
     section_count: Mapped[int] = mapped_column(default=0)
     thumbnail_path: Mapped[str] = mapped_column(String(500), default="")
-    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    published_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     published_url: Mapped[str] = mapped_column(String(PUBLISHED_URL_LENGTH), default="")
-    scheduled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    scheduled_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
     extra_meta: Mapped[dict] = mapped_column(JSON, default=dict)
 
     pipeline_runs: Mapped[list[PipelineRun]] = relationship(

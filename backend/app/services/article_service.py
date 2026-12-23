@@ -133,10 +133,8 @@ class ArticleService:
     async def find_dated(self) -> Sequence[Article]:
         return await self._repo.find_dated()
 
-    async def schedule(self, article_id: int, at: datetime | None) -> Article | None:
-        article = await self._repo.find_by_id(article_id)
-        if not article:
-            return None
+    async def schedule(self, article: Article, at: datetime | None) -> Article:
+        """발행하려는 날을 적어 둔다. 그날이 되어도 저절로 올라가지는 않는다."""
         article.scheduled_at = at
         return await self._repo.update(article)
 

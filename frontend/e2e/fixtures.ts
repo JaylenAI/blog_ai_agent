@@ -36,17 +36,19 @@ export const MOCK_ARTICLE = {
   excerpt: null,
 };
 
+const EVENT_TIME = "2026-05-21T00:00:00Z";
+
 export const SSE_EVENTS = {
   stageStart: (stage: string) =>
-    `data: ${JSON.stringify({ event_type: "stage_start", stage, message: `${stage} 시작`, data: { run_id: 1 } })}\n\n`,
+    `data: ${JSON.stringify({ event_type: "stage_start", stage, message: `${stage} 시작`, data: { run_id: 1 }, created_at: EVENT_TIME })}\n\n`,
   stageComplete: (stage: string) =>
-    `data: ${JSON.stringify({ event_type: "stage_complete", stage, message: `${stage} 완료`, data: {} })}\n\n`,
+    `data: ${JSON.stringify({ event_type: "stage_complete", stage, message: `${stage} 완료`, data: {}, created_at: EVENT_TIME })}\n\n`,
   gatePending: (gate: string) =>
-    `data: ${JSON.stringify({ event_type: "gate_pending", stage: gate, message: "게이트 대기", data: { run_id: 1 } })}\n\n`,
+    `data: ${JSON.stringify({ event_type: "gate_pending", stage: gate, message: "게이트 대기", data: { run_id: 1 }, created_at: EVENT_TIME })}\n\n`,
   pipelineComplete: () =>
-    `data: ${JSON.stringify({ event_type: "pipeline_complete", stage: "publisher", message: "파이프라인 완료", data: {} })}\n\n`,
+    `data: ${JSON.stringify({ event_type: "pipeline_complete", stage: "publisher", message: "파이프라인 완료", data: {}, created_at: EVENT_TIME })}\n\n`,
   stageError: (msg: string) =>
-    `data: ${JSON.stringify({ event_type: "stage_error", stage: "router", message: msg, data: {} })}\n\n`,
+    `data: ${JSON.stringify({ event_type: "stage_error", stage: "router", message: msg, data: {}, created_at: EVENT_TIME })}\n\n`,
 };
 
 export async function mockArticleAPIs(page: Page) {

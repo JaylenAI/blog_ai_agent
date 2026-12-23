@@ -219,7 +219,7 @@ curl -s http://localhost:8000/api/v1/health/detailed | python3 -m json.tool
 | **Pipeline** | `POST /api/v1/pipeline/start/stream` | 파이프라인 실행, 승인/거부, 재시도 (13개) |
 | **Formats** | `GET /api/v1/formats` | 9개 포맷 조회 + 주제별 추천 (3개) |
 | **Settings** | `GET /api/v1/settings/general` | 설정 조회/변경 + 스타일 가이드 (8개) |
-| **Calendar** | `GET /api/v1/calendar` | 발행 일정 조회/예약 (3개) |
+| **Calendar** | `GET /api/v1/calendar` | 발행일과 발행 예정일 조회 · 예정일 적기 (3개, 자동 발행 아님) |
 | **Webhooks** | `GET /api/v1/webhooks` | 웹훅 등록/토글/삭제 (4개) |
 
 ---

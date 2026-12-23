@@ -1,78 +1,38 @@
-from __future__ import annotations
-
-from datetime import datetime
+"""글마다 적어 두는 발행 예정일. Tistory 에는 사람이 직접 올리므로 저절로 발행하지는 않는다."""
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
 
-from app.dependencies import get_article_service
+from app.dependencies import get_article_or_404, get_article_service
+from app.models.article import Article
+from app.schemas.calendar import CalendarEntry, ScheduleRequest
 from app.schemas.common import ApiResponse
 from app.services.article_service import ArticleService
 
 router = APIRouter()
 
 
-class ScheduleRequest(BaseModel):
-    scheduled_at: datetime
-
-
-class CalendarEntry(BaseModel):
-    article_id: int
-    title: str
-    topic: str
-    status: str
-    scheduled_at: datetime | None
-    published_at: datetime | None
-
-
 @router.get("")
 async def get_calendar(
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[list[CalendarEntry]]:
-    entries = [
-        CalendarEntry(
-            article_id=a.id,
-            title=a.title,
-            topic=a.topic,
-            status=a.status.value,
-            scheduled_at=a.scheduled_at,
-            published_at=a.published_at,
-        )
-        for a in await service.find_dated()
-    ]
+    """발행일이나 발행 예정일이 있는 글을 날짜순으로."""
+    entries = [CalendarEntry.of(article) for article in await service.find_dated()]
     return ApiResponse(success=True, data=entries)
 
 
 @router.put("/{article_id}/schedule")
 async def schedule_article(
-    article_id: int,
     data: ScheduleRequest,
+    article: Article = Depends(get_article_or_404),
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[CalendarEntry]:
-    article = await service.schedule(article_id, data.scheduled_at)
-    if not article:
-        return ApiResponse(success=False, error="아티클을 찾을 수 없습니다")
-
-    return ApiResponse(
-        success=True,
-        data=CalendarEntry(
-            article_id=article.id,
-            title=article.title,
-            topic=article.topic,
-            status=article.status.value,
-            scheduled_at=article.scheduled_at,
-            published_at=article.published_at,
-        ),
-    )
+    scheduled = await service.schedule(article, data.scheduled_at)
+    return ApiResponse(success=True, data=CalendarEntry.of(scheduled))
 
 
 @router.delete("/{article_id}/schedule")
 async def unschedule_article(
-    article_id: int,
+    article: Article = Depends(get_article_or_404),
     service: ArticleService = Depends(get_article_service),
-) -> ApiResponse[dict]:
-    article = await service.schedule(article_id, None)
-    if not article:
-        return ApiResponse(success=False, error="아티클을 찾을 수 없습니다")
-
-    return ApiResponse(success=True, data={"article_id": article_id, "scheduled_at": None})
+) -> ApiResponse[CalendarEntry]:
+    return ApiResponse(success=True, data=CalendarEntry.of(await service.schedule(article, None)))

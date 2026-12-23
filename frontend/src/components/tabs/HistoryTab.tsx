@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
+import { formatDateTime } from "../../services/format-time";
 import { useAppStore } from "../../stores/app-store";
 import { Icons } from "../common/Icons";
 import { LoadingSpinner } from "../common/LoadingSpinner";
@@ -128,7 +129,7 @@ export function HistoryTab() {
       {versions.map((v) => (
         <div key={v.version_id} className="history-row">
           <div className="history-info">
-            <div className="history-time">{v.timestamp}</div>
+            <div className="history-time">{formatDateTime(v.timestamp)}</div>
             <div className="history-meta">
               {v.word_count.toLocaleString()}자 ·{" "}
               {(v.size / 1024).toFixed(1)}KB
