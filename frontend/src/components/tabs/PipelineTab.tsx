@@ -1,186 +1,117 @@
-import { useActiveRun, useValidation } from "../../stores/pipeline-store";
+import type { GateKey, StageKey } from "../../constants/pipeline-stages";
+import { isBusy, waitingGate, type ArticleRun } from "../../services/pipeline/run-state";
+import { sectionText } from "../../services/pipeline/run-text";
+import { stageProgress, type StageState } from "../../services/pipeline/stage-rows";
 import { useArticleStore } from "../../stores/article-store";
+import { useActiveRun, useValidation } from "../../stores/pipeline-store";
 import { Button } from "../common/Button";
 import { Icons } from "../common/Icons";
 import { ProgressLine } from "../common/ProgressLine";
+import { ConnectionLine } from "../run/ConnectionLine";
+import { EventLog } from "../run/EventLog";
+import { ResearchCells } from "../run/ResearchCells";
+import { StageRow } from "../run/StageRow";
+import { StageTimes } from "../run/StageTimes";
 import { RewriteProgressLine } from "../validation/RewriteProgressLine";
 import { ValidationStats } from "../validation/ValidationStats";
-import { PIPELINE_STAGES, type StageKey } from "../../constants/pipeline-stages";
-import { formatClock } from "../../services/format-time";
-import { isBusy, waitingGate } from "../../services/pipeline/run-state";
 
-function LibrarianCards() {
-  const { events } = useActiveRun();
-  const librarians = [
-    { id: "official", name: "librarian-official" },
-    { id: "github", name: "librarian-github" },
-    { id: "blog-en", name: "librarian-blog-en" },
-    { id: "blog-kr", name: "librarian-blog-kr" },
-  ] as const;
-
-  return (
-    <div className="lib-grid">
-      {librarians.map((l) => {
-        const completeEvent = events.find(
-          (e) =>
-            e.event_type === "stage_complete" &&
-            e.stage === "researcher" &&
-            e.data?.librarian === l.id,
-        );
-        const done = Boolean(completeEvent);
-        const count =
-          (completeEvent?.data?.reference_count as number | undefined) ??
-          0;
-
-        return (
-          <div
-            key={l.id}
-            className={`lib-card ${done ? "done" : "busy"}`}
-          >
-            <div className="lib-name">{l.name}</div>
-            <div className="lib-stat">
-              {done ? `${count}건 · OK` : "수집 중…"}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function EventLog() {
-  const { events } = useActiveRun();
-  const recentEvents = events.slice(-7);
-
-  if (recentEvents.length === 0) return null;
-
-  return (
-    <div className="log-stream">
-      {recentEvents.map((e) => (
-        <div key={e.id}>
-          <span className="ts">{formatClock(e.created_at)}</span>
-          <span className="tag">{e.stage.toUpperCase()}</span>
-          <span className={e.event_type === "stage_complete" ? "ok" : ""}>{e.message}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function GenerateProgress() {
-  const { sectionProgress: progress } = useActiveRun();
-  if (!progress || progress.totalSections === 0) return null;
-  const heading = progress.currentHeading && ` · ${progress.currentHeading}`;
-  const text =
-    progress.status === "writing"
-      ? `섹션 ${progress.currentSection}/${progress.totalSections} 작성 중${heading}`
-      : `섹션 ${progress.completedSections}/${progress.totalSections} 완료${heading}`;
-  return <ProgressLine text={text} done={progress.completedSections} total={progress.totalSections} />;
-}
-
+/** 연 글을 만드는 과정. */
 export function PipelineTab() {
-  const run = useActiveRun();
   const articleId = useArticleStore((s) => s.activeArticle?.id);
-  const openGateModal = useArticleStore((s) => s.openGateModal);
-  const gateModal = useArticleStore((s) => s.gateModal);
-  const pendingGate = waitingGate(run);
-  const { runId } = run;
-  const report = useValidation(articleId)?.report;
+  const run = useActiveRun();
+  // 글이나 실행이 바뀌면 새로 그린다. 지난 일을 방금 일어난 것처럼 보이지 않게 한다.
+  return <RunProgress key={`${articleId}:${run.runId}`} articleId={articleId} run={run} />;
+}
 
-  const completedStages = new Set<string>();
-  for (const e of run.events) {
-    if (e.event_type === "stage_start") completedStages.delete(e.stage);
-    if (e.event_type === "stage_complete" && !e.data?.librarian) completedStages.add(e.stage);
-  }
-  const currentIndex = PIPELINE_STAGES.findIndex((s) => s.key === run.stage);
+interface RunProgressProps {
+  articleId: number | undefined;
+  run: ArticleRun;
+}
 
-  const stageState = (key: StageKey, index: number) => {
-    if (run.stage === key && !completedStages.has(key)) {
-      if (run.status === "failed" || run.status === "interrupted") return "error";
-      if (isBusy(run) || pendingGate === key) return "active";
-      if (run.status === "completed") return "done";
-    }
-    // 검수 단계는 완료 이벤트를 보내지 않는다 — 뒤 단계로 넘어갔으면 통과한 것이다.
-    if (completedStages.has(key) || (currentIndex >= 0 && index < currentIndex)) return "done";
-    return "queued";
-  };
-
+function RunProgress({ articleId, run }: RunProgressProps) {
+  const ended = !isBusy(run) && waitingGate(run) === null;
   return (
-    <div className="pl-stages">
-        {PIPELINE_STAGES.map((p, index) => {
-          const state = stageState(p.key, index);
-          const cls = [
-            "pl-stage",
-            state,
-            p.gate ? "gate" : "",
-            state === "done" && p.gate ? "passed" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
+    <>
+      <ConnectionLine reconnecting={isBusy(run) && run.reconnecting} />
+      <ol className="pl-stages">
+        {stageProgress(run).map(({ stage, state }) => (
+          <StageRow
+            key={stage.key}
+            stage={stage}
+            state={state}
+            startedAt={run.status === "running" ? run.stageStartedAt : null}
+            seconds={run.stageSeconds[stage.key]}
+          >
+            {stageDetail(stage.key, state, run, articleId)}
+          </StageRow>
+        ))}
+      </ol>
+      {ended && <StageTimes seconds={run.stageSeconds} />}
+      <EventLog events={run.events} />
+    </>
+  );
+}
 
-          const isPending = pendingGate === p.key;
+/** 단계 아래에 펼쳐 보이는 것. 없으면 null. */
+function stageDetail(
+  key: StageKey,
+  state: StageState,
+  run: ArticleRun,
+  articleId: number | undefined,
+) {
+  const active = state === "active";
+  if (key === "researcher") {
+    const failed = Object.values(run.research).some(({ error }) => error);
+    return active || failed ? <ResearchCells research={run.research} searching={active} /> : null;
+  }
+  if (!active || articleId === undefined) return null;
+  switch (key) {
+    case "gate_one":
+    case "gate_two":
+      return <OpenGate gate={key} runId={run.runId} articleId={articleId} />;
+    case "generator":
+      return <SectionLine progress={run.sectionProgress} />;
+    case "validator":
+      return <ValidatorDetail articleId={articleId} rewrite={run.rewrite} />;
+    default:
+      return null;
+  }
+}
 
-          return (
-            <div key={p.key} className={cls}>
-              <span className="pl-icon">
-                {state === "done" ? (
-                  <Icons.Check s={11} w={2.5} />
-                ) : p.gate ? (
-                  <Icons.Lock s={10} w={2} />
-                ) : (
-                  <span className="pl-num">{p.num ?? "·"}</span>
-                )}
-              </span>
-              <div className="pl-title">
-                {p.num && (
-                  <span className="step">Stage {p.num}</span>
-                )}
-                <span>{p.name}</span>
-              </div>
-              <div className="pl-meta">
-                {p.desc} · {p.expected}
-              </div>
+interface OpenGateProps {
+  gate: GateKey;
+  runId: number | null;
+  articleId: number;
+}
 
-              {pendingGate && isPending && runId !== null && articleId !== undefined && (
-                <div className="pl-detail">
-                  <Button
-                    tone="primary"
-                    icon={<Icons.Eye s={13} />}
-                    onClick={() => openGateModal({ gate: pendingGate, runId, articleId })}
-                    disabled={gateModal !== null}
-                  >
-                    {p.key === "gate_one" ? "아웃라인 검수 열기" : "최종 검수 열기"}
-                  </Button>
-                </div>
-              )}
+function OpenGate({ gate, runId, articleId }: OpenGateProps) {
+  const openGateModal = useArticleStore((s) => s.openGateModal);
+  const opened = useArticleStore((s) => s.gateModal !== null);
+  if (runId === null) return null;
+  return (
+    <Button
+      tone="primary"
+      icon={<Icons.Eye s={13} />}
+      onClick={() => openGateModal({ gate, runId, articleId })}
+      disabled={opened}
+    >
+      {gate === "gate_one" ? "아웃라인 검수 열기" : "최종 검수 열기"}
+    </Button>
+  );
+}
 
-              {state === "active" && p.key === "researcher" && (
-                <div className="pl-detail">
-                  <LibrarianCards />
-                  <EventLog />
-                </div>
-              )}
+function SectionLine({ progress }: { progress: ArticleRun["sectionProgress"] }) {
+  if (!progress || progress.totalSections === 0) return null;
+  const { completedSections, totalSections } = progress;
+  return <ProgressLine text={sectionText(progress)} done={completedSections} total={totalSections} />;
+}
 
-              {state === "active" && p.key === "generator" && (
-                <div className="pl-detail">
-                  <GenerateProgress />
-                </div>
-              )}
-
-              {state === "active" && p.key === "validator" && run.rewrite && (
-                <div className="pl-detail">
-                  <RewriteProgressLine rewrite={run.rewrite} />
-                </div>
-              )}
-
-              {state === "active" && p.key === "validator" && report && (
-                <div className="pl-detail">
-                  <ValidationStats summary={report.summary} compact />
-                </div>
-              )}
-            </div>
-          );
-        })}
-    </div>
+function ValidatorDetail({ articleId, rewrite }: { articleId: number; rewrite: ArticleRun["rewrite"] }) {
+  const report = useValidation(articleId)?.report;
+  return (
+    <>
+      {rewrite && <RewriteProgressLine rewrite={rewrite} />}
+      {report && <ValidationStats summary={report.summary} compact />}
+    </>
   );
 }
