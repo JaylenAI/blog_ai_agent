@@ -20,9 +20,11 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(entry, ensure_ascii=False)
 
 
-def setup_logging() -> None:
-    level = getattr(logging, settings.log_level.upper(), logging.INFO)
+def set_log_level(level: str) -> None:
+    logging.getLogger().setLevel(level.upper())
 
+
+def setup_logging(level: str) -> None:
     if settings.log_format == "json":
         formatter: logging.Formatter = JsonFormatter()
     else:
@@ -35,9 +37,9 @@ def setup_logging() -> None:
     handler.setFormatter(formatter)
 
     root = logging.getLogger()
-    root.setLevel(level)
     root.handlers.clear()
     root.addHandler(handler)
+    set_log_level(level)
 
     logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 

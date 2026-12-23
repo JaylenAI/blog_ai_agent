@@ -12,8 +12,12 @@ from app.api.router import api_router
 from app.config import settings
 from app.db.migrate import upgrade_database
 from app.db.session import async_session_factory
+from app.exceptions import DomainError
 from app.formats import get_format_registry
-from app.utils.logger import get_logger, setup_logging
+from app.services.legacy_files import adopt_legacy_settings
+from app.services.user_settings import UserSettings
+from app.utils.logger import get_logger, set_log_level, setup_logging
+from app.version import VERSION
 
 logger = get_logger(__name__)
 
@@ -22,7 +26,9 @@ _shutdown_event = asyncio.Event()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    setup_logging()
+    setup_logging(settings.log_level)
+    adopt_legacy_settings()
+    _apply_saved_log_level()
     await upgrade_database()
     registry = get_format_registry()
     logger.info(
@@ -35,6 +41,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await _pause_running_pipelines()
     _shutdown_event.set()
     logger.info("Blog AI Agent 종료 완료")
+
+
+def _apply_saved_log_level() -> None:
+    """설정 파일이 깨져 있어도 서버는 떠야 한다. 이유는 화면의 설정 창이 알려 준다."""
+    try:
+        set_log_level(UserSettings().general.log_level)
+    except DomainError as e:
+        logger.error("%s", e)
 
 
 async def _pause_running_pipelines() -> None:
@@ -54,7 +68,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Blog AI Agent",
         description="AI 기반 블로그 자동화 플랫폼",
-        version="0.1.0",
+        version=VERSION,
         lifespan=lifespan,
     )
 
