@@ -9,7 +9,7 @@ from app.utils.text import fingerprint
 
 
 class ContentService:
-    """본문을 바꾸는 길은 여기 하나다. 이전 판, 글자와 그림 수, 내보낸 HTML, 검색 색인이 함께 움직인다."""
+    """본문을 바꾸는 길은 여기 하나다. 이전 판, 숫자, 내보낸 HTML, 검색 색인이 함께 움직인다."""
 
     def __init__(
         self,
