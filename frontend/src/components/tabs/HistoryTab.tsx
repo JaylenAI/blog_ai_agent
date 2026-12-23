@@ -1,164 +1,119 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
+import { dataOf } from "../../api/response";
+import { useLoaded } from "../../hooks/use-loaded";
+import { restoreVersion } from "../../services/article-content";
 import { formatDateTime } from "../../services/format-time";
+import { isBusy } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
-import { useToastStore } from "../../stores/toast-store";
+import { useActiveRun } from "../../stores/pipeline-store";
+import type { ArticleVersion } from "../../types/article";
+import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
-import { LoadingSpinner } from "../common/LoadingSpinner";
-import { ErrorState } from "../common/ErrorState";
+import { LoadedView } from "../common/LoadedView";
 
-interface VersionEntry {
-  version_id: string;
-  timestamp: string;
-  size: number;
-  word_count: number;
+const PREVIEW_CHARS = 500;
+
+function describe({ timestamp, word_count }: ArticleVersion): string {
+  return `${formatDateTime(timestamp)} · ${word_count.toLocaleString()}자`;
 }
 
 export function HistoryTab() {
-  const activeArticle = useArticleStore((s) => s.activeArticle);
-  const setArticleContent = useArticleStore((s) => s.setArticleContent);
-  const addToast = useToastStore((s) => s.addToast);
-  const [versions, setVersions] = useState<VersionEntry[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [fetchError, setFetchError] = useState(false);
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  if (articleId === undefined) {
+    return <div className="empty">글을 열면 저장된 버전이 보입니다</div>;
+  }
+  return <Versions key={articleId} articleId={articleId} />;
+}
+
+function Versions({ articleId }: { articleId: number }) {
+  const load = useCallback(() => dataOf(api.articles.listVersions(articleId)), [articleId]);
+  const versions = useLoaded(
+    load,
+    useArticleStore((s) => s.revision),
+  );
+  const writing = isBusy(useActiveRun());
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [previewContent, setPreviewContent] = useState<string | null>(
-    null,
-  );
-
-  const fetchVersions = useCallback(async () => {
-    if (!activeArticle) return;
-    setLoading(true);
-    setFetchError(false);
-    try {
-      const res = await api.articles.listVersions(activeArticle.id);
-      if (res.success && res.data) {
-        setVersions(res.data as VersionEntry[]);
-      }
-    } catch {
-      setFetchError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeArticle]);
-
-  useEffect(() => {
-    void fetchVersions();
-  }, [fetchVersions]);
-
-  const handlePreview = useCallback(
-    async (versionId: string) => {
-      if (!activeArticle) return;
-      if (previewId === versionId) {
-        setPreviewId(null);
-        setPreviewContent(null);
-        return;
-      }
-      try {
-        const content = await api.articles.getVersionContent(
-          activeArticle.id,
-          versionId,
-        );
-        setPreviewId(versionId);
-        setPreviewContent(content);
-      } catch {
-        addToast({ type: "error", message: "버전 미리보기 로드 실패" });
-      }
-    },
-    [activeArticle, previewId],
-  );
-
-  const handleRestore = useCallback(
-    async (versionId: string) => {
-      if (!activeArticle) return;
-      try {
-        const res = await api.articles.restoreVersion(
-          activeArticle.id,
-          versionId,
-        );
-        if (res.success) {
-          const content = await api.articles.getContent(
-            activeArticle.id,
-          );
-          if (content) setArticleContent(content);
-          addToast({ type: "success", message: "버전 복원 완료" });
-          void fetchVersions();
-        }
-      } catch {
-        addToast({ type: "error", message: "복원 실패" });
-      }
-    },
-    [activeArticle, setArticleContent, addToast, fetchVersions],
-  );
-
-  if (!activeArticle) {
-    return <div className="empty">아티클을 선택해 주세요</div>;
-  }
-
-  if (loading) {
-    return <LoadingSpinner message="버전 이력 불러오는 중..." />;
-  }
-
-  if (fetchError) {
-    return <ErrorState message="버전 이력을 불러올 수 없습니다." onRetry={fetchVersions} />;
-  }
-
-  if (versions.length === 0) {
-    return (
-      <div className="empty">
-        저장된 버전이 없습니다. 편집 후 저장하면 자동으로
-        백업됩니다.
-      </div>
-    );
-  }
+  const [restoring, setRestoring] = useState<ArticleVersion | null>(null);
 
   return (
-    <div>
-      <div
-        style={{
-          fontSize: 12,
-          color: "var(--text-muted)",
-          marginBottom: 10,
-        }}
-      >
-        총{" "}
-        <strong style={{ color: "var(--text)" }}>
-          {versions.length}개
-        </strong>{" "}
-        버전 (최대 10개 보관)
-      </div>
-      {versions.map((v) => (
-        <div key={v.version_id} className="history-row">
-          <div className="history-info">
-            <div className="history-time">{formatDateTime(v.timestamp)}</div>
-            <div className="history-meta">
-              {v.word_count.toLocaleString()}자 ·{" "}
-              {(v.size / 1024).toFixed(1)}KB
-            </div>
+    <LoadedView loaded={versions} what="저장된 버전을">
+      {(list) =>
+        list.length === 0 ? (
+          <div className="empty">
+            저장된 버전이 없습니다. 본문을 고쳐 저장하면 그 전 본문이 여기에 남습니다.
           </div>
-          <div className="history-actions">
-            <button
-              className="history-btn"
-              onClick={() => handlePreview(v.version_id)}
-              title="미리보기"
-            >
-              <Icons.Eye s={11} />
-            </button>
-            <button
-              className="history-btn restore"
-              onClick={() => handleRestore(v.version_id)}
-              title="이 버전으로 복원"
-            >
-              복원
-            </button>
-          </div>
-          {previewId === v.version_id && previewContent && (
-            <pre className="history-preview">
-              {previewContent.slice(0, 500)}...
-            </pre>
-          )}
-        </div>
-      ))}
+        ) : (
+          <>
+            <p className="history-summary">
+              고치기 전 본문 <strong>{list.length}개</strong>
+              {writing && " · 글을 만드는 동안에는 되돌릴 수 없습니다"}
+            </p>
+            {list.map((version) => {
+              const { version_id: id } = version;
+              const open = previewId === id;
+              return (
+                <div key={id} className="history-row">
+                  <div className="history-info">
+                    <div className="history-time">{formatDateTime(version.timestamp)}</div>
+                    <div className="history-meta">{version.word_count.toLocaleString()}자</div>
+                  </div>
+                  <div className="history-actions">
+                    <button
+                      type="button"
+                      className="history-btn"
+                      aria-label={`${describe(version)} 미리보기`}
+                      aria-expanded={open}
+                      title="미리보기"
+                      onClick={() => setPreviewId(open ? null : id)}
+                    >
+                      <Icons.Eye s={11} />
+                    </button>
+                    <button
+                      type="button"
+                      className="history-btn restore"
+                      aria-label={`${describe(version)} 버전으로 되돌리기`}
+                      disabled={writing}
+                      onClick={() => setRestoring(version)}
+                    >
+                      되돌리기
+                    </button>
+                  </div>
+                  {open && <Preview articleId={articleId} versionId={id} />}
+                </div>
+              );
+            })}
+            {restoring && (
+              <ConfirmModal
+                title="이전 본문으로 되돌리기"
+                message={`${describe(restoring)} 본문으로 되돌립니다. 지금 본문은 버전으로 남습니다.`}
+                confirmLabel="되돌리기"
+                onConfirm={() => {
+                  void restoreVersion(articleId, restoring.version_id);
+                  setRestoring(null);
+                }}
+                onCancel={() => setRestoring(null)}
+              />
+            )}
+          </>
+        )
+      }
+    </LoadedView>
+  );
+}
+
+function Preview({ articleId, versionId }: { articleId: number; versionId: string }) {
+  const load = useCallback(
+    async () => (await api.articles.getVersionContent(articleId, versionId)) ?? "",
+    [articleId, versionId],
+  );
+  return (
+    <div className="history-preview">
+      <LoadedView loaded={useLoaded(load)} what="이 버전의 본문을">
+        {(content) =>
+          content.length > PREVIEW_CHARS ? `${content.slice(0, PREVIEW_CHARS)}…` : content
+        }
+      </LoadedView>
     </div>
   );
 }

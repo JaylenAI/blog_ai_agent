@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
+import { api } from "../../api/client";
+import { dataOf } from "../../api/response";
+import { useLoaded } from "../../hooks/use-loaded";
+import { lastEvent } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
-import { api } from "../../api/client";
 import type { ReferenceItem } from "../../types/publish";
-import { lastEvent } from "../../services/pipeline/run-state";
 import { Icons } from "../common/Icons";
-
-const NO_REFERENCES: readonly ReferenceItem[] = [];
+import { LoadedView } from "../common/LoadedView";
 
 function safeHostname(url: string): string {
   try {
@@ -16,91 +17,71 @@ function safeHostname(url: string): string {
   }
 }
 
-export function ReferencesTab() {
-  const selectedArticleId = useArticleStore((s) => s.activeArticle?.id);
-  const { events } = useActiveRun();
-  const [savedReferences, setSavedReferences] = useState<readonly ReferenceItem[]>(NO_REFERENCES);
-  const [loading, setLoading] = useState(false);
+function relevanceClass(score: number): string {
+  if (score >= 5) return "r5";
+  return score >= 4 ? "r4" : "r3";
+}
 
-  const liveReferences = useMemo(() => {
+export function ReferencesTab() {
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const { events } = useActiveRun();
+  // 방금 모은 자료는 서버에 다시 묻지 않고 보여 준다.
+  const live = useMemo(() => {
     const researched = lastEvent(
       events,
       (e) => e.event_type === "stage_complete" && e.stage === "researcher",
     );
-    return (researched?.data?.references ?? NO_REFERENCES) as readonly ReferenceItem[];
+    return (researched?.data?.references ?? []) as readonly ReferenceItem[];
   }, [events]);
-  const hasLive = liveReferences.length > 0;
-  const references = hasLive ? liveReferences : savedReferences;
 
-  useEffect(() => {
-    // 글을 바꾸면 앞 글의 자료가 남지 않게 먼저 비운다.
-    setSavedReferences(NO_REFERENCES);
-    if (hasLive || !selectedArticleId) return;
+  if (articleId === undefined) return <div className="empty">글을 열면 모은 자료가 보입니다</div>;
+  if (live.length > 0) return <ReferenceList references={live} />;
+  return <SavedReferences key={articleId} articleId={articleId} />;
+}
 
-    let cancelled = false;
-    setLoading(true);
-    api.articles
-      .getReferences(selectedArticleId)
-      .then((res) => {
-        if (!cancelled && res.data) setSavedReferences(res.data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      setLoading(false);
-    };
-  }, [selectedArticleId, hasLive]);
+function SavedReferences({ articleId }: { articleId: number }) {
+  const load = useCallback(() => dataOf(api.articles.getReferences(articleId)), [articleId]);
+  return (
+    <LoadedView loaded={useLoaded(load)} what="모은 자료를">
+      {(references) =>
+        references.length === 0 ? (
+          <div className="empty">아직 모은 자료가 없습니다</div>
+        ) : (
+          <ReferenceList references={references} />
+        )
+      }
+    </LoadedView>
+  );
+}
 
-  if (loading) {
-    return <div className="empty">자료 로딩 중...</div>;
-  }
-
-  if (references.length === 0) {
-    return (
-      <div className="empty">
-        파이프라인 실행 후 자료가 표시됩니다
-      </div>
-    );
-  }
-
-  const getRelevanceClass = (score: number) => {
-    const r = Math.round(score * 5);
-    if (r >= 5) return "r5";
-    if (r >= 4) return "r4";
-    return "r3";
-  };
-
+function ReferenceList({ references }: { references: readonly ReferenceItem[] }) {
   return (
     <div>
       <p className="ref-summary">
         모은 자료 <strong>{references.length}건</strong>
       </p>
-      {references.map((r, i) => (
-        <a
-          key={i}
-          className="ref-row"
-          href={r.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <div
-            className={`ref-rel ${getRelevanceClass(r.relevance_score)}`}
+      {references.map((reference) => {
+        const score = Math.round(reference.relevance_score * 5);
+        return (
+          <a
+            key={reference.url}
+            className="ref-row"
+            href={reference.url}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            {Math.round(r.relevance_score * 5)}
-          </div>
-          <div className="ref-body">
-            <div className="ref-title">{r.title}</div>
-            <div className="ref-source">
-              <span className="ref-type">{r.source_type}</span>
-              <span>{safeHostname(r.url)}</span>
-              <Icons.ExternalLink s={10} />
+            <div className={`ref-rel ${relevanceClass(score)}`}>{score}</div>
+            <div className="ref-body">
+              <div className="ref-title">{reference.title}</div>
+              <div className="ref-source">
+                <span className="ref-type">{reference.source_type}</span>
+                <span>{safeHostname(reference.url)}</span>
+                <Icons.ExternalLink s={10} />
+              </div>
             </div>
-          </div>
-        </a>
-      ))}
+          </a>
+        );
+      })}
     </div>
   );
 }

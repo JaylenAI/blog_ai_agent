@@ -1,0 +1,52 @@
+import { api } from "../api/client";
+import { dataOf } from "../api/response";
+import { useArticleStore } from "../stores/article-store";
+import { useToastStore } from "../stores/toast-store";
+import { reloadArticle, toastError } from "./article-actions";
+
+export function isOpen(articleId: number): boolean {
+  return useArticleStore.getState().activeArticle?.id === articleId;
+}
+
+/** 열어 둔 글의 본문을 서버에서 다시 읽는다. 그 사이 다른 글로 옮겼으면 버린다. */
+export async function reloadContent(articleId: number): Promise<void> {
+  if (!isOpen(articleId)) return;
+  const content = await api.articles.getContent(articleId);
+  if (content !== null && isOpen(articleId)) {
+    useArticleStore.getState().setArticleContent(content);
+  }
+}
+
+/** 고친 본문을 저장한다. 저장했으면 true. */
+export async function saveContent(articleId: number, content: string): Promise<boolean> {
+  try {
+    await dataOf(api.articles.updateContent(articleId, content));
+  } catch (err) {
+    toastError("저장하지 못했습니다", err);
+    return false;
+  }
+  if (isOpen(articleId)) useArticleStore.getState().setArticleContent(content);
+  settle(articleId, "저장했습니다");
+  return true;
+}
+
+/** 본문을 앞서 남겨 둔 버전으로 되돌린다. 지금 본문도 버전으로 남는다. */
+export async function restoreVersion(articleId: number, versionId: string): Promise<void> {
+  try {
+    await dataOf(api.articles.restoreVersion(articleId, versionId));
+  } catch (err) {
+    toastError("되돌리지 못했습니다", err);
+    return;
+  }
+  settle(articleId, "이전 본문으로 되돌렸습니다");
+  await reloadContent(articleId).catch((err: unknown) =>
+    toastError("되돌렸지만 본문을 다시 읽지 못했습니다", err),
+  );
+}
+
+/** 바뀐 분량과 버전 목록을 화면에 반영한다. */
+function settle(articleId: number, message: string): void {
+  useToastStore.getState().addToast({ type: "success", message });
+  // 이미 저장은 끝났다. 분량을 다시 읽지 못해도 다음에 글을 열 때 맞춰진다.
+  void reloadArticle(articleId).catch(() => undefined);
+}

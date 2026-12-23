@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { api } from "../api/client";
+import { dataOf } from "../api/response";
 import { RUN_REFRESH_MS } from "../constants/lists";
 import { useArticleStore } from "../stores/article-store";
 import type { Page } from "../types/article";
@@ -12,7 +13,7 @@ export function useRunList(query: PipelineRunQuery | null): Loaded<Page<Pipeline
   const key = JSON.stringify(query);
   const load = useMemo(() => {
     const conditions = JSON.parse(key) as PipelineRunQuery | null;
-    return conditions && ((signal: AbortSignal) => api.pipeline.listRuns(conditions, signal));
+    return conditions && ((signal: AbortSignal) => dataOf(api.pipeline.listRuns(conditions, signal)));
   }, [key]);
   const loaded = useLoaded(load, revision);
   const { data, reload } = loaded;

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { reasonOf } from "../api/errors";
-import type { ApiResponse } from "../types/article";
 
 export interface Loaded<T> {
   /** 마지막으로 읽은 값. 다시 읽는 동안에도 그대로 둔다. */
@@ -13,8 +12,8 @@ export interface Loaded<T> {
 
 /** load 나 version 이 바뀔 때마다 다시 읽는다. 그 전에 보낸 요청은 그만둔다. load 가 null 이면 기다린다. */
 export function useLoaded<T>(
-  load: ((signal: AbortSignal) => Promise<ApiResponse<T>>) | null,
-  version: number,
+  load: ((signal: AbortSignal) => Promise<T>) | null,
+  version = 0,
 ): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -26,10 +25,9 @@ export function useLoaded<T>(
     const abort = new AbortController();
     setLoading(true);
     load(abort.signal)
-      .then((res) => {
-        if (!res.data) throw new Error(res.error ?? "서버가 빈 답을 보냈습니다");
+      .then((loaded) => {
         if (abort.signal.aborted) return;
-        setData(res.data);
+        setData(loaded);
         setFailure(null);
       })
       .catch((err: unknown) => {

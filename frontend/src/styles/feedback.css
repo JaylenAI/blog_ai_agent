@@ -67,6 +67,10 @@
 .error-state-retry:hover {
   background: var(--bg-hover);
 }
+/* 다른 내용 사이에 한 줄로 끼우는 모양 */
+.error-state.inline {
+  flex-flow: row wrap; justify-content: flex-start; padding: 8px 0; text-align: left;
+}
 
 /* ===== Toasts ===== */
 .toasts {

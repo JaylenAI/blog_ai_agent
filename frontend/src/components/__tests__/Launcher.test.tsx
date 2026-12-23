@@ -113,6 +113,15 @@ describe("Launcher", () => {
     );
   });
 
+  it("형식을 읽지 못하면 이유를 말하고 다시 읽는다", async () => {
+    vi.mocked(api.formats.list).mockRejectedValueOnce(new Error("디스크 오류"));
+    render(<Launcher onStart={mockOnStart} />);
+    expect(await screen.findByText(/글 형식을 불러오지 못했습니다/)).toBeInTheDocument();
+    vi.mocked(api.formats.list).mockResolvedValueOnce({ success: true, data: [TUTORIAL] });
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("실습")).toBeInTheDocument();
+  });
+
   it("renders auto format button", () => {
     render(<Launcher onStart={mockOnStart} />);
     expect(screen.getByText("자동")).toBeInTheDocument();

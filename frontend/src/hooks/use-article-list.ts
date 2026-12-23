@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { api } from "../api/client";
+import { dataOf } from "../api/response";
 import { ARTICLE_LIST } from "../constants/ui";
 import { useArticleStore } from "../stores/article-store";
 import type { ArticlePage, ArticleQuery, ArticleStats } from "../types/article";
@@ -13,7 +14,7 @@ export function useArticleList(query: ArticleQuery | null): Loaded<ArticlePage> 
   const key = JSON.stringify(query);
   const load = useMemo(() => {
     const conditions = JSON.parse(key) as ArticleQuery | null;
-    return conditions && ((signal: AbortSignal) => api.articles.list(conditions, signal));
+    return conditions && ((signal: AbortSignal) => dataOf(api.articles.list(conditions, signal)));
   }, [key]);
   const loaded = useLoaded(load, revision);
   const { data, reload } = loaded;
@@ -34,7 +35,7 @@ export function useArticleList(query: ArticleQuery | null): Loaded<ArticlePage> 
 
 /** 상태마다 몇 편인지. 검색어를 주면 찾은 글만 센다. */
 export function useArticleStats(q: string): Loaded<ArticleStats> {
-  const load = useCallback((signal: AbortSignal) => api.articles.stats(q, signal), [q]);
+  const load = useCallback((signal: AbortSignal) => dataOf(api.articles.stats(q, signal)), [q]);
   return useLoaded(
     load,
     useArticleStore((s) => s.revision),

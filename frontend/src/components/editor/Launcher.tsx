@@ -1,14 +1,18 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Icons } from "../common/Icons";
 import { api } from "../../api/client";
-import { useToastStore } from "../../stores/toast-store";
+import { dataOf } from "../../api/response";
+import { useLoaded } from "../../hooks/use-loaded";
+import { ErrorState } from "../common/ErrorState";
 import type { StartOptions } from "../../services/pipeline/run-actions";
 import type { ArticleLength } from "../../types/article";
-import type { BlogFormat, FormatSuggestion } from "../../types/format";
+import type { FormatSuggestion } from "../../types/format";
 
 interface LauncherProps {
   onStart: (options: StartOptions) => Promise<void>;
 }
+
+const loadFormats = () => dataOf(api.formats.list());
 
 const SUGGESTIONS = [
   {
@@ -42,23 +46,11 @@ export function Launcher({ onStart }: LauncherProps) {
   const [topic, setTopic] = useState("");
   const [autoGate, setAutoGate] = useState(false);
   const [length, setLength] = useState<ArticleLength>("standard");
-  const [formats, setFormats] = useState<BlogFormat[]>([]);
+  const formatList = useLoaded(loadFormats);
+  const formats = formatList.data ?? [];
   const [selectedFormat, setSelectedFormat] = useState<string>("auto");
   const [suggestion, setSuggestion] = useState<FormatSuggestion | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const addToast = useToastStore((s) => s.addToast);
-
-  useEffect(() => {
-    api.formats
-      .list()
-      .then((res) => {
-        if (res.data) setFormats(res.data);
-      })
-      .catch(() => {
-        setFormats([]);
-        addToast({ type: "error", message: "포맷 목록을 불러올 수 없습니다" });
-      });
-  }, [addToast]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -166,6 +158,13 @@ export function Launcher({ onStart }: LauncherProps) {
           ))}
         </div>
 
+        {formatList.failure !== null && (
+          <ErrorState
+            className="inline"
+            message={`글 형식을 불러오지 못했습니다: ${formatList.failure}`}
+            onRetry={formatList.reload}
+          />
+        )}
         {activeFormat && plan && (
           <div className="format-desc">
             {autoFormat && "예상 형식: "}

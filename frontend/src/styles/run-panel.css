@@ -146,9 +146,12 @@
 .history-btn:hover { border-color: var(--accent); color: var(--accent); }
 .history-btn.restore { color: var(--accent); border-color: var(--accent-soft); }
 .history-btn.restore:hover { background: var(--accent-soft); }
+.history-summary { margin: 0 0 10px; font-size: 12px; color: var(--text-muted); }
+.history-summary strong { color: var(--text); }
+.history-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .history-preview {
   width: 100%; margin-top: 6px; padding: 8px;
   font-size: 11px; line-height: 1.5; color: var(--text-muted);
   background: var(--bg-sub); border-radius: 6px;
-  white-space: pre-wrap; word-break: break-word;
+  white-space: pre-wrap; overflow-wrap: anywhere;
 }

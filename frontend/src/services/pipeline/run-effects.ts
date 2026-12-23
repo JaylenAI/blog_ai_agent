@@ -1,27 +1,14 @@
-import { api } from "../../api/client";
 import { isGateKey, stageInfo } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { EventType, PipelineEvent } from "../../types/pipeline";
+import { isOpen, reloadContent } from "../article-content";
 import { runIdOf } from "./run-state";
 import { loadValidations } from "./validations";
 
 function articleName(articleId: number): string {
   return useArticleStore.getState().names[articleId] ?? `글 #${articleId}`;
-}
-
-export function isOpen(articleId: number): boolean {
-  return useArticleStore.getState().activeArticle?.id === articleId;
-}
-
-/** 열어 둔 글의 본문을 서버에서 다시 읽는다. 그 사이 다른 글로 옮겼으면 버린다. */
-export async function reloadContent(articleId: number): Promise<void> {
-  if (!isOpen(articleId)) return;
-  const content = await api.articles.getContent(articleId);
-  if (content !== null && isOpen(articleId)) {
-    useArticleStore.getState().setArticleContent(content);
-  }
 }
 
 /** 이 이벤트가 오면 서버의 글 상태가 바뀌어 있다. 목록과 통계를 다시 읽는다. */
