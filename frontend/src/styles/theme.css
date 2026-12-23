@@ -1,0 +1,25 @@
+/* Dark mode overrides */
+[data-theme="dark"] {
+  --bg: #18181A;
+  --bg-elev: #1F1F22;
+  --bg-sub: #232326;
+  --bg-hover: #2B2B2F;
+  --bg-active: #34343A;
+  --border: #2D2D31;
+  --border-strong: #3A3A3F;
+  --text: #ECECEA;
+  --text-soft: #C9C9C5;
+  --text-muted: #8A8A85;
+  --text-faint: #5F5F5A;
+
+  --accent: oklch(72% 0.13 255);
+  --accent-soft: oklch(72% 0.13 255 / 0.16);
+  --accent-strong: oklch(80% 0.14 255);
+
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+[data-density="compact"] { --row-h: 24px; --gap: 6px; }
+[data-density="spacious"] { --row-h: 32px; --gap: 12px; }

@@ -1,0 +1,21 @@
+.btn {
+  height: 34px; padding: 0 14px; border-radius: var(--radius-sm);
+  font-size: 13px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap; flex-shrink: 0;
+}
+.btn.ghost { color: var(--text); }
+.btn.ghost:hover { background: var(--bg-hover); }
+.btn.subtle { background: var(--bg); border: 1px solid var(--border); }
+.btn.subtle:hover { background: var(--bg-sub); }
+.btn.primary { background: var(--text); color: var(--bg); }
+.btn.primary:hover { background: var(--text-soft); }
+
+/* Ghost icon button */
+.icon-btn.ghost { border: 1px solid var(--border); }
+
+/* ===== Retry / Cancel Buttons ===== */
+.retry-btn { color: var(--accent) !important; gap: 4px; font-size: 12px !important; }
+.cancel-btn { color: oklch(55% 0.2 25) !important; gap: 4px; font-size: 12px !important; }
+.retry-btn:hover { background: var(--accent-soft) !important; }
+.cancel-btn:hover { background: oklch(55% 0.2 25 / 0.1) !important; }
