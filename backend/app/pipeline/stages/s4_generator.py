@@ -8,6 +8,7 @@ from app.images.image_generator import ImageGenerator
 from app.images.playwright_renderer import render_thumbnail
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.stages.section_writer import SectionWriter
+from app.publishers.drawings import find_diagrams
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
@@ -115,11 +116,7 @@ class GeneratorStage(Stage):
         char_count = len(content)
         section_count = content.count("## ")
 
-        diagrams = _extract_mermaid_blocks(content)
-        for i, diagram in enumerate(diagrams):
-            self._fm.write_text(
-                stage_input.slug, f"diagrams/diagram_{i + 1}.mmd", diagram
-            )
+        diagrams = find_diagrams(content)
 
         image_results: list[dict] = []
         if self._image_gen:
@@ -187,24 +184,6 @@ class GeneratorStage(Stage):
                 message=message,
                 data=data,
             ))
-
-
-def _extract_mermaid_blocks(content: str) -> list[str]:
-    blocks: list[str] = []
-    in_block = False
-    current: list[str] = []
-
-    for line in content.split("\n"):
-        if line.strip().startswith("```mermaid"):
-            in_block = True
-            current = []
-        elif in_block and line.strip() == "```":
-            in_block = False
-            blocks.append("\n".join(current))
-        elif in_block:
-            current.append(line)
-
-    return blocks
 
 
 def _insert_image_references(content: str, image_results: list[dict]) -> str:
