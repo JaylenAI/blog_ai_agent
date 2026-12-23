@@ -8,9 +8,9 @@ from app.exceptions import NotFoundError
 from app.formats import get_format_registry
 from app.formats.registry import DEFAULT_FORMAT
 from app.models.article import ArticleStatus
+from app.schemas.common import Page, PageQuery
 from app.utils.tags import Tags
 
-MAX_PAGE = 1_000_000
 # 가장 긴 글(15,000자 이상)의 열 배가 넘는다. 잘못 붙여 넣은 파일만 막는다.
 CONTENT_MAX_LENGTH = 200_000
 
@@ -34,21 +34,19 @@ class ArticleSort(StrEnum):
     RELEVANCE = "relevance"
     NEWEST = "newest"
     OLDEST = "oldest"
+    LONGEST = "longest"
     NAME = "name"
 
 
-class ArticleQuery(BaseModel):
+SearchText = Annotated[str, Field(max_length=200)]
+
+
+class ArticleQuery(PageQuery):
     """글 목록을 거르고 줄 세우는 조건. 상태를 비우면 모든 상태를 담는다."""
 
-    q: str = Field(default="", max_length=200)
+    q: SearchText = ""
     status: list[ArticleStatus] = []
     sort: ArticleSort = ArticleSort.RELEVANCE
-    page: int = Field(default=1, ge=1, le=MAX_PAGE)
-    limit: int = Field(default=20, ge=1, le=100)
-
-    @property
-    def offset(self) -> int:
-        return (self.page - 1) * self.limit
 
 
 class ArticleCreate(BaseModel):
@@ -107,8 +105,12 @@ class ArticleResponse(BaseModel):
 
 
 class ArticleListItem(ArticleResponse):
-    # 검색어가 제목이 아니라 본문에 있을 때, 그 앞뒤 문장.
+    # 검색어가 제목에 없을 때, 찾은 자리(본문 · 주제 · 태그 · 분류)의 앞뒤 문장.
     excerpt: str | None = None
+
+
+class ArticleStatsQuery(BaseModel):
+    q: SearchText = ""
 
 
 class ArticleStats(BaseModel):
@@ -118,10 +120,6 @@ class ArticleStats(BaseModel):
     by_status: dict[ArticleStatus, int]
 
 
-class ArticleListResponse(BaseModel):
-    items: list[ArticleListItem]
-    total: int
-    page: int
-    limit: int
+class ArticleListResponse(Page[ArticleListItem]):
     # 서버가 켜진 뒤 색인을 채우는 중이면 검색 결과가 덜 나올 수 있다.
     indexing: bool = False

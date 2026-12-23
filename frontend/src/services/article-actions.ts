@@ -6,7 +6,7 @@ import { useToastStore } from "../stores/toast-store";
 import { useUIStore } from "../stores/ui-store";
 import type { Article, ArticleStatus } from "../types/article";
 
-function toastError(what: string, err: unknown): void {
+export function toastError(what: string, err: unknown): void {
   useToastStore.getState().addToast({ type: "error", message: `${what}: ${reasonOf(err)}` });
 }
 

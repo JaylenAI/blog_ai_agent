@@ -164,7 +164,7 @@ test.describe("Phase 4 E2E QA — 실제 데이터 기반", () => {
 
     if (resp.status === 200) {
       expect(resp.body.success).toBe(true);
-      const runsList = resp.body.data as unknown[];
+      const runsList = resp.body.data.items as unknown[];
       expect(runsList.length).toBeGreaterThanOrEqual(1);
       const run = runsList[0] as Record<string, unknown>;
       expect(run).toHaveProperty("id");

@@ -119,7 +119,7 @@ async def test_only_one_of_two_same_requests_is_accepted(app: RunningApp) -> Non
     article_id = await app.article()
     both = await asyncio.gather(app.start(article_id), app.start(article_id))
     assert sorted(result["success"] for result in both) == [False, True]
-    assert len(await app.get(f"/pipeline/runs?article_id={article_id}")) == 1
+    assert (await app.get(f"/pipeline/runs?article_id={article_id}"))["total"] == 1
 
 
 async def test_article_being_written_cannot_be_deleted(app: RunningApp, cli: FakeCli) -> None:

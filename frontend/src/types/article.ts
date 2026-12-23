@@ -39,22 +39,29 @@ export interface ArticleListItem extends Article {
 }
 
 /** relevance 는 제목에 검색어가 있는 글을 앞에 둔다. 검색어가 없으면 최신순과 같다. */
-export type ArticleSort = "relevance" | "newest" | "oldest" | "name";
+export type ArticleSort = "relevance" | "newest" | "oldest" | "longest" | "name";
 
-export interface ArticleQuery {
-  q?: string;
-  /** 비우면 모든 상태. */
-  status?: readonly ArticleStatus[];
-  sort?: ArticleSort;
+export interface PageQuery {
   page?: number;
   limit?: number;
 }
 
-export interface ArticlePage {
-  items: ArticleListItem[];
+/** 목록 한 쪽. total 은 조건에 맞는 전체 수다. */
+export interface Page<T> {
+  items: T[];
   total: number;
   page: number;
   limit: number;
+}
+
+export interface ArticleQuery extends PageQuery {
+  q?: string;
+  /** 비우면 모든 상태. */
+  status?: readonly ArticleStatus[];
+  sort?: ArticleSort;
+}
+
+export interface ArticlePage extends Page<ArticleListItem> {
   /** 서버가 검색 색인을 채우는 중이면 결과가 덜 나올 수 있다. */
   indexing: boolean;
 }

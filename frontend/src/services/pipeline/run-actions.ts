@@ -6,7 +6,8 @@ import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { ArticleLength } from "../../types/article";
 import type { EventType, PipelineEvent } from "../../types/pipeline";
-import { reloadArticle } from "../article-actions";
+import { openArticle, reloadArticle } from "../article-actions";
+import { restoreArticleRun } from "./restore";
 import { applyRunEffects } from "./run-effects";
 import { EMPTY_RUN, withServerRun, type ArticleRun } from "./run-state";
 import { requestRun } from "./run-stream";
@@ -116,6 +117,14 @@ export async function retryRun(articleId: number, runId: number): Promise<void> 
     undefined,
     { ...currentRun(articleId), status: "pending", error: null, sectionProgress: null },
   );
+}
+
+/** 목록에서 고른 실행을 이어 간다. 진행 상황이 보이도록 그 글을 연다. */
+export async function continueRun(articleId: number, runId: number): Promise<void> {
+  await openArticle(articleId);
+  // 앞서 끝낸 단계부터 보이도록 지난 기록을 먼저 되살린다.
+  await restoreArticleRun(articleId).catch(() => undefined);
+  await retryRun(articleId, runId);
 }
 
 /** 검수를 거절하고 실행을 끝낸다. 만들어진 글은 그대로 남는다. */

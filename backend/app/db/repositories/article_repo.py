@@ -1,7 +1,7 @@
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, load_only
 
@@ -17,12 +17,24 @@ _ORDERS: dict[ArticleSort, tuple[ColumnElement[Any], ...]] = {
     ArticleSort.RELEVANCE: _NEWEST,
     ArticleSort.NEWEST: _NEWEST,
     ArticleSort.OLDEST: (Article.created_at.asc(), Article.id.asc()),
+    ArticleSort.LONGEST: (Article.word_count.desc(), Article.id.desc()),
     ArticleSort.NAME: (Article.title.collate("NOCASE").asc(), Article.id.desc()),
 }
 
 
 def _has_all(column: InstrumentedAttribute[str], words: Sequence[str]) -> ColumnElement[bool]:
     return and_(*(func.instr(func.lower(column), word) > 0 for word in words))
+
+
+def _found_by(words: Sequence[str]) -> ColumnElement[bool]:
+    """낱말을 모두 담은 글. 찾을 낱말이 없으면 아무 글도 걸리지 않는다."""
+    if not words:
+        return false()
+    # 한 글자는 거의 모든 본문에 들어 있어 찾는 뜻이 없다. 제목과 주제에서만 본다.
+    longer = [word for word in words if len(word) > 1]
+    if longer:
+        return Article.id.in_(matching_ids(longer))
+    return or_(_has_all(Article.title, words), _has_all(Article.topic, words))
 
 
 class ArticleRepository(BaseRepository[Article]):
@@ -61,18 +73,9 @@ class ArticleRepository(BaseRepository[Article]):
             conditions.append(Article.status.in_(query.status))
         if query.q.strip():
             words = words_of(query.q)
-            if not words:
-                return [], 0
-            in_title = _has_all(Article.title, words)
-            # 한 글자는 거의 모든 본문에 들어 있어 찾는 뜻이 없다. 제목과 주제에서만 본다.
-            longer = [word for word in words if len(word) > 1]
-            conditions.append(
-                Article.id.in_(matching_ids(longer))
-                if longer
-                else or_(in_title, _has_all(Article.topic, words))
-            )
+            conditions.append(_found_by(words))
             if query.sort is ArticleSort.RELEVANCE:
-                order = (in_title.desc(), *order)
+                order = (_has_all(Article.title, words).desc(), *order)
 
         count = select(func.count()).select_from(Article).where(*conditions)
         # 검색할 때만 전체 수를 같은 문장에서 센다. 색인을 두 번 읽지 않는 대신 모든 행을
@@ -109,10 +112,12 @@ class ArticleRepository(BaseRepository[Article]):
         fresh = stmt.execution_options(populate_existing=True)
         return (await self._session.scalars(fresh)).all()
 
-    async def count_by_status(self) -> dict[ArticleStatus, tuple[int, int]]:
-        """상태마다 글 수와 글자 수."""
+    async def count_by_status(self, q: str = "") -> dict[ArticleStatus, tuple[int, int]]:
+        """상태마다 글 수와 글자 수. 검색어를 주면 찾은 글만 센다."""
         stmt = select(
             Article.status, func.count(), func.coalesce(func.sum(Article.word_count), 0)
         ).group_by(Article.status)
+        if q.strip():
+            stmt = stmt.where(_found_by(words_of(q)))
         rows = (await self._session.execute(stmt)).all()
         return {status: (count, words) for status, count, words in rows}

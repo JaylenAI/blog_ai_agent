@@ -36,13 +36,18 @@ export const ArticleSchema = z.object({
   updated_at: z.string(),
 });
 
-export const ArticleListSchema = z.object({
-  items: z.array(ArticleSchema.extend({ excerpt: z.string().nullable() })),
-  total: z.number(),
-  page: z.number(),
-  limit: z.number(),
-  indexing: z.boolean(),
-});
+function pageOf<Item extends z.ZodType>(item: Item) {
+  return z.object({
+    items: z.array(item),
+    total: z.number(),
+    page: z.number(),
+    limit: z.number(),
+  });
+}
+
+export const ArticleListSchema = pageOf(
+  ArticleSchema.extend({ excerpt: z.string().nullable() }),
+).extend({ indexing: z.boolean() });
 
 export const ArticleStatsSchema = z.object({
   total: z.number(),
@@ -68,6 +73,14 @@ export const PipelineRunSchema = z.object({
   started_at: z.string().nullable(),
   completed_at: z.string().nullable(),
 });
+
+export const PipelineRunListSchema = pageOf(
+  PipelineRunSchema.extend({
+    article_title: z.string(),
+    duration_seconds: z.number().nullable(),
+    resumable: z.boolean(),
+  }),
+);
 
 export const ValidationItemSchema = z.object({
   category: z.enum(["style", "seo", "aeo", "geo"]),

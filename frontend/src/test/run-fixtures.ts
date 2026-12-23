@@ -1,5 +1,11 @@
-import type { ApiResponse, Article, ArticleListItem, ArticlePage } from "../types/article";
-import type { PipelineEvent, PipelineRun, ValidationItem, ValidationReport } from "../types/pipeline";
+import type { ApiResponse, Article, ArticleListItem, ArticlePage, Page } from "../types/article";
+import type {
+  PipelineEvent,
+  PipelineRun,
+  PipelineRunListItem,
+  ValidationItem,
+  ValidationReport,
+} from "../types/pipeline";
 import { useArticleStore } from "../stores/article-store";
 import { usePipelineStore } from "../stores/pipeline-store";
 
@@ -56,6 +62,25 @@ export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun
   };
 }
 
+export function makeRunItem(overrides: Partial<PipelineRunListItem> = {}): PipelineRunListItem {
+  return {
+    ...makeServerRun(overrides),
+    article_title: "테스트 글",
+    error_message: "",
+    duration_seconds: null,
+    resumable: false,
+    ...overrides,
+  };
+}
+
+/** 실행 기록 API 의 답. */
+export function runPageOf(
+  runs: PipelineRunListItem[],
+  total = runs.length,
+): ApiResponse<Page<PipelineRunListItem>> {
+  return { success: true, data: { items: runs, total, page: 1, limit: 50 } };
+}
+
 export function makeEvent(
   overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
 ): PipelineEvent {
@@ -108,6 +133,7 @@ export function makeReport(validations: ValidationItem[] = [makeValidation()]): 
 export function resetRunStores(): void {
   usePipelineStore.getState().reset();
   useArticleStore.setState({
+    view: "write",
     activeArticle: null,
     opening: null,
     articleContent: null,

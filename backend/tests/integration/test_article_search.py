@@ -95,6 +95,25 @@ async def test_filters_sorts_and_counts(app: RunningApp) -> None:
     assert (stats["total"], stats["by_status"]["draft"], stats["by_status"]["failed"]) == (3, 2, 0)
 
 
+async def test_counts_follow_the_search(app: RunningApp) -> None:
+    short = await app.article("도커 짧은 글")
+    long = await app.article("도커 긴 글")
+    await app.article("다른 글")
+    await _write(app, short, "짧다")
+    await _write(app, long, "길다 " * 50)
+
+    assert await _topics(app, sort="longest") == ["도커 긴 글", "도커 짧은 글", "다른 글"]
+    assert (await app.get("/articles/stats?q=도커"))["by_status"]["draft"] == 2
+    assert (await app.get("/articles/stats?q=!!!"))["total"] == 0
+
+
+async def test_every_hit_shows_why_it_was_found(app: RunningApp) -> None:
+    article = await app.article("제목에 없는 말")
+    await app.client.patch(f"{API}/articles/{article}", json={"tags": ["쿠버네티스"]})
+    [found] = (await app.get("/articles?q=쿠버네티스"))["items"]
+    assert "#쿠버네티스" in found["excerpt"]
+
+
 @pytest.mark.parametrize(
     ("query", "message"),
     [

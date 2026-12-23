@@ -10,12 +10,8 @@ export const DEBOUNCE = {
 } as const;
 
 export const ARTICLE_LIST = {
-  /** 사이드바 묶음 하나에 보여 주는 글 수. 나머지는 대시보드에서 본다. */
+  /** 사이드바 묶음 하나에 보여 주는 글 수. 나머지는 글 보관함에서 본다. */
   SIDEBAR_LIMIT: 15,
-  DASHBOARD_LIMIT: 20,
-  BATCH_LIMIT: 50,
-  /** 쪽 번호를 한 번에 몇 개까지 보여 주는지. */
-  PAGE_NUMBERS: 7,
   /** 서버가 색인을 채우는 동안 검색 결과를 다시 읽는 간격. */
   INDEXING_REFRESH_MS: 3_000,
 } as const;

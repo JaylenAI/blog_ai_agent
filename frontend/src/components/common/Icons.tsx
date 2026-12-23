@@ -300,6 +300,17 @@ export const Icons = {
       }
     />
   ),
+  Trash: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" />
+          <path d="M6.8 7v3.5M9.2 7v3.5" />
+        </>
+      }
+    />
+  ),
   ExternalLink: (p: IconProps) => (
     <Ic {...p} d={<path d="M11 1h4v4M15 1L8 8M13 9v4a1 1 0 01-1 1H3a1 1 0 01-1-1V5a1 1 0 011-1h4" />} />
   ),

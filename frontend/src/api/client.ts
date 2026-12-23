@@ -4,12 +4,15 @@ import type {
   ArticlePage,
   ArticleQuery,
   ArticleStats,
+  Page,
 } from "../types/article";
 import type { BlogFormat, FormatSuggestion } from "../types/format";
 import type { HealthReport } from "../types/health";
 import type {
   PipelineRun,
+  PipelineRunListItem,
   PipelineRunLog,
+  PipelineRunQuery,
   ValidationReport,
 } from "../types/pipeline";
 import type { ImageMode, PublicationResult, PublishKit, ReferenceItem } from "../types/publish";
@@ -28,6 +31,7 @@ import {
   ArticleSchema,
   ArticleListSchema,
   ArticleStatsSchema,
+  PipelineRunListSchema,
   PipelineRunSchema,
   ValidationReportSchema,
   BlogFormatSchema,
@@ -42,7 +46,7 @@ import {
   BrandPersonaSchema,
 } from "./schemas";
 
-function toSearchParams({ status = [], ...rest }: ArticleQuery): URLSearchParams {
+function toSearchParams({ status = [], ...rest }: ArticleQuery | PipelineRunQuery): URLSearchParams {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(rest)) {
     if (value !== undefined && value !== "") params.set(name, String(value));
@@ -104,8 +108,8 @@ export const api = {
   articles: {
     list: (query: ArticleQuery = {}, signal?: AbortSignal) =>
       request<ArticlePage>(`/articles?${toSearchParams(query)}`, { signal }, ArticleListSchema),
-    stats: (signal?: AbortSignal) =>
-      request<ArticleStats>("/articles/stats", { signal }, ArticleStatsSchema),
+    stats: (q: string, signal?: AbortSignal) =>
+      request<ArticleStats>(`/articles/stats?${toSearchParams({ q })}`, { signal }, ArticleStatsSchema),
     get: (id: number) => request<Article>(`/articles/${id}`, {}, ArticleSchema),
     /** 가장 최근 검증 결과. 검증한 적이 없으면 null. */
     getValidations: (id: number) =>
@@ -198,13 +202,12 @@ export const api = {
       request<{ status: string }>(`/pipeline/runs/${runId}/cancel`, {
         method: "POST",
       }),
-    listRuns: (articleId?: number, limit = 20, offset = 0) => {
-      const params = new URLSearchParams();
-      if (articleId != null) params.set("article_id", String(articleId));
-      params.set("limit", String(limit));
-      params.set("offset", String(offset));
-      return request<PipelineRun[]>(`/pipeline/runs?${params}`, {}, PipelineRunSchema.array());
-    },
+    listRuns: (query: PipelineRunQuery = {}, signal?: AbortSignal) =>
+      request<Page<PipelineRunListItem>>(
+        `/pipeline/runs?${toSearchParams(query)}`,
+        { signal },
+        PipelineRunListSchema,
+      ),
   },
 
   health: {

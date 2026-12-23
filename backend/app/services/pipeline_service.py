@@ -23,6 +23,8 @@ from app.models.pipeline_event import PipelineEventRecord
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus, RunKind
 from app.models.validation import Validation
 from app.pipeline.plan import first_stage, stage_after
+from app.schemas.common import Page
+from app.schemas.pipeline import PipelineRunListItem, PipelineRunQuery, PipelineRunResponse
 from app.schemas.validation import RewriteSummary, ValidationReport
 from app.utils.file_manager import FileManager
 
@@ -116,11 +118,17 @@ class PipelineService:
     async def get_open_runs(self) -> Sequence[PipelineRun]:
         return await self._runs.find_open()
 
-    async def get_all_runs(self, *, limit: int, offset: int = 0) -> Sequence[PipelineRun]:
-        return await self._runs.find_all(limit=limit, offset=offset)
-
-    async def get_runs_for_article(self, article_id: int) -> Sequence[PipelineRun]:
-        return await self._runs.find_by_article_id(article_id)
+    async def search_runs(self, query: PipelineRunQuery) -> Page[PipelineRunListItem]:
+        rows, total = await self._runs.search(query)
+        items = [
+            PipelineRunListItem(
+                **PipelineRunResponse.model_validate(run).model_dump(),
+                article_title=title,
+                resumable=latest and run.kind is RunKind.ARTICLE and run.status in RESUMABLE,
+            )
+            for run, title, latest in rows
+        ]
+        return Page(items=items, total=total, page=query.page, limit=query.limit)
 
     async def get_events(self, run_id: int) -> Sequence[PipelineEventRecord]:
         await self._run(run_id)

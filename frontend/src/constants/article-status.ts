@@ -1,11 +1,6 @@
 import { ArticleStatusSchema } from "../api/schemas";
 import type { ArticleStatus } from "../types/article";
-
-interface StatusDisplay {
-  label: string;
-  /** 색을 고르는 CSS 클래스 이름. */
-  tone: "draft" | "active" | "review" | "ready" | "done" | "failed";
-}
+import type { StatusDisplay, StatusGroup } from "./status";
 
 export const ARTICLE_STATUS: Record<ArticleStatus, StatusDisplay> = {
   draft: { label: "초안", tone: "draft" },
@@ -22,9 +17,23 @@ export const ARTICLE_STATUS: Record<ArticleStatus, StatusDisplay> = {
 
 export const ARTICLE_STATUSES: readonly ArticleStatus[] = ArticleStatusSchema.options;
 
-/** 사이드바의 「미발행」 에 모으는 상태. */
-export const UNPUBLISHED: readonly ArticleStatus[] = ARTICLE_STATUSES.filter(
-  (status) => status !== "published",
+export const ARTICLE_STATUS_GROUPS: readonly StatusGroup<ArticleStatus>[] = [
+  { id: "draft", label: "초안", statuses: ["draft"] },
+  {
+    id: "writing",
+    label: "작성 중",
+    statuses: ["researching", "outlining", "generating", "validating"],
+  },
+  { id: "review", label: "검수 대기", statuses: ["gate_one", "review"] },
+  { id: "ready", label: "발행 준비", statuses: ["ready"] },
+  { id: "published", label: "발행 완료", statuses: ["published"] },
+  { id: "failed", label: "실패", statuses: ["failed"] },
+];
+
+/** 사이드바의 두 묶음. */
+export const PUBLISHED: readonly string[] = ["published"];
+export const UNPUBLISHED: readonly string[] = ARTICLE_STATUS_GROUPS.map(({ id }) => id).filter(
+  (id) => !PUBLISHED.includes(id),
 );
 
 /** 사람이 직접 고를 수 있는 상태. 나머지는 생성 과정이 정한다. */

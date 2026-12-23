@@ -6,8 +6,10 @@ import { usePipelineStore } from "../../../stores/pipeline-store";
 import {
   makeArticle,
   makeEvent,
+  makeRunItem,
   makeServerRun,
   resetRunStores,
+  runPageOf,
   sseResponse,
 } from "../../../test/run-fixtures";
 import type { PipelineEvent, PipelineRun } from "../../../types/pipeline";
@@ -25,7 +27,8 @@ const runs = () => usePipelineStore.getState().runs;
 
 function serverHas(active: PipelineRun[], events: PipelineEvent[] = [], past: PipelineRun[] = []) {
   vi.mocked(api.pipeline.getActiveRuns).mockResolvedValue({ success: true, data: active });
-  vi.mocked(api.pipeline.listRuns).mockResolvedValue({ success: true, data: past });
+  const last = past.slice(0, 1).map((run) => makeRunItem(run));
+  vi.mocked(api.pipeline.listRuns).mockResolvedValue(runPageOf(last));
   vi.mocked(api.pipeline.getLog).mockImplementation(async (id) => {
     const run = [...active, ...past].find((r) => r.id === id);
     return run ? { success: true, data: { run, events } } : { success: false };
@@ -87,11 +90,10 @@ describe("restore", () => {
     expect(useArticleStore.getState().gateModal).toBeNull();
   });
 
-  it("글의 마지막 실행을 되살리고, 검증만 한 실행은 건너뛴다", async () => {
-    const check = makeServerRun({ id: 12, article_id: 6, kind: "validation", status: "completed" });
-    const stopped = makeServerRun({ id: 11, article_id: 6, status: "interrupted" });
-    serverHas([], [], [check, stopped]);
+  it("글의 마지막 생성 실행만 물어 되살린다", async () => {
+    serverHas([], [], [makeServerRun({ id: 11, article_id: 6, status: "interrupted" })]);
     await restoreArticleRun(6);
+    expect(api.pipeline.listRuns).toHaveBeenCalledWith({ article_id: 6, kind: "article", limit: 1 });
     expect(runs()[6]).toMatchObject({ runId: 11, status: "interrupted" });
   });
 });

@@ -3,7 +3,8 @@ import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
 import { ARTICLE_STATUS } from "../../constants/article-status";
 import { TOPBAR_MIN_WIDTH } from "../../constants/layout";
-import { useElementWidth } from "../../hooks/use-element-width";
+import { LIST_VIEWS } from "../../constants/views";
+import { useElementWidth } from "../../hooks/use-element-size";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
 import { canResume, isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
 import { chooseTheme } from "../../services/theme";
@@ -47,6 +48,7 @@ export function Topbar() {
   );
   const hidden = actions.filter((action) => !inline.includes(action));
   const togglePanel = useUIStore((s) => s.togglePanel);
+  const writing = useArticleStore((s) => s.view === "write");
 
   return (
     <header ref={ref} className="topbar" data-size={size}>
@@ -74,7 +76,7 @@ export function Topbar() {
             {icon} {label}
           </button>
         ))}
-        {size === "compact" ? (
+        {writing && size === "compact" && (
           <button
             type="button"
             className="icon-btn"
@@ -84,7 +86,8 @@ export function Topbar() {
           >
             <Icons.Layers />
           </button>
-        ) : (
+        )}
+        {writing && size !== "compact" && (
           <button type="button" className="icon-btn primary" onClick={() => togglePanel("run")}>
             실행 정보
           </button>
@@ -98,6 +101,8 @@ export function Topbar() {
 function Breadcrumb({ full }: { full: boolean }) {
   const blogName = useProfileStore((s) => s.profile.blog_name);
   const article = useArticleStore((s) => s.activeArticle);
+  const view = useArticleStore((s) => s.view);
+  const name = view === "write" ? "새 글" : LIST_VIEWS[view];
   const parents = full ? [blogName, article && ARTICLE_STATUS[article.status].label].filter(Boolean) : [];
 
   return (
@@ -107,7 +112,7 @@ function Breadcrumb({ full }: { full: boolean }) {
           {name}
         </span>
       ))}
-      <span className="crumb last">{article ? articleTitle(article) : "새 글"}</span>
+      <span className="crumb last">{article ? articleTitle(article) : name}</span>
     </div>
   );
 }
@@ -145,6 +150,7 @@ function RunPill() {
 }
 
 function useTopbarActions(): readonly TopbarAction[] {
+  const view = useArticleStore((s) => s.view);
   const articleId = useArticleStore((s) => s.activeArticle?.id);
   const hasContent = useArticleStore((s) => Boolean(s.articleContent));
   const theme = useUIStore((s) => s.theme);
@@ -192,22 +198,22 @@ function useTopbarActions(): readonly TopbarAction[] {
       },
     );
   }
-  actions.push(
-    {
+  if (view === "write") {
+    actions.push({
       id: "publish",
       label: "발행 준비",
       icon: <Icons.Send s={14} />,
       shownFrom: "cozy",
       disabled: articleId === undefined,
       onSelect: () => setPublishKitOpen(true),
-    },
-    {
-      id: "theme",
-      label: theme === "light" ? "어둡게" : "밝게",
-      icon: theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />,
-      shownFrom: "full",
-      onSelect: () => chooseTheme(theme === "light" ? "dark" : "light"),
-    },
-  );
+    });
+  }
+  actions.push({
+    id: "theme",
+    label: theme === "light" ? "어둡게" : "밝게",
+    icon: theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />,
+    shownFrom: "full",
+    onSelect: () => chooseTheme(theme === "light" ? "dark" : "light"),
+  });
   return actions;
 }

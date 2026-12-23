@@ -7,42 +7,6 @@
   font-size: 12px; line-height: 1.6; margin: 0;
   font-family: var(--font-mono, monospace);
 }
-.sb-panel-table-wrap { overflow-x: auto; }
-.sb-panel-table {
-  width: 100%; border-collapse: collapse; font-size: 12px;
-}
-.sb-panel-table th {
-  text-align: left; padding: 6px 8px;
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--text-muted); font-weight: 500;
-}
-.sb-panel-table td {
-  padding: 6px 8px; border-bottom: 1px solid var(--border);
-}
-.run-status {
-  display: inline-block; padding: 1px 6px; border-radius: 4px;
-  font-size: 11px; font-weight: 500;
-}
-.run-status--completed { background: oklch(70% 0.15 145 / 0.15); color: oklch(65% 0.15 145); }
-.run-status--running   { background: var(--accent-soft); color: var(--accent); }
-.run-status--failed    { background: oklch(65% 0.2 25 / 0.15); color: oklch(60% 0.2 25); }
-.run-status--interrupted { background: oklch(65% 0.2 25 / 0.15); color: oklch(60% 0.2 25); }
-.run-status--pending   { background: var(--accent-soft); color: var(--accent); }
-.run-status--cancelled { background: var(--bg-sub); color: var(--text-muted); }
-.run-status--paused    { background: oklch(70% 0.1 60 / 0.15); color: oklch(65% 0.1 60); }
-
-.run-cancel-btn, .run-retry-btn {
-  padding: 3px 10px; border-radius: 4px; font-size: 11px;
-  font-weight: 600; cursor: pointer; border: none; transition: opacity 120ms;
-}
-.run-cancel-btn:hover, .run-retry-btn:hover { opacity: 0.8; }
-.run-cancel-btn {
-  background: oklch(65% 0.2 25 / 0.15); color: oklch(60% 0.2 25);
-}
-.run-retry-btn {
-  background: var(--accent-soft); color: var(--accent);
-}
-
 .sb-panel-info { display: flex; flex-direction: column; gap: 12px; }
 .sb-panel-note {
   font-size: 12px; color: var(--text-soft);

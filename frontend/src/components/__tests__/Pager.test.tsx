@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Highlight } from "../common/Highlight";
-import { Pager } from "../common/Pager";
+import { Pager } from "../lists/Pager";
 
 const numbers = () => screen.getAllByRole("button", { name: /^\d+쪽$/ }).map((b) => b.textContent);
 
@@ -28,6 +28,14 @@ describe("Pager", () => {
     fireEvent.click(screen.getByRole("button", { name: "이전 쪽" }));
     fireEvent.click(screen.getByRole("button", { name: "첫 쪽" }));
     expect(onChange.mock.calls).toEqual([[2], [1]]);
+  });
+});
+
+describe("좁은 자리의 Pager", () => {
+  it("번호 대신 지금 쪽만 보여 준다", () => {
+    render(<Pager page={3} total={75} limit={1} compact onChange={vi.fn()} />);
+    expect(numbers).toThrow();
+    expect(screen.getByText("3 / 75")).toBeInTheDocument();
   });
 });
 

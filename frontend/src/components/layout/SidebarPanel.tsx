@@ -3,11 +3,9 @@ import type { SidebarPanel as PanelName } from "../../constants/panels";
 import { isPanelOpen, isDocked, useUIStore } from "../../stores/ui-store";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import {
-  DashboardPanel,
   EvalPanel,
   McpPanel,
   NotificationsPanel,
-  PipelinesPanel,
   SettingsPanel,
   SkillsPanel,
   StyleGuidePanel,
@@ -17,8 +15,6 @@ import {
 
 const PANELS: Record<PanelName, { title: string; Panel: ComponentType }> = {
   notifications: { title: "알림", Panel: NotificationsPanel },
-  dashboard: { title: "블로그 대시보드", Panel: DashboardPanel },
-  runs: { title: "파이프라인 실행 이력", Panel: PipelinesPanel },
   librarians: { title: "자료 조사원", Panel: SubagentsPanel },
   stages: { title: "글 작성 단계", Panel: SkillsPanel },
   checks: { title: "자동 검증 항목", Panel: EvalPanel },

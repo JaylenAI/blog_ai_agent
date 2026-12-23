@@ -18,6 +18,7 @@ from app.schemas.article import (
     ArticleQuery,
     ArticleResponse,
     ArticleStats,
+    ArticleStatsQuery,
     ArticleUpdate,
     ArticleVersion,
     ContentUpdate,
@@ -64,9 +65,10 @@ async def list_articles(
 
 @router.get("/stats")
 async def article_stats(
+    query: Annotated[ArticleStatsQuery, Query()],
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[ArticleStats]:
-    return ApiResponse(success=True, data=await service.stats())
+    return ApiResponse(success=True, data=await service.stats(query))
 
 
 @router.get("/{article_id}")

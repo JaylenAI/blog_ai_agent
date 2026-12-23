@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { EDITOR_SPLIT_MIN_WIDTH } from "../../constants/layout";
-import { useElementWidth } from "../../hooks/use-element-width";
+import { useElementWidth } from "../../hooks/use-element-size";
 import { Segmented, type SegmentedOption } from "../common/Segmented";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "./LazyMarkdownRenderer";
 

@@ -63,7 +63,7 @@ async def test_unknown_format_is_refused(app: RunningApp) -> None:
     article_id = await app.article()
     start = {"article_id": article_id, "format_id": "x"}
     _reason(await app.client.post(f"{API}/pipeline/start", json=start), 422)
-    assert await app.get(f"/pipeline/runs?article_id={article_id}") == []
+    assert (await app.get(f"/pipeline/runs?article_id={article_id}"))["total"] == 0
 
 
 async def test_counted_values_cannot_be_written(app: RunningApp) -> None:

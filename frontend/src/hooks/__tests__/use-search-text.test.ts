@@ -1,11 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { DEBOUNCE } from "../../constants/ui";
 import { useSearchText } from "../use-search-text";
 
 function setup() {
-  const { result } = renderHook(() => useSearchText());
+  const { result } = renderHook(() => {
+    const [term, setTerm] = useState("");
+    return { term, setTerm, ...useSearchText(term, setTerm) };
+  });
   const type = (value: string) =>
     act(() =>
       result.current.inputProps.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>),
@@ -50,5 +53,11 @@ describe("useSearchText", () => {
     act(() => result.current.clear());
     expect(result.current.term).toBe("");
     expect(result.current.inputProps.value).toBe("");
+  });
+
+  it("밖에서 검색어를 바꾸면 칸도 따라간다", () => {
+    const { result } = setup();
+    act(() => result.current.setTerm("도커"));
+    expect(result.current.inputProps.value).toBe("도커");
   });
 });

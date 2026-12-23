@@ -15,6 +15,15 @@ const clock = new Intl.DateTimeFormat(LOCALE, {
   hourCycle: "h23",
 });
 
+/** 걸린 시간. 「3분 20초」, 한 시간이 넘으면 「1시간 5분」. */
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  if (hours > 0) return `${hours}시간 ${minutes}분`;
+  return minutes > 0 ? `${minutes}분 ${total % 60}초` : `${total}초`;
+}
+
 export function formatDateTime(at: string): string {
   return dateTime.format(new Date(at));
 }

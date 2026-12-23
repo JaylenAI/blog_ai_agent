@@ -6,6 +6,7 @@ import { useUIStore } from "../stores/ui-store";
 import { followAddress, isFreshVisit } from "./address";
 import { openArticle } from "./article-actions";
 import { watchLayout } from "./layout-mode";
+import { recallPageSize } from "./lists";
 import { openWaitingGate, restoreActiveRuns } from "./pipeline/restore";
 import { watchTheme } from "./theme";
 
@@ -20,9 +21,9 @@ function warn(what: string): (err: unknown) => void {
  */
 async function resumeWork(fresh: boolean, opened: Promise<void>): Promise<void> {
   const [runs] = await Promise.all([restoreActiveRuns(), opened]);
-  const { activeArticle, opening } = useArticleStore.getState();
+  const { view, activeArticle, opening } = useArticleStore.getState();
   const latest = runs[0];
-  if (fresh && latest && !activeArticle && !opening) await openArticle(latest.article_id);
+  if (fresh && latest && view === "write" && !activeArticle && !opening) await openArticle(latest.article_id);
 
   const articleId = useArticleStore.getState().activeArticle?.id;
   if (articleId !== undefined && useUIStore.getState().sidebarPanel === null) {
@@ -34,6 +35,7 @@ async function resumeWork(fresh: boolean, opened: Promise<void>): Promise<void> 
 export function startApp(): void {
   watchTheme();
   watchLayout();
+  recallPageSize();
   const fresh = isFreshVisit();
   resumeWork(fresh, followAddress()).catch(warn("진행 상황을 불러오지 못했습니다"));
   useProfileStore.getState().load().catch(warn("프로필을 불러오지 못했습니다"));

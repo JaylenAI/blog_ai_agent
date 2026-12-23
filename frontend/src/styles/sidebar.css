@@ -145,7 +145,7 @@
   border-radius: var(--radius-sm);
 }
 .article-group-more:hover { background: var(--bg-hover); }
-.article-group[aria-busy="true"], .dash-list[aria-busy="true"], .batch-list[aria-busy="true"] {
+.article-group[aria-busy="true"] {
   opacity: 0.6;
 }
 .article-row-tags {

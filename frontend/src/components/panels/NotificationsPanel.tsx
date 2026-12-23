@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { openArticle } from "../../services/article-actions";
 import { formatClock } from "../../services/format-time";
+import { openRuns } from "../../services/lists";
 import { useNotificationStore, type Notification } from "../../stores/notification-store";
 import { useUIStore } from "../../stores/ui-store";
 
@@ -17,8 +18,9 @@ export function NotificationsPanel() {
   }, [unread.length, markAllRead]);
 
   const open = ({ articleId }: Notification) => {
-    if (articleId) void openArticle(articleId);
-    setSidebarPanel(articleId ? null : "runs");
+    if (!articleId) return openRuns();
+    void openArticle(articleId);
+    setSidebarPanel(null);
   };
 
   if (notifications.length === 0) return <div className="empty">알림이 없습니다</div>;

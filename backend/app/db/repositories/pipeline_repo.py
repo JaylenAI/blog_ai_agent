@@ -1,10 +1,12 @@
 from collections.abc import Iterable, Sequence
 from typing import Any, cast
 
-from sqlalchemy import CursorResult, select, update
+from sqlalchemy import ColumnElement, CursorResult, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.db.repositories.base import BaseRepository
+from app.models.article import Article
 from app.models.pipeline_run import (
     BUSY_STATUSES,
     OPEN_STATUSES,
@@ -12,22 +14,41 @@ from app.models.pipeline_run import (
     PipelineStatus,
     RunKind,
 )
+from app.schemas.pipeline import PipelineRunQuery
 
 
 class PipelineRepository(BaseRepository[PipelineRun]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, PipelineRun)
 
-    async def find_by_article_id(
-        self, article_id: int
-    ) -> list[PipelineRun]:
-        stmt = (
-            select(PipelineRun)
-            .where(PipelineRun.article_id == article_id)
-            .order_by(PipelineRun.id.desc())
+    async def search(
+        self, query: PipelineRunQuery
+    ) -> tuple[Sequence[tuple[PipelineRun, str, bool]], int]:
+        """조건에 맞는 한 쪽(실행, 글 제목, 그 글의 마지막 실행인지)과 전체 수. 최근 것부터."""
+        conditions: list[ColumnElement[bool]] = []
+        if query.article_id is not None:
+            conditions.append(PipelineRun.article_id == query.article_id)
+        if query.kind is not None:
+            conditions.append(PipelineRun.kind == query.kind)
+        if query.status:
+            conditions.append(PipelineRun.status.in_(query.status))
+        count = select(func.count()).select_from(PipelineRun).where(*conditions)
+        newer = aliased(PipelineRun)
+        superseded = exists().where(
+            newer.article_id == PipelineRun.article_id,
+            newer.kind == PipelineRun.kind,
+            newer.id > PipelineRun.id,
         )
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
+        page = (
+            select(PipelineRun, Article.title, ~superseded)
+            .join(PipelineRun.article)
+            .where(*conditions)
+            .order_by(PipelineRun.id.desc())
+            .offset(query.offset)
+            .limit(query.limit)
+        )
+        rows = (await self._session.execute(page)).tuples().all()
+        return rows, await self._session.scalar(count) or 0
 
     async def find_latest(self, article_id: int, kind: RunKind) -> PipelineRun | None:
         stmt = (

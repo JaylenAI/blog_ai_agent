@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import { ApiError } from "../../api/errors";
 import { useArticleStore } from "../../stores/article-store";
+import { useListStore } from "../../stores/list-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -42,13 +43,15 @@ describe("Sidebar", () => {
     expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
   });
 
-  it("최근 글과 전체 수를 보여 주고, 나머지는 대시보드로 안내한다", async () => {
+  it("최근 글과 전체 수를 보여 주고, 나머지는 글 보관함으로 안내한다", async () => {
     serverHas([makeListItem({ id: 1, title: "첫 글" }), makeListItem({ id: 2, title: "둘째 글" })], [], 1200);
     render(<Sidebar />);
     expect(await screen.findByText("둘째 글")).toBeInTheDocument();
     expect(screen.getByText("1,200")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "1,198편 더 보기" }));
-    expect(useUIStore.getState().sidebarPanel).toBe("dashboard");
+    expect(useArticleStore.getState().view).toBe("library");
+    expect(useListStore.getState().library.groups).toContain("draft");
+    expect(useListStore.getState().library.groups).not.toContain("published");
   });
 
   it("발행 완료 묶음은 펼쳐야 보인다", async () => {
