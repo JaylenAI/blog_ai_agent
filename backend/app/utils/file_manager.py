@@ -7,7 +7,7 @@ from pathlib import Path
 
 from app.config import settings
 from app.utils.logger import get_logger
-from app.utils.text import count_characters
+from app.utils.text import count_characters, fingerprint
 
 logger = get_logger(__name__)
 
@@ -112,11 +112,17 @@ class FileManager:
         logger.info("Deleted article directory: %s", path)
         return True
 
-    def replace_content(self, slug: str, content: str) -> None:
-        """본문을 바꾼다. 있던 본문은 버전으로 남긴다."""
-        if self.read_text(slug, CONTENT_FILE) != content:
+    def replace_content(self, slug: str, content: str, continues: str = "") -> None:
+        """본문을 바꾼다. 있던 본문은 버전으로 남긴다.
+
+        continues 는 이어서 고친 본문의 지문이다. 지금 본문이 그것이면 남기지 않는다.
+        """
+        current = self.read_text(slug, CONTENT_FILE)
+        if current == content:
+            return
+        if current is None or fingerprint(current) != continues:
             self.backup_content(slug)
-            self.write_text(slug, CONTENT_FILE, content)
+        self.write_text(slug, CONTENT_FILE, content)
 
     def backup_content(self, slug: str) -> str | None:
         content = self.read_text(slug, CONTENT_FILE)

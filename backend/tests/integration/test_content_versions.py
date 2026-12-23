@@ -12,9 +12,11 @@ async def _bodies(app: RunningApp, article_id: int) -> list[str]:
     return [(await app.client.get(f"{root}/{v['version_id']}")).text for v in versions]
 
 
-async def _save(app: RunningApp, article_id: int, content: str) -> None:
+async def _save(app: RunningApp, article_id: int, content: str, continues: str = "") -> str:
     path = f"/api/v1/articles/{article_id}/content"
-    assert (await app.client.put(path, json={"content": content})).status_code == 200
+    response = await app.client.put(path, json={"content": content, "continues": continues})
+    assert response.status_code == 200
+    return response.json()["data"]["revision"]
 
 
 async def test_making_an_article_again_keeps_the_previous_body(
@@ -34,3 +36,20 @@ async def test_saving_the_same_body_adds_no_version(app: RunningApp) -> None:
     for content in ("# 하나", "# 둘", "# 둘"):
         await _save(app, article_id, content)
     assert await _bodies(app, article_id) == ["# 하나"]
+
+
+async def test_saving_on_and_on_is_one_edit(app: RunningApp) -> None:
+    article_id = await app.article()
+    await _save(app, article_id, "# 처음")
+    revision = await _save(app, article_id, "# 고침")
+    revision = await _save(app, article_id, "# 고침 둘", continues=revision)
+    await _save(app, article_id, "# 고침 셋", continues=revision)
+    assert await _bodies(app, article_id) == ["# 처음"]
+
+
+async def test_a_body_changed_meanwhile_is_kept(app: RunningApp) -> None:
+    article_id = await app.article()
+    mine = await _save(app, article_id, "# 내 것")
+    await _save(app, article_id, "# 그사이 바뀐 것")
+    await _save(app, article_id, "# 내 것 이어서", continues=mine)
+    assert await _bodies(app, article_id) == ["# 그사이 바뀐 것", "# 내 것"]

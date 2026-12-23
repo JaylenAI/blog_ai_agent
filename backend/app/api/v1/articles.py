@@ -113,8 +113,8 @@ async def update_article_content(
     article: Article = Depends(get_article_or_404),
     contents: ContentService = Depends(get_content_service),
 ) -> ApiResponse[dict]:
-    word_count = await contents.save(article, data.content)
-    return ApiResponse(success=True, data={"word_count": word_count})
+    saved = await contents.save(article, data.content, data.continues)
+    return ApiResponse(success=True, data=saved._asdict())
 
 
 @router.get("/{article_id}/validations")
