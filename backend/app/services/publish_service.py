@@ -8,7 +8,7 @@ from app.config import settings
 from app.exceptions import InvalidStateError, NotFoundError
 from app.models.article import Article
 from app.publishers.drawings import MERMAID, DiagramSource, drawing_key, find_diagrams
-from app.publishers.html_converter import blog_time, convert_for_tistory
+from app.publishers.html_converter import convert_for_tistory
 from app.schemas.publish import (
     DrawingStyle,
     ImageMode,
@@ -18,6 +18,7 @@ from app.schemas.publish import (
     ReferenceItem,
 )
 from app.services.user_settings import UserSettings
+from app.utils.clock import blog_time
 from app.utils.file_manager import FileManager
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import count_characters

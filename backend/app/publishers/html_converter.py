@@ -1,9 +1,7 @@
 import json
-from datetime import UTC, datetime
 from html import escape
-from zoneinfo import ZoneInfo
 
-from app.config import settings
+from app.utils.clock import blog_time, utc_now
 from app.publishers.html_sanitizer import ImageSource, sanitize_html
 from app.publishers.markdown_blocks import CodeRenderer, MarkdownBlocks
 
@@ -60,7 +58,7 @@ def _build_meta_tags(title: str, meta: dict) -> str:
 
 
 def _build_json_ld(title: str, meta: dict, author: str, blog_name: str) -> str:
-    now = blog_time(datetime.now(UTC))
+    now = blog_time(utc_now())
     published = meta.get("date_published", now)
     ld: dict = {
         "@context": "https://schema.org",
@@ -86,9 +84,3 @@ def _build_json_ld(title: str, meta: dict, author: str, blog_name: str) -> str:
     # 제목에 </script> 가 있어도 태그가 닫히지 않게 한다.
     body = json.dumps(ld, ensure_ascii=False, indent=2).replace("<", "\\u003c")
     return f'<script type="application/ld+json">\n{body}\n</script>'
-
-
-def blog_time(moment: datetime) -> str:
-    """블로그가 쓰는 시간대로 적는다. DB 는 시간대 없이 UTC 로 저장한다."""
-    aware = moment if moment.tzinfo else moment.replace(tzinfo=UTC)
-    return aware.astimezone(ZoneInfo(settings.blog_timezone)).isoformat(timespec="seconds")

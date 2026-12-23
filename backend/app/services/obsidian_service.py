@@ -2,13 +2,12 @@ import hashlib
 import json
 import re
 import shutil
-from datetime import UTC, datetime
 from pathlib import Path
 
 from app.exceptions import InvalidStateError
-from app.publishers.html_converter import blog_time
 from app.schemas.settings import ObsidianSettings
 from app.services.publish_service import CONTENT_FILE
+from app.utils.clock import blog_time, utc_now
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
@@ -115,7 +114,7 @@ def format_obsidian_note(
         "---",
         "tags:",
         *(f"  - {tag}" for tag in dict.fromkeys(all_tags)),
-        f"date: {blog_time(datetime.now(UTC))[:10]}",
+        f"date: {blog_time(utc_now())[:10]}",
         # JSON 문자열은 YAML 에서도 그대로 유효해서 제목의 따옴표가 깨지지 않는다.
         f"title: {json.dumps(meta.get('title', ''), ensure_ascii=False)}",
         f"status: {'published' if published_url else 'draft'}",
