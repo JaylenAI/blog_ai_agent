@@ -138,6 +138,7 @@ describe("ValidationSchemas", () => {
       passed: true,
       score: 0.95,
       message: "통과",
+      sections: [],
     };
     expect(ValidationItemSchema.parse(item).passed).toBe(true);
   });
