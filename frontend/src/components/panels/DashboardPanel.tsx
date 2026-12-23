@@ -4,6 +4,7 @@ import { ARTICLE_LIST } from "../../constants/ui";
 import { useArticleList, useArticleStats } from "../../hooks/use-article-list";
 import { useSearchText } from "../../hooks/use-search-text";
 import { changeStatus } from "../../services/article-actions";
+import { formatDate } from "../../services/format-time";
 import { articleTitle, useArticleStore } from "../../stores/article-store";
 import { useUIStore } from "../../stores/ui-store";
 import type { ArticleListItem, ArticleSort, ArticleStatus } from "../../types/article";
@@ -154,7 +155,7 @@ function DashboardItem({ article, query }: { article: ArticleListItem; query: st
         <span className="dash-item-meta">
           <span className={`dash-status ${tone}`}>{label}</span>
           <span>{article.word_count.toLocaleString()}자</span>
-          <span>{new Date(article.created_at).toLocaleDateString("ko-KR")}</span>
+          <span>{formatDate(article.created_at)}</span>
         </span>
       </button>
       <select

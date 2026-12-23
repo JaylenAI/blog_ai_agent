@@ -19,6 +19,7 @@ export interface PipelineEvent {
   stage: string;
   message: string;
   data: Record<string, unknown>;
+  created_at: string;
 }
 
 export type RunStatus =

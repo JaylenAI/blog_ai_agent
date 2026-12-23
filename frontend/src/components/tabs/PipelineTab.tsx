@@ -5,19 +5,8 @@ import { ProgressLine } from "../common/ProgressLine";
 import { RewriteProgressLine } from "../validation/RewriteProgressLine";
 import { ValidationStats } from "../validation/ValidationStats";
 import { PIPELINE_STAGES, type StageKey } from "../../constants/pipeline-stages";
+import { formatClock } from "../../services/format-time";
 import { isBusy, waitingGate } from "../../services/pipeline/run-state";
-
-function formatTimestamp(ts: string): string {
-  try {
-    const d = new Date(ts);
-    const h = String(d.getHours()).padStart(2, "0");
-    const m = String(d.getMinutes()).padStart(2, "0");
-    const s = String(d.getSeconds()).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  } catch {
-    return "";
-  }
-}
 
 function LibrarianCards() {
   const { events } = useActiveRun();
@@ -66,24 +55,13 @@ function EventLog() {
 
   return (
     <div className="log-stream">
-      {recentEvents.map((e, i) => {
-        const ts = e.data?.timestamp as string | undefined;
-        const timeStr = ts ? formatTimestamp(ts) : "";
-
-        return (
-          <div key={i}>
-            {timeStr && <span className="ts">{timeStr}</span>}
-            <span className="tag">{e.stage.toUpperCase()}</span>
-            <span
-              className={
-                e.event_type === "stage_complete" ? "ok" : ""
-              }
-            >
-              {e.message}
-            </span>
-          </div>
-        );
-      })}
+      {recentEvents.map((e) => (
+        <div key={e.id}>
+          <span className="ts">{formatClock(e.created_at)}</span>
+          <span className="tag">{e.stage.toUpperCase()}</span>
+          <span className={e.event_type === "stage_complete" ? "ok" : ""}>{e.message}</span>
+        </div>
+      ))}
     </div>
   );
 }

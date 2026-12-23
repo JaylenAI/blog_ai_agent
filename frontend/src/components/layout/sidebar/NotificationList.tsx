@@ -1,4 +1,5 @@
 import { openArticle } from "../../../services/article-actions";
+import { formatClock } from "../../../services/format-time";
 import { useNotificationStore, type Notification } from "../../../stores/notification-store";
 import { useUIStore } from "../../../stores/ui-store";
 
@@ -26,7 +27,7 @@ export function NotificationList({ onClose }: { onClose: () => void }) {
         >
           <span className="sb-notif-title">{n.title}</span>
           <span className="sb-notif-msg">{n.message}</span>
-          <span className="sb-notif-time">{new Date(n.timestamp).toLocaleTimeString("ko-KR")}</span>
+          <span className="sb-notif-time">{formatClock(n.timestamp)}</span>
         </button>
       ))}
     </div>

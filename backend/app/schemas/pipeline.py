@@ -30,6 +30,7 @@ class PipelineEventResponse(BaseModel):
     stage: str
     message: str
     data: dict
+    created_at: datetime
 
 
 class PipelineRunLog(BaseModel):
