@@ -9,7 +9,17 @@ from app.images.mermaid_renderer import render_diagrams, render_mermaid
 from app.publishers.drawings import DiagramSource
 
 Cli = Callable[[str], None]
-DRAW = 'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done; printf png > "$out"'
+FIND_OUTPUT = 'while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done; '
+DRAW = FIND_OUTPUT + """printf '<svg id="x" viewBox="0 0 %s"></svg>' "{size}" > "$out" """
+PHOTOGRAPH = """for a in "$@"; do
+  case "$a" in
+    --window-size=*) size="${a#*=}";;
+    --screenshot=*) out="${a#*=}";;
+    file://*) page="${a#file://}";;
+  esac
+done
+{ echo "$size"; cat "$page"; } > "$out"
+"""
 
 
 @pytest.fixture
@@ -26,20 +36,50 @@ def cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Cli:
 
 
 @pytest.fixture
+def browser(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Chrome 자리에 창 크기와 연 문서를 그대로 적는 스크립트를 둔다."""
+    path = tmp_path / "chrome.sh"
+    path.write_text(f"#!/bin/sh\n{PHOTOGRAPH}", encoding="utf-8")
+    path.chmod(0o755)
+    monkeypatch.setattr(settings, "browser_path", str(path))
+
+
+@pytest.fixture
 def source(tmp_path: Path) -> Path:
     path = tmp_path / "test.mmd"
     path.write_text("graph TD\n  A-->B", encoding="utf-8")
     return path
 
 
-async def test_draws_into_a_new_folder(cli: Cli, source: Path, tmp_path: Path) -> None:
-    cli(DRAW)
+@pytest.mark.usefixtures("browser")
+@pytest.mark.parametrize(
+    ("natural", "window", "drawn"),
+    [
+        ("200 50", "1200,144", 'width="320" height="80"'),
+        ("2272 568", "1200,348", 'width="1136" height="284"'),
+    ],
+)
+async def test_every_picture_has_the_same_width(
+    cli: Cli, source: Path, tmp_path: Path, natural: str, window: str, drawn: str
+) -> None:
+    cli(DRAW.format(size=natural))
     output = tmp_path / "output" / "test.png"
     assert await render_mermaid(source, output) is True
-    assert output.read_bytes() == b"png"
+    picture = output.read_text(encoding="utf-8")
+    assert picture.startswith(f"{window}\n")
+    assert drawn in picture
 
 
-@pytest.mark.parametrize("body", ["echo 'Parse error' >&2; exit 1", "exit 0", "sleep 30"])
+@pytest.mark.usefixtures("browser")
+@pytest.mark.parametrize(
+    "body",
+    [
+        "echo 'Parse error' >&2; exit 1",
+        "exit 0",
+        "sleep 30",
+        FIND_OUTPUT + "echo '<svg></svg>' > \"$out\"",
+    ],
+)
 async def test_no_picture_is_reported(
     cli: Cli, source: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str
 ) -> None:

@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     diagram_theme: str = "dark"
     diagram_background: str = "#1a1a2e"
     diagram_width: int = 1200
+    diagram_padding: int = 32
+    # 본문 폭(약 760px)에서 그림 속 글자가 본문 글자와 비슷한 크기로 보이는 배율.
+    diagram_max_scale: float = 1.6
     diagram_timeout: int = 30
     mermaid_cli_path: str = "mmdc"
     # 썸네일을 찍는 Chrome. 비우면 설치된 것을 찾는다.

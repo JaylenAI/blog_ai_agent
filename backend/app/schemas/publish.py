@@ -34,6 +34,8 @@ class DrawingStyle(BaseModel):
     theme: str
     background: str
     width: int
+    padding: int
+    max_scale: float
 
 
 class ReferenceItem(BaseModel):
