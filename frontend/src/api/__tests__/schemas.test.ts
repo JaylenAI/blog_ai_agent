@@ -195,7 +195,7 @@ describe("ValidationSchemas", () => {
         sections: [2],
         kept_reason: "",
       },
-      revision: { request: "예시를 더", sections: [2], kept_reason: "" },
+      revision: { request: "예시를 더", sections: [2], figures: 1, kept_reason: "" },
       outdated: false,
     };
     const report = ValidationReportSchema.parse(result);

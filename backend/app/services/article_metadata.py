@@ -12,7 +12,7 @@ from app.utils.file_manager import (
     THUMBNAIL_FILE,
     FileManager,
 )
-from app.utils.markdown import reading_length
+from app.utils.markdown import reading_length, split_sections
 from app.utils.tags import clean_tags
 
 MAX_TAGS = 20
@@ -26,11 +26,16 @@ def sync_from_files(article: Article, files: FileManager) -> None:
         article.section_count = len(outline)
 
     if content := files.read_text(slug, CONTENT_FILE):
-        article.word_count = reading_length(content)
-
-    article.image_count = len(files.list_images(slug))
+        count_body(article, content, files)
     if (files.images_dir(slug) / THUMBNAIL_FILE).exists():
         article.thumbnail_path = f"{slug}/images/{THUMBNAIL_FILE}"
+
+
+def count_body(article: Article, content: str, files: FileManager) -> None:
+    """저장된 본문의 글자, 섹션, 그림 수. 사람이 고친 본문은 아웃라인과 다를 수 있다."""
+    article.word_count = reading_length(content)
+    article.section_count = len(split_sections(content))
+    article.image_count = len(files.list_images(article.slug))
 
 
 def tags_of(article: Article, meta: dict[str, Any]) -> list[str]:

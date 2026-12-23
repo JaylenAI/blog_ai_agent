@@ -6,6 +6,7 @@ from app.claude.client import ClaudeClient
 from app.config import settings
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.brief import ArticleBrief
+from app.pipeline.figures import FigureUpdater
 from app.pipeline.reviewer import Review, Reviewer
 from app.pipeline.rewriter import ArticleRewriter, SectionDone
 from app.pipeline.validation_items import summarize
@@ -13,6 +14,7 @@ from app.schemas.validation import RevisionSummary, RewriteSummary
 from app.utils.drafts import Drafts
 from app.utils.file_manager import CONTENT_FILE, CRITIQUE_FILE, FileManager
 from app.utils.logger import get_logger
+from app.utils.markdown import split_sections
 from app.utils.text import fingerprint
 
 logger = get_logger(__name__)
@@ -36,6 +38,7 @@ class ValidatorStage(Stage):
         """rewriter 를 주면 기준에 못 미치는 본문을 max_rewrites 번까지 고쳐 쓴다."""
         self._fm = file_manager
         self._reviewer = Reviewer(claude)
+        self._figures = FigureUpdater(claude, file_manager)
         self._rewriter = rewriter
         self._max_rewrites = max_rewrites
 
@@ -126,23 +129,33 @@ class ValidatorStage(Stage):
         drafts: Drafts,
         on_progress: ProgressCallback | None,
     ) -> tuple[str, RevisionSummary]:
-        """사람이 적은 요청대로 고친다. 점수와 상관없이 받아들인다."""
+        """사람이 적은 요청대로 글과 그림을 고친다. 점수와 상관없이 받아들인다."""
         assert self._rewriter is not None
+        request = stage_input.feedback
+        chosen = {number - 1 for number in stage_input.feedback_sections}
+        report = self._reporter(on_progress, "요청대로 고치는 중", {"requested": True})
         result = await self._rewriter.revise(
-            content,
-            stage_input.feedback,
-            [number - 1 for number in stage_input.feedback_sections],
-            brief,
-            drafts=drafts,
-            on_section=self._reporter(on_progress, "요청대로 고치는 중", {"requested": True}),
+            content, request, chosen, brief, drafts=drafts, on_section=report
         )
-        reason = _describe(result.failures)
-        if not result.sections and not reason:
-            reason = NOTHING_TO_CHANGE
-        return result.content, RevisionSummary(
-            request=stage_input.feedback,
-            sections=[index + 1 for index in result.sections],
-            kept_reason=reason,
+        # 고치지 못한 섹션의 그림을 바꾸면 글과 어긋난다.
+        asked = (chosen or set(range(len(split_sections(content))))) - result.failures.keys()
+        if waiting := self._figures.count(stage_input.slug, result.content, asked):
+            self._reporter(
+                on_progress,
+                "그림을 고친 글에 맞추는 중",
+                {"requested": True, "status": "drawing"},
+            )(0, waiting, "")
+        figures = await self._figures.update(
+            stage_input.slug, result.content, asked, request, drafts=drafts
+        )
+        changed = sorted({*result.sections, *figures.sections})
+        kept = [_describe(result.failures), _describe_figures(figures.failed)]
+        reason = " · ".join(filter(None, kept))
+        return figures.content, RevisionSummary(
+            request=request,
+            sections=[index + 1 for index in changed],
+            figures=figures.count,
+            kept_reason=reason or ("" if changed else NOTHING_TO_CHANGE),
         )
 
     async def _improve(
@@ -225,3 +238,10 @@ def _describe(failures: dict[int, str]) -> str:
         f"{reason} (섹션 {', '.join(numbers)})" for reason, numbers in by_reason.items()
     )
     return f"고쳐 쓴 답을 쓸 수 없어 원문을 두었습니다: {details}"
+
+
+def _describe_figures(failed: list[int]) -> str:
+    if not failed:
+        return ""
+    numbers = ", ".join(str(index + 1) for index in failed)
+    return f"그림을 다시 그리지 못해 앞 그림을 두었습니다 (섹션 {numbers})"

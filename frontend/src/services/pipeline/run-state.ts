@@ -30,6 +30,8 @@ export interface RewriteProgress {
   completedSections: number;
   /** 방금 끝난 섹션. 아직 없으면 빈 글자. */
   heading: string;
+  /** 섹션을 다 고치고 그림을 맞추는 중. 이때 totalSections 는 살펴볼 그림의 수다. */
+  drawing: boolean;
 }
 
 /** 글 하나의 실행 상태. 글마다 따로 둔다 — 여러 글을 오가도 진행이 섞이지 않는다. */
@@ -105,6 +107,7 @@ function rewriteProgressOf({ data }: PipelineEvent): RewriteProgress {
     totalSections: Number(data.total_sections ?? 0),
     completedSections: Number(data.completed_sections ?? 0),
     heading: String(data.section_heading ?? ""),
+    drawing: data.status === "drawing",
   };
 }
 

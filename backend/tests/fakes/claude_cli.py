@@ -10,8 +10,8 @@
    "stages": {"section": {"mode": "fail", "match": "섹션 3"},
               "validator": {"mode": "hang"}}}
 
-stage : version router librarian outliner section image_plan image_gen validator oracle
-        rewriter other
+stage : version router librarian outliner section image_plan image_gen figure validator
+        oracle rewriter other
 mode  : ok         정상 JSON·본문
         fail       stderr 를 쓰고 exit 1
         hang       끝나지 않음(SIGTERM/SIGKILL 까지)
@@ -48,6 +48,7 @@ SECTION_MARK = r"\[CURRENT SECTION\]|\n\[SECTION\]\n"
 MARKS = [
     ("image_plan", "이미지 기획 에이전트"),
     ("image_gen", "이미지 생성 에이전트"),
+    ("figure", "그림 편집 에이전트"),
     ("section", "기술 블로그의 한 섹션을 작성합니다"),
     ("rewriter", "편집 에이전트(Rewriter)"),
     ("oracle", "'오라클' 검증자"),
@@ -236,6 +237,8 @@ def main():
             '<rect width="800" height="300" fill="#1a1a2e"/>'
             '<text x="40" y="150" fill="#e5e7eb" font-size="32">가짜 그림</text></svg>'
         )
+    elif stage == "figure":
+        text = o.get("svg") or "UNCHANGED"
     elif stage == "rewriter":
         text = rewrite(prompt, o)
     elif data is None:
