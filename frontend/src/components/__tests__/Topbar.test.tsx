@@ -25,27 +25,6 @@ vi.mock("../../services/pipeline/run-actions", () => ({
   revalidate: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("../common/Icons", () => ({
-  Icons: {
-    Menu: () => <span data-testid="icon-menu" />,
-    Sidebar: () => <span data-testid="icon-sidebar" />,
-    Moon: ({ s: _s }: { s?: number }) => <span data-testid="icon-moon" />,
-    Sun: ({ s: _s }: { s?: number }) => <span data-testid="icon-sun" />,
-    Send: ({ s: _s }: { s?: number }) => <span data-testid="icon-send" />,
-    Layers: ({ s: _s }: { s?: number }) => (
-      <span data-testid="icon-layers" />
-    ),
-    X: ({ s: _s }: { s?: number }) => <span data-testid="icon-x" />,
-    Sparkle: ({ s: _s }: { s?: number }) => (
-      <span data-testid="icon-sparkle" />
-    ),
-    CheckCircle: ({ s: _s }: { s?: number }) => (
-      <span data-testid="icon-check" />
-    ),
-    Doc: ({ s: _s }: { s?: number }) => <span data-testid="icon-doc" />,
-  },
-}));
-
 describe("Topbar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -55,8 +34,9 @@ describe("Topbar", () => {
     });
     useUIStore.setState({
       theme: "light",
-      sidebarOpen: true,
-      rightPanelOpen: true,
+      layout: "wide",
+      docked: { sidebar: true, run: true },
+      drawer: null,
       publishKitOpen: false,
     });
   });
@@ -65,7 +45,6 @@ describe("Topbar", () => {
     render(<Topbar />);
     expect(screen.getByText("새 글")).toBeInTheDocument();
     expect(screen.getByText("내 블로그")).toBeInTheDocument();
-    expect(screen.getByText("Drafts")).toBeInTheDocument();
   });
 
   it("activeArticle이 있을 때 제목을 breadcrumb에 표시한다", () => {
@@ -74,53 +53,32 @@ describe("Topbar", () => {
 
     render(<Topbar />);
     expect(screen.getByText("React 심층분석")).toBeInTheDocument();
+    expect(screen.getByText("초안")).toBeInTheDocument();
   });
 
-  it("사이드바 토글 버튼이 동작한다", () => {
+  it("넓은 화면에서는 옆 칸을 접고 편다", () => {
     render(<Topbar />);
-
-    const sidebarBtn = screen.getByLabelText("사이드바 토글");
-    const beforeState = useUIStore.getState().sidebarOpen;
-    fireEvent.click(sidebarBtn);
-    expect(useUIStore.getState().sidebarOpen).toBe(!beforeState);
+    fireEvent.click(screen.getByRole("button", { name: "메뉴 열고 닫기" }));
+    fireEvent.click(screen.getByRole("button", { name: "실행 정보" }));
+    expect(useUIStore.getState().docked).toEqual({ sidebar: false, run: false });
+    expect(useUIStore.getState().drawer).toBeNull();
   });
 
-  it("테마 토글이 동작한다 (light -> dark)", () => {
-    useUIStore.setState({ theme: "light" });
-
+  it("좁은 화면에서는 같은 버튼이 서랍을 연다", () => {
+    useUIStore.setState({ layout: "narrow" });
     render(<Topbar />);
+    fireEvent.click(screen.getByRole("button", { name: "메뉴 열고 닫기" }));
+    expect(useUIStore.getState().drawer).toBe("sidebar");
+    fireEvent.click(screen.getByRole("button", { name: "실행 정보" }));
+    expect(useUIStore.getState().drawer).toBe("run");
+    expect(useUIStore.getState().docked).toEqual({ sidebar: true, run: true });
+  });
 
-    const themeBtn = screen.getByLabelText("테마 전환");
-    expect(screen.getByTestId("icon-moon")).toBeInTheDocument();
-
-    fireEvent.click(themeBtn);
+  it("버튼에 바뀔 테마를 적고, 누르면 바꾼다", () => {
+    render(<Topbar />);
+    fireEvent.click(screen.getByRole("button", { name: "어둡게" }));
     expect(useUIStore.getState().theme).toBe("dark");
-  });
-
-  it("다크 모드일 때 Sun 아이콘을 표시한다", () => {
-    useUIStore.setState({ theme: "dark" });
-
-    render(<Topbar />);
-    expect(screen.getByTestId("icon-sun")).toBeInTheDocument();
-  });
-
-  it("hamburger 모드일 때 메뉴 버튼을 표시한다", () => {
-    const handleHamburger = vi.fn();
-
-    render(<Topbar hamburger onHamburgerClick={handleHamburger} />);
-
-    const menuBtn = screen.getByLabelText("메뉴 열기");
-    fireEvent.click(menuBtn);
-    expect(handleHamburger).toHaveBeenCalledOnce();
-  });
-
-  it("파이프라인 패널 토글 버튼이 동작한다", () => {
-    render(<Topbar />);
-
-    const panelBtn = screen.getByLabelText("파이프라인 패널");
-    const beforeState = useUIStore.getState().rightPanelOpen;
-    fireEvent.click(panelBtn);
-    expect(useUIStore.getState().rightPanelOpen).toBe(!beforeState);
+    expect(screen.getByRole("button", { name: "밝게" })).toBeInTheDocument();
   });
 
   it("자료수집 중이면 상태를 표시한다", () => {

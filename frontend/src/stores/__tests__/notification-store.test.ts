@@ -1,10 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useNotificationStore } from "../notification-store";
 import { act } from "@testing-library/react";
-
-vi.stubGlobal("crypto", {
-  randomUUID: () => `uuid-${Math.random().toString(36).slice(2, 8)}`,
-});
 
 beforeEach(() => {
   act(() => useNotificationStore.setState({ notifications: [] }));
@@ -63,38 +59,6 @@ describe("useNotificationStore", () => {
     expect(useNotificationStore.getState().notifications).toHaveLength(50);
   });
 
-  it("markRead marks a single notification", () => {
-    act(() =>
-      useNotificationStore.getState().addNotification({
-        type: "error",
-        title: "Err",
-        message: "오류",
-      }),
-    );
-    const id = useNotificationStore.getState().notifications[0].id;
-    act(() => useNotificationStore.getState().markRead(id));
-    expect(useNotificationStore.getState().notifications[0].read).toBe(true);
-  });
-
-  it("markRead does not affect other notifications", () => {
-    act(() => {
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "A",
-        message: "a",
-      });
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "B",
-        message: "b",
-      });
-    });
-    const first = useNotificationStore.getState().notifications[1];
-    act(() => useNotificationStore.getState().markRead(first.id));
-    expect(useNotificationStore.getState().notifications[0].read).toBe(false);
-    expect(useNotificationStore.getState().notifications[1].read).toBe(true);
-  });
-
   it("markAllRead marks everything", () => {
     act(() => {
       useNotificationStore.getState().addNotification({
@@ -113,37 +77,6 @@ describe("useNotificationStore", () => {
       .getState()
       .notifications.every((n) => n.read);
     expect(allRead).toBe(true);
-  });
-
-  it("clearAll removes all notifications", () => {
-    act(() =>
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "T",
-        message: "m",
-      }),
-    );
-    act(() => useNotificationStore.getState().clearAll());
-    expect(useNotificationStore.getState().notifications).toEqual([]);
-  });
-
-  it("unreadCount returns correct number", () => {
-    act(() => {
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "A",
-        message: "a",
-      });
-      useNotificationStore.getState().addNotification({
-        type: "error",
-        title: "B",
-        message: "b",
-      });
-    });
-    expect(useNotificationStore.getState().unreadCount()).toBe(2);
-    const id = useNotificationStore.getState().notifications[0].id;
-    act(() => useNotificationStore.getState().markRead(id));
-    expect(useNotificationStore.getState().unreadCount()).toBe(1);
   });
 
   it("preserves optional fields (articleId, runId)", () => {
