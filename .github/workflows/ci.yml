@@ -30,7 +30,6 @@ jobs:
 
       - name: Type check
         if: ${{ !cancelled() }}
-        continue-on-error: true
         working-directory: backend
         run: uv run mypy app
 
@@ -64,7 +63,6 @@ jobs:
         run: pnpm typecheck
 
       - name: Typecheck tests
-        continue-on-error: true
         working-directory: frontend
         run: pnpm typecheck:test
 
