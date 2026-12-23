@@ -1,8 +1,6 @@
 /** 사이드바에서 여는 창. 주소에도 이 이름으로 적힌다. */
 export const SIDEBAR_PANELS = [
   "notifications",
-  "dashboard",
-  "runs",
   "librarians",
   "stages",
   "checks",
