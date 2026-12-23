@@ -38,6 +38,13 @@ class PipelineRepository(BaseRepository[PipelineRun]):
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def is_waiting(self, article_id: int) -> bool:
+        """그 글에 검수를 기다리는 실행이 있는지."""
+        stmt = select(PipelineRun.id).where(
+            PipelineRun.article_id == article_id, PipelineRun.status == PipelineStatus.PAUSED
+        )
+        return (await self._session.execute(stmt.limit(1))).first() is not None
+
     async def find_open(self) -> Sequence[PipelineRun]:
         """끝나지 않은 실행을 모두 돌려준다. 최근 것부터."""
         stmt = (

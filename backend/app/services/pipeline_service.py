@@ -49,15 +49,11 @@ class PipelineService:
     ) -> PipelineRun:
         """처음부터 새로 쓴다."""
         article = await self._article(article_id)
-        latest = await self._runs.find_latest(article_id, RunKind.ARTICLE)
-        if latest and latest.status == PipelineStatus.PAUSED:
-            raise ConflictError("검수를 기다리는 글입니다. 검수를 마치거나 취소한 뒤 시작해 주세요")
-
         # 검수 뒤에 이어 갈 때와 다시 시도할 때도 같은 조건으로 써야 하므로 글에 남긴다.
         format_selected = format_id is not None or article.format_id != DEFAULT_FORMAT
         article.format_id = format_id or article.format_id
         article.length = length or article.length
-        return await self._create(
+        run = await self._add(
             PipelineRun(
                 article_id=article_id,
                 auto_gate_one=auto_gate_one,
@@ -65,6 +61,12 @@ class PipelineService:
                 current_stage=first_stage(RunKind.ARTICLE),
             )
         )
+        # 넣은 뒤에 확인한다. 먼저 확인하면 그 사이 검수에 도착한 실행을 놓쳐 같은 글이 두 번 돈다.
+        if await self._runs.is_waiting(article_id):
+            await self._session.rollback()
+            raise ConflictError("검수를 기다리는 글입니다. 검수를 마치거나 취소한 뒤 시작해 주세요")
+        await self._session.commit()
+        return run
 
     async def approve(self, run_id: int) -> PipelineRun:
         """검수를 통과시키고 다음 스테이지부터 이어 간다."""
@@ -90,13 +92,15 @@ class PipelineService:
 
     async def validate_only(self, article_id: int) -> PipelineRun:
         await self._article(article_id)
-        return await self._create(
+        run = await self._add(
             PipelineRun(
                 article_id=article_id,
                 kind=RunKind.VALIDATION,
                 current_stage=first_stage(RunKind.VALIDATION),
             )
         )
+        await self._session.commit()
+        return run
 
     async def check_cancellable(self, run_id: int) -> None:
         run = await self._run(run_id)
@@ -156,14 +160,13 @@ class PipelineService:
             raise ConflictError("검수를 기다리는 실행이 아닙니다. 이미 처리했을 수 있습니다")
         return run
 
-    async def _create(self, run: PipelineRun) -> PipelineRun:
+    async def _add(self, run: PipelineRun) -> PipelineRun:
+        """실행을 넣는다. 이때부터 저장할 때까지 다른 쓰기는 기다린다."""
         try:
-            created = await self._runs.create(run)
-            await self._session.commit()
+            return await self._runs.create(run)
         except IntegrityError:
             await self._session.rollback()
             raise ConflictError(ALREADY_RUNNING) from None
-        return created
 
     async def _continue(
         self, run: PipelineRun, stage: PipelineStage, **values: object
