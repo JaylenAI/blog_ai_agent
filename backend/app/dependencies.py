@@ -4,9 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.claude.client import ClaudeClient
 from app.db.repositories.article_repo import ArticleRepository
-from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.webhook_repo import WebhookRepository
 from app.db.session import async_session_factory
 from app.exceptions import ArticleNotFoundError
@@ -46,18 +44,8 @@ async def get_article_repo(
     return ArticleRepository(db)
 
 
-async def get_pipeline_repo(
-    db: DbSession,
-) -> PipelineRepository:
-    return PipelineRepository(db)
-
-
 def get_webhook_service(db: DbSession) -> WebhookService:
     return WebhookService(WebhookRepository(db))
-
-
-def get_claude_client() -> ClaudeClient:
-    return ClaudeClient()
 
 
 def get_file_manager() -> FileManager:

@@ -75,9 +75,6 @@ class ArticleService:
     async def get_by_id(self, article_id: int) -> Article | None:
         return await self._repo.find_by_id(article_id)
 
-    async def get_by_slug(self, slug: str) -> Article | None:
-        return await self._repo.find_by_slug(slug)
-
     async def search(self, query: ArticleQuery) -> ArticleListResponse:
         articles, total = await self._repo.search(query)
         items = [ArticleListItem.model_validate(article) for article in articles]

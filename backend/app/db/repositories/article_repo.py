@@ -41,11 +41,6 @@ class ArticleRepository(BaseRepository[Article]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(session, Article)
 
-    async def find_by_slug(self, slug: str) -> Article | None:
-        stmt = select(Article).where(Article.slug == slug)
-        result = await self._session.execute(stmt)
-        return result.scalar_one_or_none()
-
     async def is_running(self, article_id: int) -> bool:
         stmt = select(PipelineRun.id).where(
             PipelineRun.article_id == article_id, PipelineRun.status.in_(BUSY_STATUSES)
