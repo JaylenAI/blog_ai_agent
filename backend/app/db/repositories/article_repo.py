@@ -114,6 +114,8 @@ class ArticleRepository(BaseRepository[Article]):
             update(Article)
             .where(Article.id == article_id, differs)
             .values(**counts, updated_at=Article.updated_at)
+            # 불러 둔 글을 하나씩 훑어 맞추지 않는다. 글이 많으면 그 일이 몇 분씩 걸린다.
+            .execution_options(synchronize_session=False)
         )
 
     async def count_by_status(self, q: str = "") -> dict[ArticleStatus, tuple[int, int]]:
