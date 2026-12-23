@@ -198,17 +198,6 @@ describe("api.formats", () => {
 });
 
 describe("api.pipeline", () => {
-  it("reject sends POST", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: { status: "cancelled" } }),
-    );
-    await api.pipeline.reject(42);
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining("/pipeline/runs/42/reject"),
-      expect.any(Object),
-    );
-  });
-
   it("cancel sends POST", async () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse({ success: true, data: { status: "cancelled" } }),

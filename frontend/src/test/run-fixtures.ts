@@ -64,7 +64,7 @@ export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun
   };
 }
 
-/** 자료를 찾는 곳과 검증 항목 API 의 답. */
+/** 파이프라인 안내 API 의 답. */
 export function makeGuide(overrides: Partial<PipelineGuide> = {}): PipelineGuide {
   return {
     sources: [
@@ -76,6 +76,10 @@ export function makeGuide(overrides: Partial<PipelineGuide> = {}): PipelineGuide
     checks: [
       { category: "seo", item: "제목 길이", by: "rule" },
       { category: "geo", item: "인용할 만한 문장", by: "model" },
+    ],
+    publish_checklist: [
+      { id: "read", label: "처음부터 끝까지 읽어 봤습니다", hint: "어색한 문장" },
+      { id: "facts", label: "수치와 날짜가 맞습니다", hint: "원문과 견주기" },
     ],
     ...overrides,
   };
@@ -129,6 +133,7 @@ export function makeValidation(overrides: Partial<ValidationItem> = {}): Validat
     passed: true,
     score: 0.9,
     message: "적절한 길이",
+    sections: [],
     ...overrides,
   };
 }
@@ -146,6 +151,8 @@ export function makeReport(validations: ValidationItem[] = [makeValidation()]): 
       by_category: {},
     },
     rewrite: null,
+    revision: null,
+    outdated: false,
   };
 }
 

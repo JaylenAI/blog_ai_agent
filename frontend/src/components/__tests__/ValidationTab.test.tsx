@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ValidationTab } from "../tabs/ValidationTab";
+import { revalidate } from "../../services/pipeline/run-actions";
 import { loadValidations, type ValidationState } from "../../services/pipeline/validations";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { makeArticle, makeReport, makeValidation, resetRunStores } from "../../test/run-fixtures";
 
 vi.mock("../../services/pipeline/validations", () => ({ loadValidations: vi.fn() }));
+vi.mock("../../services/pipeline/run-actions", () => ({ revalidate: vi.fn() }));
 
 const ARTICLE_ID = 3;
 
@@ -79,5 +81,11 @@ describe("ValidationTab", () => {
     });
     expect(screen.getByText("소제목이 없습니다")).toBeInTheDocument();
     expect(screen.queryByText("좋습니다")).not.toBeInTheDocument();
+  });
+
+  it("검증한 뒤 본문이 바뀌었으면 알리고 다시 검증할 수 있다", () => {
+    show({ status: "ready", report: { ...makeReport(), outdated: true } });
+    fireEvent.click(screen.getByRole("button", { name: "다시 검증" }));
+    expect(revalidate).toHaveBeenCalledWith(ARTICLE_ID);
   });
 });

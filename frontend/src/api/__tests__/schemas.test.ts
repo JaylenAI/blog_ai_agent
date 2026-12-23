@@ -177,6 +177,7 @@ describe("ValidationSchemas", () => {
           passed: true,
           score: 1,
           message: "OK",
+          sections: [3],
         },
       ],
       summary: {
@@ -193,11 +194,15 @@ describe("ValidationSchemas", () => {
         sections: [2],
         kept_reason: "",
       },
+      revision: { request: "예시를 더", sections: [2], kept_reason: "" },
+      outdated: false,
     };
     const report = ValidationReportSchema.parse(result);
     expect(report.validations).toHaveLength(1);
     expect(report.rewrite?.sections).toEqual([2]);
-    expect(ValidationReportSchema.parse({ ...result, rewrite: null }).rewrite).toBeNull();
+    const untouched = ValidationReportSchema.parse({ ...result, rewrite: null, revision: null });
+    expect(untouched.rewrite).toBeNull();
+    expect(untouched.revision).toBeNull();
   });
 });
 
