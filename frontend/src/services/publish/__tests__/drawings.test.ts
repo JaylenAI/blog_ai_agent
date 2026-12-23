@@ -22,7 +22,7 @@ function kitWith(parts: Partial<PublishKit>): PublishKit {
   return {
     images: [],
     diagrams: [],
-    drawing_style: { theme: "dark", background: "#000", width: 100 },
+    drawing_style: { theme: "dark", background: "#000", width: 100, padding: 32, max_scale: 1.6 },
     ...parts,
   } as PublishKit;
 }
