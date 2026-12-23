@@ -10,7 +10,8 @@
    "stages": {"section": {"mode": "fail", "match": "섹션 3"},
               "validator": {"mode": "hang"}}}
 
-stage : version router librarian outliner section image_plan image_gen validator oracle other
+stage : version router librarian outliner section image_plan image_gen validator oracle
+        rewriter other
 mode  : ok         정상 JSON·본문
         fail       stderr 를 쓰고 exit 1
         hang       끝나지 않음(SIGTERM/SIGKILL 까지)
@@ -25,6 +26,8 @@ mode  : ok         정상 JSON·본문
         times N  이 stage 에서 처음 N 번만 mode 적용(그 뒤 ok)
         sections 아웃라인 섹션 수(기본 6) · chars 섹션당 글자 수(기본 1300)
         child true  오래 도는 자식 프로세스를 하나 띄운다
+        weak validator 만: [2, 3] 처럼 적은 섹션을 rounds 번(기본 1) 고쳐 쓸 때까지 걸린 것으로 본다
+        lose rewriter 만: heading · code · image · table · text 를 잃어버린 답을 준다
         filename image_plan 이 돌려줄 파일명 · formats router 가 돌려줄 recommended_format
 로그  : 제어 파일과 같은 폴더의 fake_claude.log 에 한 줄씩  시각 pid stage mode start|end
 """
@@ -40,10 +43,12 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 CHILD_SLEEP = 987
 CONTROL = os.environ.get("FAKE_CLAUDE_CONTROL", os.path.join(HERE, "fake_claude.json"))
 LOG = os.path.join(os.path.dirname(CONTROL), "fake_claude.log")
+SECTION_MARK = r"\[CURRENT SECTION\]|\n\[SECTION\]\n"
 MARKS = [
     ("image_plan", "이미지 기획 에이전트"),
     ("image_gen", "이미지 생성 에이전트"),
     ("section", "기술 블로그의 한 섹션을 작성합니다"),
+    ("rewriter", "편집 에이전트(Rewriter)"),
     ("oracle", "'오라클' 검증자"),
     ("validator", "품질 검증 에이전트(Validator)"),
     ("outliner", "Outliner 에이전트"),
@@ -90,6 +95,35 @@ SENT = ("이 구조는 요청이 들어온 순서대로 처리되며 실패하�
         "설정값은 코드에 적지 않고 환경 변수로 분리하여 관리합니다. ")
 
 
+REWRITTEN = "편집을 거친 문장입니다."
+
+
+def rewrite(prompt, o):
+    """받은 섹션 끝에 고쳤다는 표시를 붙인다. lose 를 주면 그것을 잃어버린다."""
+    text = prompt.split("\n[SECTION]\n")[-1].split("\n[REQUEST]")[0].strip()
+    losses = {
+        "heading": lambda t: "## 바꾼 제목\n" + t.split("\n", 1)[1],
+        "code": lambda t: re.sub(r"^```.*?^```$", "", t, flags=re.S | re.M),
+        "image": lambda t: re.sub(r"!\[[^\]]*\]\([^)]*\)", "", t),
+        "table": lambda t: re.sub(r"<table.*?</table>", "", t, flags=re.S),
+        "text": lambda t: t[:200],
+    }
+    lost = losses.get(o.get("lose"), str)(text)
+    return lost + "\n\n" + REWRITTEN
+
+
+def weak_items(prompt, o):
+    """weak 에 적은 섹션마다 걸린 항목 하나."""
+    sections = re.split(r"^(?=## )", prompt.split("[BLOG CONTENT]")[-1], flags=re.M)[1:]
+    items = []
+    for n in o.get("weak", []):
+        passed = n <= len(sections) and sections[n - 1].count(REWRITTEN) >= int(o.get("rounds", 1))
+        items.append({"category": "geo", "item": f"섹션 {n} 근거", "sections": [n],
+                      "passed": passed, "score": 0.95 if passed else 0.4,
+                      "message": "근거가 모자랍니다. 자료의 수치를 넣어 주세요"})
+    return items
+
+
 def body(stage, prompt, o):
     seed = hashlib.md5(prompt.encode()).hexdigest()
     if stage == "router":
@@ -126,8 +160,9 @@ def body(stage, prompt, o):
     if stage in ("validator", "oracle"):
         items = ["사실성", "논리 흐름", "가독성", "전문성", "독창성"] if stage == "oracle" else [
             f"정성 항목 {i}" for i in range(1, 14)]
-        return {"validations": [{"category": "style", "item": x, "passed": True, "score": 95.0,
-                                 "message": "양호"} for x in items]}
+        good = [{"category": "style", "item": x, "passed": True, "score": 95.0,
+                 "message": "양호"} for x in items]
+        return {"validations": good + weak_items(prompt, o)}
     return None
 
 
@@ -145,7 +180,7 @@ def main():
         c = {}
     o = {**c.get("default", {}), **c.get("stages", {}).get(stage, {})}
     mode = o.get("mode", "ok")
-    if o.get("match") and o["match"] not in prompt.split("[CURRENT SECTION]")[-1][:200]:
+    if o.get("match") and o["match"] not in re.split(SECTION_MARK, prompt)[-1][:200]:
         mode = "ok"
     if o.get("times") is not None and used(stage, mode) >= int(o["times"]):
         mode = "ok"
@@ -192,6 +227,8 @@ def main():
             '<rect width="800" height="300" fill="#1a1a2e"/>'
             '<text x="40" y="150" fill="#e5e7eb" font-size="32">가짜 그림</text></svg>'
         )
+    elif stage == "rewriter":
+        text = rewrite(prompt, o)
     elif data is None:
         text = "OK"
     else:

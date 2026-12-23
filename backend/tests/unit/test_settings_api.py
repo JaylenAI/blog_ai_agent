@@ -17,6 +17,7 @@ GENERAL = {
     "stage_timeout": 900,
     "image_generation_enabled": False,
     "max_images_per_article": 2,
+    "max_rewrites": 1,
     "log_level": "WARNING",
 }
 
