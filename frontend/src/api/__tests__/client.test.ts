@@ -5,6 +5,7 @@ vi.stubGlobal("fetch", mockFetch);
 
 import { api } from "../client";
 import { ApiError, NetworkError } from "../errors";
+import { runPageOf } from "../../test/run-fixtures";
 
 beforeEach(() => {
   mockFetch.mockReset();
@@ -217,23 +218,11 @@ describe("api.pipeline", () => {
     expect(url).toContain("/pipeline/runs/10/cancel");
   });
 
-  it("listRuns builds query params", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: [] }),
-    );
-    await api.pipeline.listRuns(5, 10, 20);
+  it("listRuns 는 조건을 주소에 담고 비운 조건은 뺀다", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse(runPageOf([])));
+    await api.pipeline.listRuns({ status: ["failed", "interrupted"], page: 2, limit: 10 });
     const [url] = mockFetch.mock.calls[0];
-    expect(url).toContain("article_id=5");
-    expect(url).toContain("limit=10");
-    expect(url).toContain("offset=20");
-  });
-
-  it("listRuns omits article_id when null", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: [] }),
-    );
-    await api.pipeline.listRuns(undefined, 20, 0);
-    const [url] = mockFetch.mock.calls[0];
+    expect(url).toContain("/pipeline/runs?page=2&limit=10&status=failed&status=interrupted");
     expect(url).not.toContain("article_id");
   });
 });

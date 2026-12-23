@@ -5,8 +5,6 @@ import { useUIStore } from "../../stores/ui-store";
 import { clickBackdrop, pressEscape } from "../../test/dialog";
 
 vi.mock("../panels", () => ({
-  DashboardPanel: () => <div data-testid="panel-dashboard" />,
-  PipelinesPanel: () => <div data-testid="panel-pipelines" />,
   SettingsPanel: () => <div data-testid="panel-settings" />,
   StyleGuidePanel: () => <div data-testid="panel-style-guide" />,
   TistoryPanel: () => <div data-testid="panel-tistory" />,
@@ -28,22 +26,6 @@ describe("SidebarPanel", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("dashboard 패널을 올바르게 렌더링한다", () => {
-    useUIStore.setState({ sidebarPanel: "dashboard" });
-
-    render(<SidebarPanel />);
-    expect(screen.getByText("블로그 대시보드")).toBeInTheDocument();
-    expect(screen.getByTestId("panel-dashboard")).toBeInTheDocument();
-  });
-
-  it("pipelines 패널을 올바르게 렌더링한다", () => {
-    useUIStore.setState({ sidebarPanel: "runs" });
-
-    render(<SidebarPanel />);
-    expect(screen.getByText("파이프라인 실행 이력")).toBeInTheDocument();
-    expect(screen.getByTestId("panel-pipelines")).toBeInTheDocument();
-  });
-
   it("settings 패널을 올바르게 렌더링한다", () => {
     useUIStore.setState({ sidebarPanel: "settings" });
 
@@ -61,7 +43,7 @@ describe("SidebarPanel", () => {
   });
 
   it("닫기 버튼 클릭 시 패널이 닫힌다", () => {
-    useUIStore.setState({ sidebarPanel: "dashboard" });
+    useUIStore.setState({ sidebarPanel: "settings" });
 
     render(<SidebarPanel />);
 
