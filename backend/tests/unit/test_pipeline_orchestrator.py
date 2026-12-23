@@ -1,5 +1,10 @@
+import asyncio
+import time
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
+from app.config import settings
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.orchestrator import PipelineOrchestrator
 
@@ -244,3 +249,55 @@ async def test_data_flows_between_stages() -> None:
 
     assert len(received_data) == 1
     assert received_data[0] == {"from": "router"}
+
+
+class HangingStage(Stage):
+    def __init__(self) -> None:
+        self.stopped = False
+
+    @property
+    def name(self) -> str:
+        return "router"
+
+    async def execute(
+        self,
+        stage_input: StageInput,
+        on_progress: ProgressCallback | None = None,
+    ) -> StageOutput:
+        if on_progress:
+            on_progress(PipelineEvent(event_type="stage_progress", stage=self.name, message="중"))
+        try:
+            await asyncio.sleep(60)
+        finally:
+            self.stopped = True
+        raise AssertionError("여기까지 오면 안 된다")
+
+
+async def test_stage_timeout_stops_the_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "router_timeout", 0.05)
+    stage = HangingStage()
+    events = await _collect_events(PipelineOrchestrator([stage]))
+
+    assert [e.event_type for e in events] == ["stage_start", "stage_progress", "stage_error"]
+    assert "타임아웃 (0.05초)" in events[-1].message
+    assert stage.stopped
+
+
+async def test_closing_the_event_stream_stops_the_stage() -> None:
+    stage = HangingStage()
+    stream = PipelineOrchestrator([stage]).execute(
+        _mock_pipeline_run(), "주제", "slug", session=_mock_session()
+    )
+    async for event in stream:
+        if event.event_type == "stage_progress":
+            break
+    await stream.aclose()
+    await asyncio.sleep(0)
+    assert stage.stopped
+
+
+async def test_stages_run_back_to_back_without_polling() -> None:
+    done = StageOutput(stage_name="router", success=True)
+    started = time.perf_counter()
+    await _collect_events(PipelineOrchestrator([FakeStage("router", done) for _ in range(5)]))
+    assert time.perf_counter() - started < 0.4

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus
-from app.pipeline.base import PipelineEvent, Stage, StageInput
+from app.pipeline.base import PipelineEvent, Stage, StageInput, StageOutput
 from app.services.webhook_service import dispatch_webhook
 from app.utils.logger import get_logger
 
@@ -23,6 +23,44 @@ STAGE_TIMEOUTS: dict[str, str] = {
     "validator": "validator_timeout",
     "publisher": "publisher_timeout",
 }
+
+
+class _StageTask:
+    """스테이지 하나를 돌리면서 진행 이벤트를 생기는 즉시 흘려보낸다."""
+
+    def __init__(self, stage: Stage, stage_input: StageInput, timeout: float) -> None:
+        self._stage = stage
+        self._timeout = timeout
+        # None 은 스테이지가 끝났다는 표시다. 남은 이벤트 뒤에 들어가 순서가 지켜진다.
+        self._events: asyncio.Queue[PipelineEvent | None] = asyncio.Queue()
+        self._task = asyncio.create_task(
+            stage.execute(stage_input, on_progress=self._events.put_nowait)
+        )
+        self._task.add_done_callback(lambda _: self._events.put_nowait(None))
+
+    async def progress(self) -> AsyncGenerator[PipelineEvent, None]:
+        clock = asyncio.get_running_loop().time
+        deadline = clock() + self._timeout
+        try:
+            while True:
+                try:
+                    event = await asyncio.wait_for(self._events.get(), deadline - clock())
+                except TimeoutError:
+                    raise TimeoutError(
+                        f"Stage {self._stage.name} 타임아웃 ({self._timeout:g}초)"
+                    ) from None
+                if event is None:
+                    return
+                yield event
+        finally:
+            # 시간이 넘었거나 듣는 쪽이 그만두면 스테이지도 함께 멈춘다.
+            if not self._task.done():
+                self._task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await self._task
+
+    def result(self) -> StageOutput:
+        return self._task.result()
 
 
 class PipelineOrchestrator:
@@ -53,10 +91,10 @@ class PipelineOrchestrator:
             "run_id": pipeline_run.id,
             "article_id": pipeline_run.article_id,
         }
-        async for event in self._execute(
-            pipeline_run, topic, slug, format_id=format_id, session=session
-        ):
-            yield replace(event, data={**event.data, **run_ref})
+        inner = self._execute(pipeline_run, topic, slug, format_id=format_id, session=session)
+        async with contextlib.aclosing(inner) as events:
+            async for event in events:
+                yield replace(event, data={**event.data, **run_ref})
 
     async def _execute(
         self,
@@ -92,36 +130,11 @@ class PipelineOrchestrator:
             stage_start = datetime.now(UTC)
             timeout = self._get_timeout(stage.name)
             try:
-                progress_queue: asyncio.Queue[PipelineEvent] = asyncio.Queue()
-                task = asyncio.create_task(
-                    stage.execute(
-                        stage_input,
-                        on_progress=lambda evt, _q=progress_queue: _q.put_nowait(evt),
-                    )
-                )
-
-                deadline = asyncio.get_event_loop().time() + timeout
-                while not task.done():
-                    remaining = deadline - asyncio.get_event_loop().time()
-                    if remaining <= 0:
-                        task.cancel()
-                        with contextlib.suppress(asyncio.CancelledError):
-                            await task
-                        raise TimeoutError(
-                            f"Stage {stage.name} 타임아웃 ({timeout}초)"
-                        )
-                    try:
-                        evt = await asyncio.wait_for(
-                            progress_queue.get(), timeout=min(0.5, remaining)
-                        )
-                        yield evt
-                    except TimeoutError:
-                        continue
-
-                while not progress_queue.empty():
-                    yield progress_queue.get_nowait()
-
-                output = task.result()
+                running = _StageTask(stage, stage_input, timeout)
+                async with contextlib.aclosing(running.progress()) as events:
+                    async for progress in events:
+                        yield progress
+                output = running.result()
             except Exception as e:
                 elapsed = (datetime.now(UTC) - stage_start).total_seconds()
                 durations[stage.name] = elapsed
