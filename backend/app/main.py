@@ -10,7 +10,7 @@ from app.api.middleware.rate_limiter import RateLimiterMiddleware
 from app.api.middleware.request_logger import RequestLoggerMiddleware
 from app.api.router import api_router
 from app.config import settings
-from app.db.engine import init_db
+from app.db.migrate import upgrade_database
 from app.db.session import async_session_factory
 from app.formats import get_format_registry
 from app.utils.logger import get_logger, setup_logging
@@ -23,7 +23,7 @@ _shutdown_event = asyncio.Event()
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     setup_logging()
-    await init_db()
+    await upgrade_database()
     registry = get_format_registry()
     logger.info(
         "Blog AI Agent 시작 (port=%d, formats=%d)",
