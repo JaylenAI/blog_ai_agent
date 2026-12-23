@@ -34,22 +34,15 @@ class LibrarianSubagent(ABC):
     @abstractmethod
     def _get_prompt(self) -> PromptTemplate: ...
 
-    async def search(
-        self, topic: str, queries: list[str]
-    ) -> list[Reference]:
+    async def search(self, topic: str, queries: list[str]) -> list[Reference]:
+        """찾은 자료를 돌려준다. 실패하면 이유를 던진다 — 0건과 실패는 다른 일이다."""
         prompt = self._get_prompt().render(
             topic=topic, queries="\n".join(f"- {q}" for q in queries)
         )
 
-        try:
-            result = await self._claude.run_json(
-                prompt,
-                tools=RESEARCH_TOOLS,
-                list_key="references",
-            )
-        except (RuntimeError, ValueError) as e:
-            logger.warning("Librarian %s 실패: %s", self.name, e)
-            return []
+        result = await self._claude.run_json(
+            prompt, tools=RESEARCH_TOOLS, list_key="references"
+        )
 
         raw_refs = result.get("references", [])
         refs = []
