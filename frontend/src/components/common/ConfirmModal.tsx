@@ -1,3 +1,4 @@
+import { Button } from "./Button";
 import { Dialog, DialogHeader } from "./Dialog";
 
 interface Props {
@@ -24,12 +25,10 @@ export function ConfirmModal({
       <DialogHeader>{title}</DialogHeader>
       <div className="dialog-body">{message}</div>
       <div className="dialog-foot">
-        <button type="button" className="btn subtle" onClick={onCancel}>
-          {cancelLabel}
-        </button>
-        <button type="button" className={`btn ${variant}`} onClick={onConfirm}>
+        <Button onClick={onCancel}>{cancelLabel}</Button>
+        <Button tone="primary" mood={variant === "danger" ? "danger" : undefined} onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

@@ -1,4 +1,5 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode, type ToggleEvent } from "react";
+import { IconButton } from "./Button";
 import { Icons } from "./Icons";
 
 export interface MenuAction {
@@ -38,16 +39,9 @@ export function Menu({ label, actions }: { label: string; actions: readonly Menu
 
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        className="icon-btn"
-        aria-label={label}
-        aria-haspopup="menu"
-        popoverTarget={id}
-      >
+      <IconButton ref={button} label={label} aria-haspopup="menu" popoverTarget={id}>
         <Icons.More />
-      </button>
+      </IconButton>
       <div
         ref={menu}
         id={id}

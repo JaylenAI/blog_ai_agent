@@ -10,6 +10,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { useDialogStore } from "../../stores/dialog-store";
+import { IconButton } from "./Button";
 import { Icons } from "./Icons";
 
 type DialogVariant = "modal" | "sheet" | "drawer-start" | "drawer-end";
@@ -121,8 +122,8 @@ export function DialogClose() {
   const dialog = useContext(DialogContext);
   if (!dialog) return null;
   return (
-    <button type="button" className="icon-btn dialog-close" aria-label="닫기" onClick={dialog.onClose}>
+    <IconButton label="닫기" className="dialog-close" onClick={dialog.onClose}>
       <Icons.X />
-    </button>
+    </IconButton>
   );
 }
