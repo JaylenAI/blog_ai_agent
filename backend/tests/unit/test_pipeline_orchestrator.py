@@ -1,5 +1,6 @@
 import asyncio
 import time
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -40,6 +41,7 @@ class FailingStage(Stage):
 
 
 RUN_REF = {"run_id": 7, "article_id": 1}
+STAGE_INPUT = StageInput(article_id=1, slug="test-slug", topic="테스트 주제")
 
 
 def _mock_pipeline_run() -> MagicMock:
@@ -60,15 +62,10 @@ def _mock_session() -> AsyncMock:
 
 async def _collect_events(
     orchestrator: PipelineOrchestrator,
-    topic: str = "테스트 주제",
-    slug: str = "test-slug",
 ) -> list[PipelineEvent]:
     events = []
     async for event in orchestrator.execute(
-        pipeline_run=_mock_pipeline_run(),
-        topic=topic,
-        slug=slug,
-        session=_mock_session(),
+        _mock_pipeline_run(), STAGE_INPUT, session=_mock_session()
     ):
         events.append(event)
     return events
@@ -283,10 +280,40 @@ async def test_stage_timeout_stops_the_stage(monkeypatch: pytest.MonkeyPatch) ->
     assert stage.stopped
 
 
+async def test_saved_stage_timeout_scales_every_stage(monkeypatch: pytest.MonkeyPatch) -> None:
+    """기준 시간을 두 배로 늘리면 짧은 스테이지와 긴 스테이지가 모두 두 배가 된다."""
+    monkeypatch.setattr(settings, "stage_timeout", 600)
+    monkeypatch.setattr(settings, "router_timeout", 0.05)
+    events = await _collect_events(PipelineOrchestrator([HangingStage()], stage_timeout=1200))
+    assert "타임아웃 (0.1초)" in events[-1].message
+
+
+async def test_options_reach_every_stage() -> None:
+    seen: list[StageInput] = []
+
+    class SpyStage(FakeStage):
+        async def execute(
+            self, stage_input: StageInput, on_progress: ProgressCallback | None = None
+        ) -> StageOutput:
+            seen.append(stage_input)
+            return self._output
+
+    chosen = replace(STAGE_INPUT, format_id="tutorial", format_selected=True, length="long")
+    stages: list[Stage] = [
+        SpyStage(name, StageOutput(stage_name=name, success=True, data={"from": name}))
+        for name in ("router", "researcher")
+    ]
+    async for _ in PipelineOrchestrator(stages).execute(
+        _mock_pipeline_run(), chosen, session=_mock_session()
+    ):
+        pass
+    assert seen == [chosen, replace(chosen, data={"from": "router"})]
+
+
 async def test_closing_the_event_stream_stops_the_stage() -> None:
     stage = HangingStage()
     stream = PipelineOrchestrator([stage]).execute(
-        _mock_pipeline_run(), "주제", "slug", session=_mock_session()
+        _mock_pipeline_run(), STAGE_INPUT, session=_mock_session()
     )
     async for event in stream:
         if event.event_type == "stage_progress":

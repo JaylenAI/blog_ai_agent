@@ -106,6 +106,8 @@ async def test_render_thumbnail_success(tmp_path: Path):
     with patch(_PATCH_TARGET, side_effect=_fake_ok):
         result = await render_thumbnail(
             tmp_path / "thumb.png",
+            author="글쓴이",
+            blog_name="블로그",
             title="MCP 서버 구축하기",
             category="Tutorial",
             subtitle="처음부터 끝까지",
@@ -119,6 +121,8 @@ async def test_render_thumbnail_failure(tmp_path: Path):
     with patch(_PATCH_TARGET, side_effect=_fake_fail):
         result = await render_thumbnail(
             tmp_path / "thumb.png",
+            author="글쓴이",
+            blog_name="블로그",
             title="실패 테스트",
         )
     assert result is False
@@ -129,6 +133,8 @@ async def test_render_thumbnail_light_theme(tmp_path: Path):
     with patch(_PATCH_TARGET, side_effect=_fake_ok):
         result = await render_thumbnail(
             tmp_path / "light.png",
+            author="글쓴이",
+            blog_name="블로그",
             title="라이트 모드",
             theme="light",
         )
