@@ -47,13 +47,27 @@ async def test_version_is_asked_only_once(
     client: AsyncClient, script: Script, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     calls = tmp_path / "calls"
-    cli = script(f'echo x >> "{calls}"; echo "1.2.3 (Claude Code)"')
+    cli = script(f'echo "$1" >> "{calls}"; echo "1.2.3 (Claude Code)"')
     monkeypatch.setattr(settings, "claude_code_path", str(cli))
     for _ in range(2):
         status, checks = await _checks(client)
         assert status == "healthy"
         assert checks["claude_cli"]["version"] == "1.2.3 (Claude Code)"
-    assert calls.read_text().count("x") == 1
+    assert calls.read_text().count("--version") == 1
+
+
+@pytest.mark.parametrize(
+    ("answer", "status"),
+    [('{"loggedIn": true}', "ok"), ('{"loggedIn": false}', "error"), ("모르는 명령", "ok")],
+)
+async def test_login_is_checked(
+    client: AsyncClient, script: Script, monkeypatch: pytest.MonkeyPatch, answer: str, status: str
+) -> None:
+    cli = script(f"""[ "$1" = auth ] && echo '{answer}' || echo '1.2.3 (Claude Code)'""")
+    monkeypatch.setattr(settings, "claude_code_path", str(cli))
+    _, checks = await _checks(client)
+    assert checks["claude_cli"]["status"] == status
+    assert ("claude auth login" in checks["claude_cli"]["message"]) == (status == "error")
 
 
 async def test_missing_cli_means_degraded(

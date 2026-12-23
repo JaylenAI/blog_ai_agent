@@ -1,6 +1,7 @@
 """글을 쓰고 발행하는 데 필요한 것들이 지금 쓸 수 있는 상태인지 한꺼번에 확인한다."""
 
 import asyncio
+import json
 import shutil
 from pathlib import Path
 
@@ -19,6 +20,8 @@ from app.utils.logger import get_logger
 from app.version import VERSION
 
 logger = get_logger(__name__)
+
+LOGIN_GUIDE = "Claude 에 로그인하지 않았습니다. 터미널에서 claude auth login 을 실행해 주세요"
 
 # 실행 파일이 바뀌지 않으면 버전도 그대로다. CLI 를 띄우는 데는 수백 ms 가 든다.
 _versions: dict[tuple[str, int], str] = {}
@@ -88,12 +91,15 @@ async def _claude_cli() -> HealthCheck:
         return _error("Claude CLI 가 없어 글을 쓸 수 없습니다", target=settings.claude_code_path)
     try:
         version = await _version(path)
+        logged_out = await _is_logged_out(path)
     except TimeoutError:
         return _error(f"{settings.health_timeout}초 안에 답하지 않았습니다", target=path)
     except OSError as e:
         return _error(f"실행하지 못했습니다: {e.strerror}", target=path)
     if not version:
         return _error("버전을 답하지 않았습니다", target=path)
+    if logged_out:
+        return _error(LOGIN_GUIDE, target=path)
     return HealthCheck(status=CheckStatus.OK, target=path, version=version)
 
 
@@ -106,6 +112,16 @@ async def _version(path: str) -> str:
             return ""
         _versions[key] = result.stdout
     return _versions[key]
+
+
+async def _is_logged_out(path: str) -> bool:
+    """CLI 가 로그인하지 않았다고 분명히 답할 때만 참이다. 모르면 글을 쓸 때 알게 된다."""
+    result = await run_command([path, "auth", "status"], timeout=settings.health_timeout)
+    try:
+        answer = json.loads(result.stdout)
+    except ValueError:
+        return False
+    return isinstance(answer, dict) and answer.get("loggedIn") is False
 
 
 async def _mermaid_cli() -> HealthCheck:
