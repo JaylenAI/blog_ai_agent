@@ -17,6 +17,7 @@ from app.schemas.publish import (
     PublishKitImage,
     ReferenceItem,
 )
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import count_characters
@@ -33,8 +34,11 @@ _DRAWING_PREFIX = "drawings/"
 class PublishService:
     """발행에 쓰는 것은 저장해 둔 결과가 아니라 언제나 지금 본문에서 만든다."""
 
-    def __init__(self, file_manager: FileManager) -> None:
+    def __init__(
+        self, file_manager: FileManager, user_settings: UserSettings | None = None
+    ) -> None:
         self._fm = file_manager
+        self._user_settings = user_settings or UserSettings()
 
     def html(
         self, slug: str, *, mode: ImageMode = ImageMode.EMBED, article: Article | None = None
@@ -43,9 +47,12 @@ class PublishService:
         if not content:
             return None
         diagrams = {d.key: d for d in find_diagrams(content)}
+        profile = self._user_settings.profile
         return convert_for_tistory(
             content,
             self._meta(slug, article),
+            author=profile.author,
+            blog_name=profile.blog_name,
             render_code=lambda lang, code: self._diagram_html(slug, diagrams, lang, code),
             image_source=lambda src: self._image_source(slug, src, mode),
         )
@@ -167,6 +174,8 @@ class PublishService:
         if article is None:
             return meta
         meta = {**meta, "title": article.title or meta.get("title", article.topic)}
+        if article.published_url:
+            meta["blog_url"] = article.published_url
         if article.published_at:
             meta.setdefault("date_published", blog_time(article.published_at))
         return meta

@@ -23,12 +23,15 @@ def convert_for_tistory(
     content: str,
     meta: dict,
     *,
+    author: str,
+    blog_name: str,
     render_code: CodeRenderer | None = None,
     image_source: ImageSource | None = None,
 ) -> str:
     title = meta.get("title", "")
+    head = f"{_build_meta_tags(title, meta)}\n{_build_json_ld(title, meta, author, blog_name)}"
     body = markdown_to_html(content, render_code=render_code, image_source=image_source)
-    return f"{_build_meta_tags(title, meta)}\n{_build_json_ld(title, meta)}\n{body}"
+    return f"{head}\n{body}"
 
 
 def _build_meta_tags(title: str, meta: dict) -> str:
@@ -56,7 +59,7 @@ def _build_meta_tags(title: str, meta: dict) -> str:
     )
 
 
-def _build_json_ld(title: str, meta: dict) -> str:
+def _build_json_ld(title: str, meta: dict, author: str, blog_name: str) -> str:
     now = blog_time(datetime.now(UTC))
     published = meta.get("date_published", now)
     ld: dict = {
@@ -64,16 +67,17 @@ def _build_json_ld(title: str, meta: dict) -> str:
         "@type": "BlogPosting",
         "headline": title,
         "description": meta.get("description", title),
-        "author": {"@type": "Person", "name": meta.get("author", settings.blog_author)},
+        "author": {"@type": "Person", "name": meta.get("author", author)},
         "publisher": {
             "@type": "Organization",
-            "name": meta.get("publisher_name", settings.blog_name),
+            "name": meta.get("publisher_name", blog_name),
         },
         "datePublished": published,
         "dateModified": meta.get("date_modified", now),
         "keywords": meta.get("seo_keywords", []),
-        "mainEntityOfPage": {"@type": "WebPage", "@id": meta.get("blog_url", "")},
     }
+    if meta.get("blog_url"):
+        ld["mainEntityOfPage"] = {"@type": "WebPage", "@id": meta["blog_url"]}
     if meta.get("og_image"):
         ld["image"] = meta["og_image"]
     if meta.get("author_url"):

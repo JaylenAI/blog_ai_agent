@@ -8,10 +8,12 @@ from app.utils.text import count_characters
 class ContentService:
     """본문을 바꾸는 길은 여기 하나다. 이전 판 보관, 글자 수, 내보낸 HTML 이 함께 움직인다."""
 
-    def __init__(self, repo: ArticleRepository, file_manager: FileManager) -> None:
+    def __init__(
+        self, repo: ArticleRepository, file_manager: FileManager, publish: PublishService
+    ) -> None:
         self._repo = repo
         self._fm = file_manager
-        self._publish = PublishService(file_manager)
+        self._publish = publish
 
     async def save(self, article: Article, content: str) -> int:
         self._fm.backup_content(article.slug)

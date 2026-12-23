@@ -5,12 +5,18 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 
 from app.config import settings
-from app.dependencies import get_article_or_404, get_file_manager, get_publish_service
+from app.dependencies import (
+    get_article_or_404,
+    get_file_manager,
+    get_publish_service,
+    get_user_settings,
+)
 from app.models.article import Article
 from app.schemas.common import ApiResponse
 from app.schemas.publish import ImageMode, PublishKit, ReferenceItem
 from app.services.obsidian_service import ObsidianService
 from app.services.publish_service import PublishService
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 
 router = APIRouter()
@@ -85,8 +91,9 @@ async def get_drawing(
 async def save_to_obsidian(
     article: Article = Depends(get_article_or_404),
     fm: FileManager = Depends(get_file_manager),
+    user_settings: UserSettings = Depends(get_user_settings),
 ) -> ApiResponse[dict]:
-    result = ObsidianService(fm, settings.obsidian_vault_path).save_article(article.slug)
+    result = ObsidianService(fm, user_settings.obsidian).save_article(article.slug)
     if not result["success"]:
         raise HTTPException(status_code=400, detail=result.get("error", "저장 실패"))
     return ApiResponse(success=True, data=result)
