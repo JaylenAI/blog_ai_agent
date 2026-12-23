@@ -23,10 +23,27 @@ describe("compareOutlines", () => {
     ]);
   });
 
-  it("같은 자리에서 제목이 달라지면 이름만 바뀐 것이다", () => {
+  it("제목을 통째로 바꿔도 요점이 같으면 이름만 바뀐 것이다", () => {
     expect(changes(outline(["가"], ["나"]), outline(["가"], ["다"]))).toEqual([
       ["same", "renamed"],
       ["same", "renamed"],
+    ]);
+  });
+
+  it("섹션을 나누거나 합치면 닮은 것끼리 잇고 나머지는 추가와 빠짐이다", () => {
+    const before = outline(
+      ["운영 방법: 설정, 체크포인트, 백업", "PRAGMA 설정"],
+      ["활용 사례: 언제 켜고 언제 피할까", "단일 서버"],
+      ["한눈에 비교: 롤백 저널 vs WAL", "차이를 표로"],
+    );
+    const after = outline(
+      ["운영 방법: 설정, 트랜잭션, 체크포인트", "쓰기 원칙"],
+      ["백업: 안전하게 복사하는 방법", "Backup API"],
+      ["활용 사례와 한눈에 비교: 언제 켜고 언제 피할까", "웹 앱"],
+    );
+    expect(changes(before, after)).toEqual([
+      ["renamed", "renamed", "removed"],
+      ["renamed", "added", "renamed"],
     ]);
   });
 

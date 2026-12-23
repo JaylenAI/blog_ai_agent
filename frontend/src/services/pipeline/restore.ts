@@ -1,6 +1,7 @@
 import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
 import { useArticleStore } from "../../stores/article-store";
+import { useNotificationStore } from "../../stores/notification-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { PipelineRun } from "../../types/pipeline";
@@ -8,6 +9,9 @@ import { reloadArticle } from "../article-actions";
 import { applyRunEffects } from "./run-effects";
 import { EMPTY_RUN, fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
 import { isFollowing, resumeListening } from "./run-stream";
+
+/** 알림함에 올리는 멈춘 글의 수. 더 있으면 실행 기록에서 본다. */
+const MAX_STOPPED = 50;
 
 const restoring = new Map<number, Promise<void>>();
 
@@ -65,6 +69,28 @@ export async function restoreActiveRuns(): Promise<readonly PipelineRun[]> {
   const runs = data?.filter((run) => run.kind === "article") ?? [];
   await Promise.all(runs.map(restoreRun));
   return runs;
+}
+
+/** 서버가 꺼져 멈춘 글을 알림함에 올린다. 이어서 할 수 있는 것만 센다. */
+export async function announceStoppedRuns(): Promise<number> {
+  const { data } = await api.pipeline.listRuns({
+    status: ["interrupted"],
+    kind: "article",
+    limit: MAX_STOPPED,
+  });
+  const stopped = data?.items.filter((run) => run.resumable) ?? [];
+  const { addNotification } = useNotificationStore.getState();
+  // 알림함은 나중에 넣은 것을 앞에 둔다.
+  for (const run of [...stopped].reverse()) {
+    addNotification({
+      type: "error",
+      title: "생성 멈춤",
+      message: [run.article_title, run.error_message].filter(Boolean).join(" — "),
+      articleId: run.article_id,
+      runId: run.id,
+    });
+  }
+  return stopped.length;
 }
 
 /** 그 글이 검수를 기다리고 있으면 검수 창을 연다. */

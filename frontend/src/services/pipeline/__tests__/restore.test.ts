@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { waitFor } from "@testing-library/react";
-import { openWaitingGate, restoreActiveRuns, restoreArticleRun } from "../restore";
+import { announceStoppedRuns, openWaitingGate, restoreActiveRuns, restoreArticleRun } from "../restore";
 import { useArticleStore } from "../../../stores/article-store";
+import { useNotificationStore } from "../../../stores/notification-store";
 import { usePipelineStore } from "../../../stores/pipeline-store";
 import {
   makeArticle,
@@ -65,6 +66,21 @@ describe("restore", () => {
     await waitFor(() => expect(runs()[3]).toMatchObject({ runId: 5, status: "paused" }));
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/pipeline/runs/5/events?after=7");
     expect(runs()[3]?.events.map((e) => e.id)).toEqual([7, 8]);
+  });
+
+  it("이어서 할 수 있는 멈춘 글만 알림함에 올린다", async () => {
+    const stopped = { status: "interrupted", error_message: "서버가 꺼져 멈췄습니다" } as const;
+    vi.mocked(api.pipeline.listRuns).mockResolvedValue(
+      runPageOf([
+        makeRunItem({ ...stopped, id: 9, article_id: 4, article_title: "멈춘 글", resumable: true }),
+        makeRunItem({ ...stopped, id: 8, article_id: 4, resumable: false }),
+      ]),
+    );
+    useNotificationStore.setState({ notifications: [] });
+    expect(await announceStoppedRuns()).toBe(1);
+    expect(useNotificationStore.getState().notifications).toMatchObject([
+      { articleId: 4, runId: 9, message: "멈춘 글 — 서버가 꺼져 멈췄습니다" },
+    ]);
   });
 
   it("같은 실행을 두 곳에서 되살려도 한 번만 읽고 한 번만 듣는다", async () => {
