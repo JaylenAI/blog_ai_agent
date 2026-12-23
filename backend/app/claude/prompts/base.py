@@ -9,6 +9,11 @@ if TYPE_CHECKING:
 
 # 검증이 재는 방식과 같다. app.utils.markdown.reading_length
 LENGTH_NOTE = "글자 수에 코드, 표 태그, 그림, 링크 주소는 넣지 않습니다"
+# 자료에 없는 측정값이나 경험을 요구받으면 빈칸을 남기는 일이 있다.
+FINISHED_NOTE = (
+    "그대로 게시할 글입니다. HTML 주석, TODO, 나중에 채울 빈칸을 남기지 않습니다. "
+    "모르는 값이나 겪지 않은 경험은 쓰지 않습니다"
+)
 
 
 class PromptTemplate:

@@ -8,6 +8,7 @@ from app.utils.markdown import (
     split_sections,
     strip_wrapping_code_fence,
     without_number,
+    written_text,
 )
 
 
@@ -51,6 +52,17 @@ def test_partial_fence_not_wrapping_is_kept() -> None:
     """본문 일부만 펜스인 경우(전체를 감싸지 않음)는 그대로 둔다."""
     text = "앞 문단\n\n```bash\nls\n```\n\n뒤 문단"
     assert strip_wrapping_code_fence(text) == text
+
+
+def test_notes_left_by_the_model_are_not_part_of_the_article() -> None:
+    code = "```html\n<!-- 독자가 볼 주석 -->\n<p>본문</p>\n```"
+    answer = (
+        "```markdown\n## 1. 하나\n\n앞 문단\n<!-- TODO: 측정한\n시간 기재 -->\n\n"
+        f"{code}\n\n`<!-- 주석 -->` 은 이렇게 씁니다.\n<!-- 끝 -->\n```"
+    )
+    assert written_text(answer) == (
+        f"## 1. 하나\n\n앞 문단\n\n{code}\n\n`<!-- 주석 -->` 은 이렇게 씁니다."
+    )
 
 
 SHELL = "```bash\n## 제목처럼 보이는 주석\nls\n```"

@@ -7,7 +7,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
-from app.utils.markdown import code_blocks, reading_length, strip_wrapping_code_fence
+from app.utils.markdown import code_blocks, reading_length, written_text
 
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec, LengthPlan
@@ -118,8 +118,7 @@ class SectionWriter:
                     retry_count=attempt,
                 )
 
-            # LLM이 섹션 본문을 ```markdown ... ```으로 감싸는 경우 제거
-            content = strip_wrapping_code_fence(response.text.strip()).strip()
+            content = written_text(response.text)
 
             if len(content) < MIN_SECTION_CHARS:
                 last_error = (
