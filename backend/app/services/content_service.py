@@ -1,8 +1,8 @@
 from app.db.repositories.article_repo import ArticleRepository
 from app.models.article import Article
 from app.services.article_index import ArticleIndex
-from app.services.publish_service import CONTENT_FILE, PublishService
-from app.utils.file_manager import FileManager
+from app.services.publish_service import PublishService
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.text import count_characters
 
 
@@ -22,8 +22,7 @@ class ContentService:
         self._index = index
 
     async def save(self, article: Article, content: str) -> int:
-        self._fm.backup_content(article.slug)
-        self._fm.write_text(article.slug, CONTENT_FILE, content)
+        self._fm.replace_content(article.slug, content)
         return await self._settle(article, content)
 
     async def restore(self, article: Article, version_id: str) -> int | None:

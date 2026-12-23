@@ -2,7 +2,7 @@
 
 from app.formats import get_format_registry
 from app.models.article import Article
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.tags import clean_tags
 from app.utils.text import count_characters
 
@@ -24,7 +24,7 @@ def sync_from_files(article: Article, files: FileManager) -> None:
     if isinstance(outline, dict) and isinstance(outline.get("outline"), list):
         article.section_count = len(outline["outline"])
 
-    if content := files.read_text(slug, "final.md"):
+    if content := files.read_text(slug, CONTENT_FILE):
         article.word_count = count_characters(content)
 
     article.image_count = len(files.list_images(slug))

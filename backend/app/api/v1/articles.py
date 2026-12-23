@@ -28,8 +28,7 @@ from app.schemas.validation import ValidationReport
 from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
-from app.services.publish_service import CONTENT_FILE
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 
 router = APIRouter()
 

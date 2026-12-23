@@ -19,8 +19,7 @@ from app.schemas.article import (
 from app.schemas.settings import BatchUpdateRequest, BatchUpdateResult
 from app.services.article_index import ArticleIndex
 from app.services.article_status import clear_publication, record_publication, set_by_hand
-from app.services.publish_service import CONTENT_FILE
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.search_text import excerpt, missing_words
 from app.utils.slug import generate_slug
 

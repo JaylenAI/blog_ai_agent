@@ -10,7 +10,7 @@ from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
 from app.services.user_settings import UserSettings
 from app.utils.drafts import Drafts
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
@@ -114,7 +114,8 @@ class GeneratorStage(Stage):
             })
 
         content = strip_wrapping_code_fence("\n\n".join(sections)).strip()
-        self._fm.write_text(stage_input.slug, "final.md", content)
+        # 다시 만드는 글이면 앞 본문을 버전으로 남긴다.
+        self._fm.replace_content(stage_input.slug, content)
 
         char_count = len(content)
         section_count = content.count("## ")
@@ -136,8 +137,10 @@ class GeneratorStage(Stage):
                 )
                 successful = [r for r in image_results if r.get("success")]
                 if successful:
-                    content = _insert_image_references(content, successful)
-                    self._fm.write_text(stage_input.slug, "final.md", content)
+                    # 그림을 그리는 동안 사람이 본문을 고쳤으면 고친 본문에 넣는다.
+                    latest = self._fm.read_text(stage_input.slug, CONTENT_FILE) or content
+                    content = _insert_image_references(latest, successful)
+                    self._fm.write_text(stage_input.slug, CONTENT_FILE, content)
             except Exception as e:
                 logger.warning("이미지 생성 실패 (본문은 유지): %s", e)
 
@@ -170,7 +173,7 @@ class GeneratorStage(Stage):
             stage_name=self.name,
             success=True,
             data={
-                "content_path": f"{stage_input.slug}/final.md",
+                "content_path": f"{stage_input.slug}/{CONTENT_FILE}",
                 "word_count": char_count,
                 "section_count": section_count,
                 "diagram_count": len(diagrams),

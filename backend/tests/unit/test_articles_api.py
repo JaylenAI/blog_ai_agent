@@ -190,8 +190,7 @@ async def test_update_content_success(client: AsyncClient) -> None:
     assert body["success"] is True
     assert body["data"]["word_count"] > 0
 
-    mock_fm.backup_content.assert_called_once()
-    mock_fm.write_text.assert_called_once()
+    mock_fm.replace_content.assert_called_once()
 
 
 async def test_update_content_article_not_found(client: AsyncClient) -> None:
