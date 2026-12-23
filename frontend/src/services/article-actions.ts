@@ -22,15 +22,36 @@ export function showArticle(article: Article | null): void {
   useUIStore.getState().closeDrawer();
 }
 
-/** 번호만 아는 글을 연다. 목록에 보이지 않는 글도 열 수 있다. */
-export async function openArticle(articleId: number): Promise<void> {
+/** 글을 읽어 와서 연다. 그 사이 다른 글을 열었으면 버린다. 읽지 못한 이유는 onFail 이 받는다. */
+async function fetchAndShow(articleId: number, onFail: (err: unknown) => void): Promise<void> {
+  const { setOpening } = useArticleStore.getState();
+  const superseded = () => useArticleStore.getState().opening?.id !== articleId;
+  setOpening({ id: articleId, failure: null });
   try {
     const res = await api.articles.get(articleId);
+    if (superseded()) return;
     if (!res.data) throw new Error(res.error ?? "글을 찾을 수 없습니다");
     showArticle(res.data);
   } catch (err) {
-    toastError("글을 열지 못했습니다", err);
+    if (!superseded()) onFail(err);
   }
+}
+
+/** 번호만 아는 글을 연다. 목록에 보이지 않는 글도 열 수 있다. */
+export function openArticle(articleId: number): Promise<void> {
+  return fetchAndShow(articleId, (err) => {
+    useArticleStore.getState().setOpening(null);
+    toastError("글을 열지 못했습니다", err);
+  });
+}
+
+/** 주소에 적힌 글을 연다. 열지 못하면 다른 글을 보여 주지 않고 그 자리에 이유를 남긴다. */
+export function openAddressedArticle(articleId: number): Promise<void> {
+  return fetchAndShow(articleId, (err) => {
+    const { setActiveArticle, setOpening } = useArticleStore.getState();
+    setActiveArticle(null);
+    setOpening({ id: articleId, failure: reasonOf(err) });
+  });
 }
 
 export async function deleteArticle(article: Article): Promise<void> {

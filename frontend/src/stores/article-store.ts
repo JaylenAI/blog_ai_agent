@@ -8,8 +8,15 @@ export interface GateModalState {
   articleId: number;
 }
 
+/** 번호만 알고 여는 중인 글. 열지 못했으면 이유가 남는다. */
+export interface OpeningArticle {
+  id: number;
+  failure: string | null;
+}
+
 interface ArticleState {
   activeArticle: Article | null;
+  opening: OpeningArticle | null;
   articleContent: string | null;
   gateModal: GateModalState | null;
   /** 글이 생기거나 바뀌거나 지워질 때마다 오른다. 목록과 통계가 이 값을 보고 다시 읽는다. */
@@ -18,6 +25,7 @@ interface ArticleState {
   names: Readonly<Record<number, string>>;
 
   setActiveArticle: (article: Article | null) => void;
+  setOpening: (opening: OpeningArticle | null) => void;
   /** 서버에서 다시 읽은 글을 화면에 반영한다. 본문은 건드리지 않는다. */
   updateArticle: (article: Article) => void;
   markArticlesChanged: () => void;
@@ -37,6 +45,7 @@ function namesOf(articles: readonly Article[]): Record<number, string> {
 
 export const useArticleStore = create<ArticleState>((set) => ({
   activeArticle: null,
+  opening: null,
   articleContent: null,
   gateModal: null,
   revision: 0,
@@ -45,10 +54,12 @@ export const useArticleStore = create<ArticleState>((set) => ({
   setActiveArticle: (article) =>
     set((s) => ({
       activeArticle: article,
+      opening: null,
       // 이미 열어 둔 글을 다시 고르면 본문을 새로 읽지 않으므로 지우지 않는다.
       articleContent: article && s.activeArticle?.id === article.id ? s.articleContent : null,
       names: article ? { ...s.names, ...namesOf([article]) } : s.names,
     })),
+  setOpening: (opening) => set({ opening }),
   updateArticle: (article) =>
     set((s) => ({
       activeArticle: s.activeArticle?.id === article.id ? article : s.activeArticle,

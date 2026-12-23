@@ -109,6 +109,7 @@ export function resetRunStores(): void {
   usePipelineStore.getState().reset();
   useArticleStore.setState({
     activeArticle: null,
+    opening: null,
     articleContent: null,
     gateModal: null,
     revision: 0,

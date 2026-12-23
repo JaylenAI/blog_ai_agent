@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { isPanelOpen, isDocked, useUIStore, type SidebarPanel as PanelType } from "../../stores/ui-store";
+import type { SidebarPanel as PanelName } from "../../constants/panels";
+import { isPanelOpen, isDocked, useUIStore } from "../../stores/ui-store";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import {
   DashboardPanel,
@@ -14,16 +15,16 @@ import {
   TistoryPanel,
 } from "../panels";
 
-const PANELS: Record<PanelType, { title: string; Panel: ComponentType }> = {
+const PANELS: Record<PanelName, { title: string; Panel: ComponentType }> = {
   notifications: { title: "알림", Panel: NotificationsPanel },
   dashboard: { title: "블로그 대시보드", Panel: DashboardPanel },
-  pipelines: { title: "파이프라인 실행 이력", Panel: PipelinesPanel },
-  subagents: { title: "자료 조사원", Panel: SubagentsPanel },
-  skills: { title: "글 작성 단계", Panel: SkillsPanel },
-  eval: { title: "자동 검증 항목", Panel: EvalPanel },
+  runs: { title: "파이프라인 실행 이력", Panel: PipelinesPanel },
+  librarians: { title: "자료 조사원", Panel: SubagentsPanel },
+  stages: { title: "글 작성 단계", Panel: SkillsPanel },
+  checks: { title: "자동 검증 항목", Panel: EvalPanel },
   "style-guide": { title: "글쓰기 규칙", Panel: StyleGuidePanel },
   tistory: { title: "Tistory 연결", Panel: TistoryPanel },
-  mcp: { title: "시스템 상태", Panel: McpPanel },
+  health: { title: "시스템 상태", Panel: McpPanel },
   settings: { title: "종합 설정", Panel: SettingsPanel },
 };
 
