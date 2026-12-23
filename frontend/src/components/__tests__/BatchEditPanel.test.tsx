@@ -41,7 +41,7 @@ describe("BatchEditPanel", () => {
   });
 
   it("고친 내용을 목록과 열린 글에 바로 보여 주고, 지워진 글은 따로 알린다", async () => {
-    batchUpdate.mockResolvedValue({ success: true, data: { updated: 1, not_found: [9] } });
+    batchUpdate.mockResolvedValue({ success: true, data: { updated: 1, not_found: [9], being_written: [] } });
     await applyCategory("AI");
 
     await waitFor(() => expect(useArticleStore.getState().activeArticle?.category).toBe("AI"));

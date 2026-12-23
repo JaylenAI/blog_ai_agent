@@ -1,9 +1,9 @@
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from httpx import AsyncClient
 
-from app.dependencies import get_file_manager
+from app.dependencies import get_file_manager, get_obsidian_service
 from app.exceptions import InvalidStateError
 from tests.mocks import mock_file_manager
 
@@ -464,13 +464,8 @@ async def test_save_obsidian_success(client: AsyncClient) -> None:
     mock_obsidian = MagicMock()
     mock_obsidian.save_article.return_value = Path("/vault/test.md")
 
-    with patch(
-        "app.api.v1.publishing.ObsidianService",
-        return_value=mock_obsidian,
-    ):
-        response = await client.post(
-            f"/api/v1/articles/{article_id}/save-obsidian"
-        )
+    client._transport.app.dependency_overrides[get_obsidian_service] = lambda: mock_obsidian
+    response = await client.post(f"/api/v1/articles/{article_id}/save-obsidian")
 
     assert response.status_code == 200
     body = response.json()
@@ -487,13 +482,8 @@ async def test_save_obsidian_failure(client: AsyncClient) -> None:
     mock_obsidian = MagicMock()
     mock_obsidian.save_article.side_effect = InvalidStateError("Obsidian 폴더가 없습니다")
 
-    with patch(
-        "app.api.v1.publishing.ObsidianService",
-        return_value=mock_obsidian,
-    ):
-        response = await client.post(
-            f"/api/v1/articles/{article_id}/save-obsidian"
-        )
+    client._transport.app.dependency_overrides[get_obsidian_service] = lambda: mock_obsidian
+    response = await client.post(f"/api/v1/articles/{article_id}/save-obsidian")
 
     assert response.status_code == 400
 
