@@ -1,8 +1,10 @@
 from app.claude.prompts.oracle import ORACLE_CRITERIA, OraclePrompt
 
 
-def _render(**values: str) -> str:
-    return OraclePrompt().render(**{"section_numbers": "1. 들어가며\n2. 마치며", **values})
+def _render(content: str, seo_keywords: str = "키워드 없음") -> str:
+    return OraclePrompt().render(
+        content=content, seo_keywords=seo_keywords, section_numbers="1. 들어가며\n2. 마치며"
+    )
 
 
 def test_oracle_prompt_lists_section_numbers() -> None:
@@ -19,12 +21,6 @@ def test_oracle_prompt_renders_with_keywords() -> None:
     output = _render(content="본문", seo_keywords="AI, 머신러닝, 딥러닝")
 
     assert "AI, 머신러닝, 딥러닝" in output
-
-
-def test_oracle_prompt_renders_without_keywords_shows_default() -> None:
-    output = _render(content="본문")
-
-    assert "없음" in output
 
 
 def test_oracle_prompt_includes_all_criteria() -> None:

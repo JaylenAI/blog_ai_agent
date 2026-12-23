@@ -2,15 +2,15 @@ from app.claude.prompts.base import PromptTemplate
 
 
 class ImageGeneratorPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+    def render(self, *, image_type: str, description: str, topic: str) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 이미지 생성 에이전트입니다.
 아래 설명에 맞는 그림 한 장을 SVG 코드로 그려 응답으로 보내세요.
 
 [IMAGE SPEC]
-타입: {kwargs["image_type"]}
-설명: {kwargs["description"]}
-블로그 주제: {kwargs["topic"]}
+타입: {image_type}
+설명: {description}
+블로그 주제: {topic}
 
 [STYLE GUIDE — 모든 타입 공통]
 - 다크 테마: 첫 요소로 viewBox 전체를 덮는 배경 사각형 (#1a1a2e)

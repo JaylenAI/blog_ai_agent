@@ -5,7 +5,7 @@ STANDARD_MIN_IMAGES = 3
 
 
 class ImagePlannerPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+    def render(self, *, content: str, topic: str, max_images: int) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그 이미지 기획 에이전트입니다.
 아래 블로그 본문을 분석하여 삽입할 이미지 계획을 JSON으로 반환하세요.
@@ -17,17 +17,17 @@ class ImagePlannerPrompt(PromptTemplate):
 
 [RULES]
 - Mermaid 다이어그램은 별도 처리됨 — 여기서 Mermaid를 쓰지 마세요
-- 이미지 {_how_many(kwargs["max_images"])} 계획
+- 이미지 {_how_many(max_images)} 계획
 - 각 이미지에 SEO용 한국어 alt 텍스트 포함
 - 파일명은 영문 kebab-case 에 .svg 확장자 (예: architecture-overview.svg)
 - chart 는 본문에 수치가 있을 때만 쓰고, description 에 그릴 값을 모두 적으세요
 - 본문에서 가장 핵심적인 개념/비교/데이터를 시각화하세요
 
 [BLOG CONTENT]
-{kwargs["content"]}
+{content}
 
 [TOPIC]
-{kwargs["topic"]}
+{topic}
 
 [RESPONSE FORMAT — 반드시 이 JSON 형식만 출력]
 ```json

@@ -4,6 +4,7 @@ from abc import abstractmethod
 
 from app.claude.prompts.base import PromptTemplate
 from app.formats.schema import FormatSpec
+from app.schemas.settings import BrandPersona
 
 
 class SectionEditPrompt(PromptTemplate):
@@ -24,8 +25,21 @@ class SectionEditPrompt(PromptTemplate):
     @abstractmethod
     def length_rule(self, current_chars: str, target_chars: str) -> str: ...
 
-    def render(self, **kwargs: str) -> str:
-        format_spec: FormatSpec = kwargs["format_spec"]
+    def render(
+        self,
+        *,
+        topic: str,
+        title: str,
+        headings: str,
+        section: str,
+        notes: str,
+        references: str,
+        seo_keywords: str,
+        current_chars: str,
+        target_chars: str,
+        format_spec: FormatSpec,
+        persona: BrandPersona | None = None,
+    ) -> str:
         return f"""[CONTEXT]
 당신은 기술 블로그의 편집 에이전트(Rewriter)입니다.
 {self.purpose}
@@ -36,26 +50,26 @@ class SectionEditPrompt(PromptTemplate):
 [STYLE RULES]
 - 톤: 격식체 100% (~합니다, ~입니다)
 - 표: 반드시 HTML <table> 태그 사용 (마크다운 파이프 표기 금지)
-- 이 섹션 분량: {self.length_rule(kwargs["current_chars"], kwargs["target_chars"])}
-{self._persona_block(kwargs.get("persona"))}
+- 이 섹션 분량: {self.length_rule(current_chars, target_chars)}
+{self._persona_block(persona)}
 [TOPIC]
-제목: {kwargs["title"]}
-주제: {kwargs["topic"]}
+제목: {title}
+주제: {topic}
 
 [SECTION ORDER (참고용)]
-{kwargs["headings"]}
+{headings}
 
 [REFERENCES]
-{kwargs["references"]}
+{references}
 
 [SEO KEYWORDS]
-{kwargs["seo_keywords"]}
+{seo_keywords}
 
 [{self.notes_title}]
-{kwargs["notes"]}
+{notes}
 
 [SECTION]
-{kwargs["section"]}
+{section}
 
 [REQUEST]
 {self.rules}
