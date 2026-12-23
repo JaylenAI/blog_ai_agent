@@ -126,6 +126,7 @@ export const BlogFormatSchema = z.object({
   name_en: z.string(),
   description: z.string(),
   icon: z.string(),
+  example_topic: z.string(),
   plans: z.object({ standard: LengthPlanSchema, long: LengthPlanSchema }),
 });
 
