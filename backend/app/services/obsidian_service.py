@@ -6,9 +6,8 @@ from pathlib import Path
 
 from app.exceptions import InvalidStateError
 from app.schemas.settings import ObsidianSettings
-from app.services.publish_service import CONTENT_FILE
 from app.utils.clock import blog_time, utc_now
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import cut_bytes

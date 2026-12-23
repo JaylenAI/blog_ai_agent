@@ -9,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.article_search_repo import ArticleSearchRepository, IndexEntry
 from app.models.article import Article
-from app.services.publish_service import CONTENT_FILE
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.search_text import to_index_text
 

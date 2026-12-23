@@ -5,9 +5,9 @@ from app.exceptions import DomainError
 from app.images.mermaid_renderer import render_diagrams
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.services.obsidian_service import ObsidianService
-from app.services.publish_service import CONTENT_FILE, EXPORT_FILE, PublishService
+from app.services.publish_service import EXPORT_FILE, PublishService
 from app.services.user_settings import UserSettings
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -36,7 +36,7 @@ class PublisherStage(Stage):
             return StageOutput(
                 stage_name=self.name,
                 success=False,
-                error="final.md를 찾을 수 없습니다",
+                error="발행할 본문이 없습니다",
             )
 
         rendered_count = 0
