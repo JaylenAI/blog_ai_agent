@@ -1,7 +1,5 @@
-import mimetypes
-
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.dependencies import (
     get_article_service,
@@ -24,6 +22,13 @@ from app.services.pipeline_service import PipelineService
 from app.utils.file_manager import FileManager
 
 router = APIRouter()
+
+# 그림 주소를 직접 열어도 그 안의 스크립트가 돌거나 밖으로 요청이 나가지 않는다.
+IMAGE_HEADERS = {
+    "Cache-Control": "public, max-age=3600",
+    "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 @router.post("", status_code=201)
@@ -157,22 +162,15 @@ async def get_article_image(
     filename: str,
     service: ArticleService = Depends(get_article_service),
     fm: FileManager = Depends(get_file_manager),
-) -> Response:
+) -> FileResponse:
     article = await service.get_by_id(article_id)
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
 
-    safe_name = filename.replace("..", "").replace("/", "").replace("\\", "")
-    image_path = fm.images_dir(article.slug) / safe_name
-    if not image_path.exists() or not image_path.is_file():
+    image_path = fm.image_path(article.slug, filename)
+    if image_path is None:
         raise HTTPException(status_code=404, detail="Image not found")
-
-    content_type = mimetypes.guess_type(safe_name)[0] or "application/octet-stream"
-    return Response(
-        content=image_path.read_bytes(),
-        media_type=content_type,
-        headers={"Cache-Control": "public, max-age=3600"},
-    )
+    return FileResponse(image_path, headers=IMAGE_HEADERS)
 
 
 @router.delete("/{article_id}")

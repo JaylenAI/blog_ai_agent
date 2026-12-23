@@ -29,7 +29,7 @@ related:
 | 아키텍처 다이어그램 | Mermaid (`mmdc`) → PNG | 시스템 구조, 데이터 흐름 | 1~2장 |
 | 라이프사이클/워크플로우 | Mermaid (`mmdc`) → PNG | 동작 원리, 단계별 프로세스 | 1장 |
 | 비교 시각화 | SVG (직접 작성) | 비용/성능/기능 비교 | 0~1장 |
-| 데이터 차트 | Python matplotlib | 벤치마크, 통계 | 0~1장 |
+| 데이터 차트 | SVG (직접 작성) | 벤치마크, 통계 | 0~1장 |
 | 가짜 터미널 | SVG (직접 작성) | 설치/실행 예시 | 0~1장 (Could) |
 
 **기본 3~4장**: Mermaid 2~3장 + SVG/차트 1장
@@ -122,34 +122,14 @@ Claude가 직접 SVG 코드를 작성. Mermaid로 표현하기 어려운 비교�
 
 ---
 
-## Python matplotlib 차트
+## SVG 그림과 데이터 차트
 
-### 사용 시점
+모델은 도구 없이 SVG 코드만 응답으로 보내고, 서버가 검사한 뒤 저장한다.
 
-- 정량 벤치마크 결과 시각화
-- 시계열 데이터 (트렌드)
-- 비율/분포 차트
-
-### 실행 방법
-
-```bash
-uv run python backend/app/utils/chart_generator.py \
-  --type bar \
-  --data '{"기존 RAG": 72.3, "에이전틱 RAG": 89.1}' \
-  --title "정확도 비교 (%)" \
-  --output images/{slug}/03-accuracy-comparison.png
-```
-
-### 스타일 규칙
-
-```python
-plt.style.use('dark_background')
-plt.rcParams['font.family'] = 'Pretendard'
-plt.rcParams['figure.figsize'] = (10, 6)
-plt.rcParams['figure.dpi'] = 300
-```
-
----
+1. 응답에서 `<svg>` 를 꺼내 문법을 확인한다. 깨진 그림은 넣지 않고 이유를 남긴다
+2. 그리는 데 필요한 태그와 속성만 남긴다 (스크립트, 외부 주소, 애니메이션 제거)
+3. 파일 이름은 영문 소문자, 숫자, `-` 로만 서버가 정한다
+4. 그림 주소는 `Content-Security-Policy: sandbox` 와 함께 내보낸다
 
 ## 이미지 네이밍 규칙
 
@@ -161,7 +141,7 @@ plt.rcParams['figure.dpi'] = 300
   01-agentic-rag-architecture.mmd     (소스)
   02-agentic-rag-lifecycle.png        (Mermaid 라이프사이클)
   03-comparison-chart.svg             (SVG 비교도)
-  04-benchmark-accuracy.png           (matplotlib 차트)
+  04-benchmark-accuracy.svg           (SVG 차트)
 ```
 
 - 순번: 2자리 (01, 02, ...)

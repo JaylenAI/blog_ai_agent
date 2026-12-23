@@ -271,7 +271,7 @@ async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
     images_dir.mkdir()
     image_file = images_dir / "test.png"
     image_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 100)
-    mock_fm.images_dir.return_value = images_dir
+    mock_fm.image_path.return_value = image_file
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "이미지 조회 테스트")
@@ -280,13 +280,12 @@ async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.headers["cache-control"] == "public, max-age=3600"
+    assert response.headers["content-security-policy"].startswith("sandbox")
 
 
-async def test_get_image_not_found(client: AsyncClient, tmp_path: Path) -> None:
+async def test_get_image_not_found(client: AsyncClient) -> None:
     mock_fm = mock_file_manager()
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-    mock_fm.images_dir.return_value = images_dir
+    mock_fm.image_path.return_value = None
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "이미지 미존재 테스트")
@@ -302,12 +301,10 @@ async def test_get_image_article_not_found(client: AsyncClient) -> None:
     assert response.status_code == 404
 
 
-async def test_get_image_path_traversal(client: AsyncClient, tmp_path: Path) -> None:
+async def test_get_image_path_traversal(client: AsyncClient) -> None:
     """경로 순회 공격 방어 확인"""
     mock_fm = mock_file_manager()
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-    mock_fm.images_dir.return_value = images_dir
+    mock_fm.image_path.return_value = None
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "경로 순회 테스트")

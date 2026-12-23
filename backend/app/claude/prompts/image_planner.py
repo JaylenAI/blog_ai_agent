@@ -9,15 +9,15 @@ class ImagePlannerPrompt(PromptTemplate):
 
 [IMAGE TYPES]
 1. "svg" — 커스텀 SVG 일러스트 (아키텍처 다이어그램, 비교도, 플로우차트, 개념도, 배너)
-2. "chart" — Python matplotlib 데이터 시각화 (성능 비교, 통계 차트, 벤치마크 그래프)
+2. "chart" — SVG 데이터 차트 (성능 비교, 통계 차트, 벤치마크 그래프)
 3. "terminal" — 가짜 터미널 스크린샷 SVG (CLI 명령어 데모, 실행 결과 시연)
 
 [RULES]
 - Mermaid 다이어그램은 별도 처리됨 — 여기서 Mermaid를 쓰지 마세요
 - 이미지 3~4장 계획 (블로그 양식 표준)
 - 각 이미지에 SEO용 한국어 alt 텍스트 포함
-- 파일명은 영문 kebab-case (예: architecture-overview.svg, performance-chart.png)
-- SVG/terminal 타입은 .svg 확장자, chart 타입은 .png 확장자
+- 파일명은 영문 kebab-case 에 .svg 확장자 (예: architecture-overview.svg)
+- chart 는 본문에 수치가 있을 때만 쓰고, description 에 그릴 값을 모두 적으세요
 - 본문에서 가장 핵심적인 개념/비교/데이터를 시각화하세요
 
 [BLOG CONTENT]
