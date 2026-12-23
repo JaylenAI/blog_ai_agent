@@ -1,17 +1,5 @@
 import type { Page } from "@playwright/test";
 
-/**
- * 검수를 기다리는 실행이 남아 있으면 화면을 열 때마다 검수 창이 뜨고, 떠 있는 동안에는
- * 그 밖을 누를 수 없다. 사이드바를 조작하는 시험은 들어가자마자 창을 닫는다.
- */
-export async function dismissModalIfPresent(page: Page): Promise<void> {
-  const dialog = page.locator("dialog[open]");
-  if (await dialog.isVisible().catch(() => false)) {
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "hidden", timeout: 5000 }).catch(() => {});
-  }
-}
-
 export const MOCK_ARTICLE = {
   id: 1,
   topic: "AI란 무엇인가?",
