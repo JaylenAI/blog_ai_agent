@@ -1,7 +1,9 @@
 import type { ReferenceItem } from "../../../types/publish";
+import { Badge } from "../../common/Badge";
+import { Button } from "../../common/Button";
+import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
-import { EmptyState } from "../EmptyState";
 
 const SOURCE_LABELS: Record<string, string> = {
   official: "공식",
@@ -21,9 +23,10 @@ export function ReferencesTab({
     return (
       <EmptyState
         icon={<Icons.ExternalLink s={28} w={1} />}
-        title="참고자료 없음"
-        description="파이프라인 실행 시 자동으로 수집됩니다."
-      />
+        description="글을 만들 때 자료 조사원이 모읍니다."
+      >
+        모은 자료가 없습니다
+      </EmptyState>
     );
   }
 
@@ -36,8 +39,9 @@ export function ReferencesTab({
     <div className="pk-scroll">
       <div className="pk-ref-summary">
         총 {references.length}건의 참고자료
-        <button
-          className="pk-copy-btn"
+        <Button
+          size="sm"
+          icon={<Icons.Share s={13} />}
           onClick={() => {
             const text = references
               .map((r) => `- [${r.title}](${r.url})\n  ${r.summary}`)
@@ -45,14 +49,14 @@ export function ReferencesTab({
             copyText(text, "참고자료 전체");
           }}
         >
-          <Icons.Share s={13} /> 전체 복사
-        </button>
+          전체 복사
+        </Button>
       </div>
       {Object.entries(grouped).map(([type, refs]) => (
         <div key={type} className="pk-ref-group">
           <div className="pk-ref-group-title">
             {SOURCE_LABELS[type] ?? type}
-            <span className="tab-badge">{refs.length}</span>
+            <Badge>{refs.length}</Badge>
           </div>
           {refs.map((ref, i) => (
             <div key={`${ref.url}-${i}`} className="pk-ref-card">
@@ -66,9 +70,7 @@ export function ReferencesTab({
                   {ref.title}
                   <Icons.ExternalLink s={11} />
                 </a>
-                <span className="pk-ref-score">
-                  {Math.round(ref.relevance_score * 100)}%
-                </span>
+                <Badge tone="accent">{Math.round(ref.relevance_score * 100)}%</Badge>
               </div>
               <p className="pk-ref-summary-text">{ref.summary}</p>
               <span className="pk-ref-url">{ref.url}</span>

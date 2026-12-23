@@ -1,10 +1,11 @@
 import { useState } from "react";
 import type { PublishKit } from "../../../types/publish";
+import { Button } from "../../common/Button";
+import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
 import { Segmented, type SegmentedOption } from "../../common/Segmented";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../../editor/LazyMarkdownRenderer";
 import type { CopyText } from "../copy-text";
-import { EmptyState } from "../EmptyState";
 
 type MarkdownView = "rendered" | "source";
 
@@ -28,9 +29,10 @@ export function MarkdownTab({
     return (
       <EmptyState
         icon={<Icons.Doc s={28} w={1} />}
-        title="마크다운 콘텐츠 없음"
-        description="파이프라인을 실행하여 콘텐츠를 생성해 주세요."
-      />
+        description="글을 끝까지 만들면 여기에서 복사할 수 있습니다."
+      >
+        아직 본문이 없습니다
+      </EmptyState>
     );
   }
 
@@ -40,12 +42,13 @@ export function MarkdownTab({
         <div className="pk-toolbar-left">
           <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
         </div>
-        <button
-          className="pk-copy-btn"
+        <Button
+          size="sm"
+          icon={<Icons.Share s={13} />}
           onClick={() => copyText(kit.markdown!, "Markdown")}
         >
-          <Icons.Share s={13} /> 복사
-        </button>
+          복사
+        </Button>
       </div>
       <div className="pk-scroll">
         {view === "rendered" ? (

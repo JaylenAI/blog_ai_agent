@@ -3,13 +3,14 @@ import { api } from "../../../api/client";
 import { dataOf } from "../../../api/response";
 import { useLoaded } from "../../../hooks/use-loaded";
 import type { ImageMode } from "../../../types/publish";
+import { Button } from "../../common/Button";
+import { EmptyState } from "../../common/EmptyState";
 import { ErrorState } from "../../common/ErrorState";
 import { HtmlFrame } from "../../common/HtmlFrame";
 import { Icons } from "../../common/Icons";
 import { LoadingSpinner } from "../../common/LoadingSpinner";
 import { Segmented, type SegmentedOption } from "../../common/Segmented";
 import type { CopyText } from "../copy-text";
-import { EmptyState } from "../EmptyState";
 
 type HtmlView = "source" | "preview";
 
@@ -71,9 +72,10 @@ export function HtmlTab({
     return (
       <EmptyState
         icon={<Icons.Hash s={28} w={1} />}
-        title="HTML 콘텐츠 없음"
-        description="파이프라인을 실행하여 콘텐츠를 생성해 주세요."
-      />
+        description="글을 끝까지 만들면 여기에서 HTML 로 바꿔 줍니다."
+      >
+        아직 본문이 없습니다
+      </EmptyState>
     );
   }
 
@@ -84,13 +86,14 @@ export function HtmlTab({
           <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
           <Segmented label="그림 넣는 방법" options={IMAGE_MODES} value={mode} onChange={setMode} />
         </div>
-        <button
-          className="pk-copy-btn"
+        <Button
+          size="sm"
+          icon={<Icons.Share s={13} />}
           disabled={!html}
           onClick={() => html && copyText(html, "HTML")}
         >
-          <Icons.Share s={13} /> 복사
-        </button>
+          복사
+        </Button>
       </div>
       <p className="pk-hint">{IMAGE_MODES.find(({ id }) => id === mode)?.hint}</p>
       {failedDrawings > 0 && (
