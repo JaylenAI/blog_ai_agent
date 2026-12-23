@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -8,17 +7,10 @@ if TYPE_CHECKING:
     from app.schemas.settings import BrandPersona
 
 
-class PromptTemplate(ABC):
-    @abstractmethod
-    def render(self, **kwargs: str) -> str: ...
+class PromptTemplate:
+    """여러 프롬프트가 함께 쓰는 토막. 받는 값은 프롬프트마다 달라 render 는 저마다 정한다."""
 
-    def _format_block(
-        self, format_spec: FormatSpec | None, plan: LengthPlan | None = None
-    ) -> str:
-        if not format_spec:
-            return ""
-        plan = plan or format_spec.plan()
-
+    def _format_block(self, format_spec: FormatSpec, plan: LengthPlan) -> str:
         sections = ", ".join(format_spec.structure.required_sections)
 
         return f"""

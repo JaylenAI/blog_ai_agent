@@ -72,11 +72,6 @@ class FormatSpec(BaseModel):
     prompt_instructions: str = ""
     router_signals: list[str] = Field(default_factory=list)
 
-    @classmethod
-    def fallback(cls) -> FormatSpec:
-        """형식이 정해지지 않았을 때 쓰는 스타일 가이드 기본 분량."""
-        return cls(id="", name="")
-
     def plan(self, length: str = ArticleLength.STANDARD) -> LengthPlan:
         chars, sections = self.structure.char_count, self.structure.section_count
         if length == ArticleLength.LONG:

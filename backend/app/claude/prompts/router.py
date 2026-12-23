@@ -5,6 +5,8 @@ from typing import TYPE_CHECKING
 from app.claude.prompts.base import PromptTemplate
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from app.formats.schema import FormatSpec
 
 ROUTER_SYSTEM = (
@@ -14,11 +16,13 @@ ROUTER_SYSTEM = (
 
 
 class RouterPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
-        topic = kwargs["topic"]
-        format_spec: FormatSpec | None = kwargs.get("format_spec")
-        all_formats: list[FormatSpec] | None = kwargs.get("all_formats")
-
+    def render(
+        self,
+        *,
+        topic: str,
+        format_spec: FormatSpec | None,
+        all_formats: Sequence[FormatSpec] | None,
+    ) -> str:
         format_section = ""
         if format_spec:
             format_section = f"""

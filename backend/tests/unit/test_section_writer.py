@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.claude.errors import ClaudeTimeoutError
+from app.formats import get_format_registry
 from app.pipeline.stages.section_writer import (
     MAX_SECTION_RETRIES,
     MIN_SECTION_CHARS,
@@ -23,6 +24,7 @@ class MockClaudeResponse:
 
 VALID_SECTION_TEXT = "A" * (MIN_SECTION_CHARS + 50)
 
+SPEC = get_format_registry().get("concept")
 SECTION_KWARGS = {
     "topic": "AI란 무엇인가?",
     "title": "AI의 기초",
@@ -32,7 +34,8 @@ SECTION_KWARGS = {
     "previous_sections": [],
     "references": "참고자료 없음",
     "seo_keywords": "AI, 인공지능",
-    "format_spec": None,
+    "format_spec": SPEC,
+    "plan": SPEC.plan(),
     "full_outline": "## 1. 들어가며\n  - AI 정의",
 }
 

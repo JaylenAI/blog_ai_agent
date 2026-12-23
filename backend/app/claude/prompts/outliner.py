@@ -1,18 +1,27 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from app.claude.prompts.base import PromptTemplate
 from app.formats.schema import FormatSpec, LengthPlan
 
 
 class OutlinerPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
-        format_spec: FormatSpec | None = kwargs.get("format_spec")
-        plan: LengthPlan = kwargs.get("plan") or (format_spec or FormatSpec.fallback()).plan()
+    def render(
+        self,
+        *,
+        topic: str,
+        title: str,
+        category: str,
+        target_audience: str,
+        references: str,
+        format_spec: FormatSpec,
+        plan: LengthPlan,
+        feedback: str = "",
+        previous_outline: dict[str, Any] | None = None,
+    ) -> str:
         format_block = self._format_block(format_spec, plan)
-        feedback: str | None = kwargs.get("feedback")
-        previous_outline = kwargs.get("previous_outline")
 
         section_min, section_max = plan.sections.min, plan.sections.max
         char_min, char_max = plan.chars
@@ -66,13 +75,13 @@ class OutlinerPrompt(PromptTemplate):
 }}
 
 [TOPIC]
-제목: {kwargs["title"]}
-주제: {kwargs["topic"]}
-카테고리: {kwargs["category"]}
-대상 독자: {kwargs["target_audience"]}
+제목: {title}
+주제: {topic}
+카테고리: {category}
+대상 독자: {target_audience}
 
 [REFERENCES]
-{kwargs["references"]}
+{references}
 
 [REQUEST]
 위 주제와 참고자료를 바탕으로 블로그 글의 아웃라인을 생성하세요.
