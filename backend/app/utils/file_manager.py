@@ -8,7 +8,8 @@ from typing import Any
 
 from app.config import settings
 from app.utils.logger import get_logger
-from app.utils.text import count_characters, fingerprint
+from app.utils.markdown import reading_length
+from app.utils.text import fingerprint
 
 logger = get_logger(__name__)
 
@@ -171,7 +172,7 @@ class FileManager:
                     "version_id": stem,
                     "timestamp": datetime.fromtimestamp(ts, UTC).isoformat(),
                     "size": len(content),
-                    "word_count": count_characters(content),
+                    "word_count": reading_length(content),
                 })
             except (ValueError, OSError):
                 continue

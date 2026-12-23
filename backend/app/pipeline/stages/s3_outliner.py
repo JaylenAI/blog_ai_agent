@@ -2,7 +2,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.outliner import OutlinerPrompt
 from app.formats import get_format_registry
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
-from app.pipeline.brief import reference_list
+from app.pipeline.brief import keyword_list, reference_list
 from app.utils.file_manager import META_FILE, OUTLINE_FILE, REFERENCES_FILE, FileManager
 from app.utils.logger import get_logger
 
@@ -41,6 +41,7 @@ class OutlinerStage(Stage):
                     category=meta.get("category", ""),
                     target_audience=meta.get("target_audience", "intermediate"),
                     references=reference_list(references),
+                    seo_keywords=keyword_list(meta.get("seo_keywords", [])),
                     format_spec=format_spec,
                     plan=format_spec.plan(stage_input.length),
                     feedback=stage_input.feedback,

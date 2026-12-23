@@ -41,10 +41,24 @@ _CODE = re.compile(r"```[\s\S]*?```")
 _FENCED_BLOCK = re.compile(r"^```.*?^```[ \t]*$", re.DOTALL | re.MULTILINE)
 _SECTION_START = re.compile(r"^## ", re.MULTILINE)
 _IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+_LINE_BREAKS = re.compile(r"\s*\n\s*")
 
 
 def without_code(content: str) -> str:
     return _CODE.sub("", content)
+
+
+def reading_length(content: str) -> int:
+    """독자가 읽는 글자 수(공백 포함). 화면, DB, 검증이 말하는 분량은 모두 이 값이다.
+
+    코드와 그림, 링크 주소, 표 태그는 세지 않는다. 세면 표와 코드가 많은 글이
+    읽을 글은 알맞은데도 길다고 나온다.
+    """
+    text = _IMAGE_PATH.sub("", _FENCED_BLOCK.sub("", content))
+    text = _TAG.sub("", _LINK.sub(r"\1", text))
+    return len(_LINE_BREAKS.sub("\n", text).strip())
 
 
 def split_sections(content: str) -> list[str]:

@@ -1,8 +1,16 @@
 from __future__ import annotations
 
-from app.claude.prompts.base import PromptTemplate
+from app.claude.prompts.base import LENGTH_NOTE, PromptTemplate
 from app.formats.schema import FormatSpec, LengthPlan
 from app.schemas.settings import BrandPersona
+
+
+def _section_length(planned_chars: int | None, total_sections: int, plan: LengthPlan) -> str:
+    """아웃라인 검수에서 정한 분량. 없으면 전체를 섹션 수로 고르게 나눈다."""
+    if planned_chars:
+        return f"약 {planned_chars:,}자(이보다 길게 쓰지 않습니다)"
+    low, high = plan.chars
+    return f"{low // total_sections:,}~{high // total_sections:,}자"
 
 
 class GeneratorPrompt(PromptTemplate):
@@ -21,13 +29,11 @@ class GeneratorPrompt(PromptTemplate):
         full_outline: str,
         format_spec: FormatSpec,
         plan: LengthPlan,
+        planned_chars: int | None = None,
+        earlier_code: str = "",
         persona: BrandPersona | None = None,
     ) -> str:
         format_block = self._format_block(format_spec, plan)
-
-        total_min, total_max = plan.chars
-        per_section_min = total_min // total_sections
-        per_section_max = total_max // total_sections
 
         position = (
             "글의 도입부입니다. 독자의 관심을 끄는 문장으로 시작하세요."
@@ -38,6 +44,13 @@ class GeneratorPrompt(PromptTemplate):
         )
 
         prev_text = previous_sections_text or "없음 (첫 번째 섹션)"
+        code_block = (
+            "[CODE IN EARLIER SECTIONS]\n"
+            "독자가 앞에서 이미 작성한 코드입니다. 파일 이름, 변수 이름, 값을 이것과 맞추세요.\n"
+            f"{earlier_code}\n\n"
+            if earlier_code
+            else ""
+        )
 
         return f"""[CONTEXT]
 당신은 기술 블로그의 한 섹션을 작성합니다.
@@ -48,10 +61,12 @@ class GeneratorPrompt(PromptTemplate):
 
 [STYLE RULES]
 - 톤: 격식체 100% (~합니다, ~입니다)
-- 이 섹션 분량: {per_section_min}~{per_section_max}자
+- 이 섹션 분량: {_section_length(planned_chars, total_sections, plan)}. {LENGTH_NOTE}
 - 표: 반드시 HTML <table> 태그 사용 (마크다운 파이프 표기 금지)
 - 코드 블록: 언어 명시 (```python 등)
 - 다이어그램: 필요 시 Mermaid 코드 블록
+- 소제목: `### {section_number}-1. 제목` 처럼 번호를 붙입니다
+- 소제목에도 어울리는 곳에 SEO 키워드나 그 변형을 넣습니다
 - SEO 키워드를 자연스럽게 분포
 {self._persona_block(persona)}
 [TOPIC]
@@ -64,7 +79,7 @@ class GeneratorPrompt(PromptTemplate):
 [PREVIOUS SECTIONS (흐름 연결용)]
 {prev_text}
 
-[CURRENT SECTION]
+{code_block}[CURRENT SECTION]
 ## {section_heading}
 Key Points:
 {section_key_points}

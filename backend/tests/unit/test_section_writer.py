@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.claude.errors import ClaudeTimeoutError
+from app.claude.prompts.generator import GeneratorPrompt
 from app.formats import get_format_registry
 from app.pipeline.stages.section_writer import (
     MAX_SECTION_RETRIES,
@@ -13,6 +14,7 @@ from app.pipeline.stages.section_writer import (
 )
 from app.utils.drafts import Drafts
 from app.utils.file_manager import FileManager
+from app.utils.markdown import reading_length
 
 
 @dataclass(frozen=True)
@@ -72,7 +74,7 @@ async def test_successful_write(drafts: Drafts) -> None:
     assert result.success is True
     assert result.heading == "1. 들어가며"
     assert result.section_number == 1
-    assert result.char_count == len(VALID_SECTION_TEXT)
+    assert result.char_count == reading_length(VALID_SECTION_TEXT)
     assert result.retry_count == 0
     mock_claude.run.assert_called_once()
 
@@ -160,3 +162,28 @@ async def test_short_answer_is_not_kept(drafts: Drafts) -> None:
     writer, mock_claude = _make_writer(responses=["짧음"] * (MAX_SECTION_RETRIES + 1))
     await writer.write_section(**SECTION_KWARGS, drafts=drafts)
     assert drafts.find("prompt for 1. 들어가며") is None
+
+
+@pytest.mark.parametrize(
+    ("planned", "length"),
+    [(900, "약 900자"), (None, "2,000~2,666자"), ("많이", "2,000~2,666자")],
+)
+async def test_section_follows_the_length_approved_in_the_outline(
+    drafts: Drafts, planned: object, length: str
+) -> None:
+    _, mock_claude = _make_writer()
+    section = {**SECTION_KWARGS["section"], "estimated_words": planned}
+    writer = SectionWriter(mock_claude, GeneratorPrompt())
+    await writer.write_section(**{**SECTION_KWARGS, "section": section}, drafts=drafts)
+    assert f"이 섹션 분량: {length}" in mock_claude.run.call_args.args[0]
+
+
+async def test_code_from_far_sections_is_still_shown(drafts: Drafts) -> None:
+    _, mock_claude = _make_writer()
+    first = "## 1. 설정\n\n먼 설명\n\n```bash\nAPI_URL=http://localhost\n```"
+    writer = SectionWriter(mock_claude, GeneratorPrompt())
+    previous = [first, "## 2. 가", "## 3. 나", "## 4. 다"]
+    await writer.write_section(**{**SECTION_KWARGS, "previous_sections": previous}, drafts=drafts)
+    prompt = mock_claude.run.call_args.args[0]
+    assert "API_URL=http://localhost" in prompt
+    assert "먼 설명" not in prompt

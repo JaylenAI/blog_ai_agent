@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.oracle import OraclePrompt
-from app.claude.prompts.validator import ValidatorPrompt
+from app.claude.prompts.validator import H2_KEYWORDS_ITEM, ValidatorPrompt
 from app.config import settings
 from app.pipeline.brief import ArticleBrief
 from app.pipeline.rewriter import Finding
@@ -20,9 +20,12 @@ from app.pipeline.validation_items import (
 )
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
-from app.utils.markdown import section_heading, split_sections
+from app.utils.markdown import reading_length, section_heading, split_sections
 
 logger = get_logger(__name__)
+
+# 대섹션 제목은 아웃라인 검수에서 사람이 정했다. 자동으로 고쳐 쓸 때 바꾸지 않는다.
+SETTLED_BY_OUTLINE = frozenset({H2_KEYWORDS_ITEM})
 
 
 @dataclass(frozen=True)
@@ -48,7 +51,7 @@ class Review:
         return [
             Finding(f"{item['item']}: {item['message']}", frozenset(item["sections"]))
             for item in self.items
-            if item.get("sections")
+            if item.get("sections") and item["item"] not in SETTLED_BY_OUTLINE
         ]
 
     @property
@@ -103,7 +106,7 @@ class Reviewer:
             label="AI 평가",
         )
 
-        use_oracle = use_oracle or len(content) >= settings.oracle_threshold_chars
+        use_oracle = use_oracle or reading_length(content) >= settings.oracle_threshold_chars
         if use_oracle:
             items += await self._evaluate(
                 self._oracle_prompt.render(

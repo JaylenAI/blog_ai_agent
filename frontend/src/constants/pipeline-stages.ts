@@ -18,7 +18,7 @@ export interface PipelineStage {
   num: number | null;
   name: string;
   desc: string;
-  /** 보통 걸리는 시간. 사람이 하는 검수에는 없다. */
+  /** 실제 글로 잰 보통 걸리는 시간. 사람이 하는 검수에는 없다. */
   expected?: string;
   gate?: boolean;
 }
@@ -29,7 +29,7 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
     num: 1,
     name: "주제 분석",
     desc: "분류, 키워드, 검색어 정하기",
-    expected: "10~20초",
+    expected: "10초 이내",
   },
   {
     key: "researcher",
@@ -43,7 +43,7 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
     num: 3,
     name: "아웃라인 작성",
     desc: "대섹션을 나누고 자료 잇기",
-    expected: "30~60초",
+    expected: "1분 안팎",
   },
   {
     key: "gate_one",
@@ -57,14 +57,14 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
     num: 4,
     name: "본문 작성",
     desc: "섹션을 차례로 쓰고 그림 그리기",
-    expected: "3~5분",
+    expected: "6~9분",
   },
   {
     key: "validator",
     num: 5,
     name: "검증",
     desc: "양식과 검색 최적화를 재고 고쳐 쓰기",
-    expected: "30~60초",
+    expected: "1~6분",
   },
   {
     key: "gate_two",

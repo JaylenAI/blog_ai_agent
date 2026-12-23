@@ -6,7 +6,7 @@ from html import escape, unescape
 from typing import Any
 
 from app.utils.clock import blog_time, utc_now
-from app.utils.text import count_characters
+from app.utils.markdown import reading_length
 
 MAX_META_KEYWORDS = 10
 MIN_DESCRIPTION = 100
@@ -90,7 +90,7 @@ def _json_ld(
         "author": {"@type": "Person", "name": author, **({"url": blog_home} if blog_home else {})},
         "publisher": {"@type": "Organization", "name": blog_name},
         "keywords": _keywords(meta),
-        "wordCount": count_characters(content),
+        "wordCount": reading_length(content),
         **{key: value for key, value in optional.items() if value},
     }
     # 제목에 </script> 가 있어도 태그가 닫히지 않게 한다.

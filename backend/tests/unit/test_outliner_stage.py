@@ -104,6 +104,12 @@ async def test_outliner_success() -> None:
     mock_fm.write_json.assert_called_once()
 
 
+async def test_outliner_is_told_the_keywords_for_headings() -> None:
+    stage, mock_claude, _ = _make_stage()
+    await stage.execute(_make_input())
+    assert "[SEO KEYWORDS]\nAI, 인공지능" in mock_claude.run_json.call_args.args[0]
+
+
 async def test_outliner_saves_outline_json() -> None:
     stage, _, mock_fm = _make_stage()
     await stage.execute(_make_input())

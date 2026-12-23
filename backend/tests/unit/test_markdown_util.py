@@ -1,6 +1,7 @@
 from app.utils.markdown import (
     code_blocks,
     image_paths,
+    reading_length,
     replace_code_blocks,
     section_heading,
     split_lead,
@@ -80,3 +81,9 @@ def test_code_blocks_are_swapped_in_order() -> None:
 def test_image_paths_ignore_code() -> None:
     text = '![가](images/a.png "설명")\n\n```\n![나](images/b.png)\n```'
     assert image_paths(text) == ["images/a.png"]
+
+
+def test_reading_length_counts_only_what_people_read() -> None:
+    assert reading_length("## 제목\n\n본문 [문서](https://example.com/very/long) 끝") == 13
+    assert reading_length("앞\n\n![그림](images/a.svg)\n\n```python\nx = 1\n```\n\n뒤") == 3
+    assert reading_length("<table>\n  <tr><td>값</td><td>a < b</td></tr>\n</table>") == 6

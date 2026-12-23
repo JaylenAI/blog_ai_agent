@@ -7,12 +7,14 @@ from app.claude.prompts.base import PromptTemplate
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec
 
+H2_KEYWORDS_ITEM = "대섹션 제목에 키워드 포함"
+
 CLAUDE_VALIDATION_ITEMS = [
     ("style", "격식체 사용 (~합니다/~입니다)"),
     ("style", "자연스러운 섹션 간 흐름"),
     ("seo", "키워드 자연스러운 분포"),
     ("seo", "첫 단락 핵심 요약 (메타 설명용)"),
-    ("seo", "대섹션 제목에 키워드 포함"),
+    ("seo", H2_KEYWORDS_ITEM),
     ("aeo", "질문-답변 구조 포함"),
     ("aeo", "구조화된 정의/목록/비교"),
     ("aeo", "단계별 설명 포함"),

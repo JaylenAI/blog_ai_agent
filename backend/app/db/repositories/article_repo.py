@@ -1,7 +1,7 @@
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, false, func, or_, select
+from sqlalchemy import ColumnElement, and_, false, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, load_only
 
@@ -106,6 +106,14 @@ class ArticleRepository(BaseRepository[Article]):
             stmt = stmt.where(Article.id.in_(article_ids))
         fresh = stmt.execution_options(populate_existing=True)
         return (await self._session.scalars(fresh)).all()
+
+    async def correct_word_count(self, article_id: int, word_count: int) -> None:
+        """분량만 바로잡는다. 사람이 고친 것이 아니므로 수정한 때는 그대로 둔다."""
+        await self._session.execute(
+            update(Article)
+            .where(Article.id == article_id, Article.word_count != word_count)
+            .values(word_count=word_count, updated_at=Article.updated_at)
+        )
 
     async def count_by_status(self, q: str = "") -> dict[ArticleStatus, tuple[int, int]]:
         """상태마다 글 수와 글자 수. 검색어를 주면 찾은 글만 센다."""
