@@ -96,6 +96,19 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
 
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "latest"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # 화면을 진짜 백엔드에 대고 누르는 시험이 있다. CLI 만 가짜를 쓴다.
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+
       - name: Install dependencies
         working-directory: frontend
         run: pnpm install --frozen-lockfile
