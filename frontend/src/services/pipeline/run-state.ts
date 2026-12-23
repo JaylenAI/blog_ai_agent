@@ -53,6 +53,10 @@ export function runIdOf(event: PipelineEvent): number | null {
   return typeof id === "number" ? id : null;
 }
 
+export function lastEvent(events: readonly PipelineEvent[]): PipelineEvent | undefined {
+  return events[events.length - 1];
+}
+
 function sectionProgressOf(event: PipelineEvent): SectionProgress {
   const { data } = event;
   const completed = Number(data.completed_sections ?? 0);
@@ -174,7 +178,7 @@ export interface RunLabel {
 export function runLabel(run: ArticleRun): RunLabel | null {
   if (run.stage === null) return null;
   if (isBusy(run) && run.reconnecting) return { text: "서버에 다시 연결하는 중", tone: "live" };
-  if (run.status === "pending" && run.events.at(-1)?.event_type === "pipeline_queued") {
+  if (run.status === "pending" && lastEvent(run.events)?.event_type === "pipeline_queued") {
     return { text: "앞선 글이 끝나기를 기다리는 중", tone: "live" };
   }
   if (isBusy(run) || waitingGate(run)) {

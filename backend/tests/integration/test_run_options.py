@@ -8,7 +8,7 @@ from .conftest import FakeCli, RunningApp
 GENERAL = GeneralSettings(
     stage_timeout=600, image_generation_enabled=False, max_images_per_article=4, log_level="INFO"
 )
-LONG_CHARS = "12,000~15,000자"
+LONG_CHARS = {"concept": "10,000~13,000자", "tutorial": "12,000~15,000자"}
 
 
 def _save_general(**changes: object) -> None:
@@ -20,12 +20,12 @@ async def test_long_article_keeps_its_length_after_gate_one(
 ) -> None:
     article_id = await app.article()
     run_id = (await app.start(article_id, format_id="tutorial", length="long"))["data"]["run_id"]
-    assert LONG_CHARS in cli.prompts("outliner")[0]
+    assert LONG_CHARS["tutorial"] in cli.prompts("outliner")[0]
     assert "9~12개" in cli.prompts("outliner")[0]
 
     # 검수는 다른 요청에서 이어진다. 옵션은 DB 에서 읽어야 한다.
     await app.approve(run_id)
-    assert LONG_CHARS in cli.prompts("section")[0]
+    assert LONG_CHARS["tutorial"] in cli.prompts("section")[0]
     items = (await app.get(f"/articles/{article_id}/validations"))["validations"]
     assert "분량 검증 (12,000~17,000자)" in [item["item"] for item in items]
 
@@ -41,7 +41,7 @@ async def test_resumed_run_keeps_its_options(app: RunningApp, cli: FakeCli) -> N
     gates = [event["stage"] for event in events if event["event_type"] == "gate_pending"]
     assert gates == ["gate_two"]  # 검수 1 자동이 유지된다
     assert (await app.get(f"/articles/{article_id}"))["format_id"] == "concept"
-    assert LONG_CHARS in cli.prompts("section")[-1]
+    assert LONG_CHARS["concept"] in cli.prompts("section")[-1]
 
 
 async def test_router_choice_is_saved_on_the_article(app: RunningApp, cli: FakeCli) -> None:
