@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import { ApiError } from "../../api/errors";
@@ -75,7 +76,10 @@ describe("Sidebar", () => {
   it("글을 키보드로도 연다", async () => {
     serverHas([makeListItem({ id: 10, title: "열 글" })]);
     render(<Sidebar />);
-    fireEvent.keyDown(await screen.findByRole("button", { name: "열 글" }), { key: "Enter" });
+    const link = await screen.findByRole("link", { name: "열 글" });
+    expect(link).toHaveAttribute("href", "?article=10");
+    link.focus();
+    await userEvent.keyboard("{Enter}");
     expect(useArticleStore.getState().activeArticle?.id).toBe(10);
   });
 

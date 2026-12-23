@@ -16,7 +16,7 @@
   display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; height: var(--control-h); padding: 0 12px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elev); color: var(--text-muted);
 }
-.list-search:focus-within { border-color: var(--accent); }
+.list-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .list-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: var(--fs-md); color: var(--text); }
 .list-filters .chips { flex: 1 1 100%; }
 .list-body { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }

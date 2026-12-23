@@ -11,6 +11,11 @@ export type Place = { panel: SidebarPanel | null } & (
   | { view: "runs"; filter: RunFilter }
 );
 
+/** 글 하나. null 이면 새 글을 시작하는 화면이다. */
+export function articlePlace(articleId: number | null): Place {
+  return { view: "write", articleId, panel: null };
+}
+
 function positive(value: string | null, max = Number.MAX_SAFE_INTEGER): number | null {
   const number = Number(value);
   return Number.isSafeInteger(number) && number > 0 && number <= max ? number : null;

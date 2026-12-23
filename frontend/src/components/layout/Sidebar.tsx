@@ -4,7 +4,9 @@ import { LIST_VIEWS } from "../../constants/views";
 import { useSearchText } from "../../hooks/use-search-text";
 import { showArticle } from "../../services/article-actions";
 import { openLibrary, openRuns } from "../../services/lists";
+import { articlePlace } from "../../services/place";
 import { useArticleStore } from "../../stores/article-store";
+import { EMPTY_LIBRARY_FILTER, EMPTY_RUN_FILTER } from "../../stores/list-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { initialsOf, useProfileStore } from "../../stores/profile-store";
@@ -61,7 +63,7 @@ export function Sidebar() {
           {showSearch && (
             <input
               {...search.inputProps}
-              className="sb-search"
+              className="input sb-search"
               placeholder="제목과 본문 검색"
               aria-label="글 검색"
               autoFocus
@@ -76,6 +78,7 @@ export function Sidebar() {
           <SbRow
             icon={<Icons.Plus />}
             label="새 글 만들기"
+            place={articlePlace(null)}
             onClick={() => showArticle(null)}
           />
         </div>
@@ -120,12 +123,14 @@ export function Sidebar() {
             icon={<Icons.Folder />}
             label={LIST_VIEWS.library}
             active={view === "library"}
+            place={{ view: "library", filter: EMPTY_LIBRARY_FILTER, panel: null }}
             onClick={() => openLibrary()}
           />
           <SbRow
             icon={<Icons.Layers />}
             label={LIST_VIEWS.runs}
             active={view === "runs"}
+            place={{ view: "runs", filter: EMPTY_RUN_FILTER, panel: null }}
             onClick={() => openRuns()}
           />
         </div>

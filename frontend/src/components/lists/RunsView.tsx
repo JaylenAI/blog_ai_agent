@@ -8,12 +8,13 @@ import { useRunList } from "../../hooks/use-run-list";
 import { openArticle, showArticle } from "../../services/article-actions";
 import { formatDateTime, formatDuration } from "../../services/format-time";
 import { cancelRun, continueRun } from "../../services/pipeline/run-actions";
+import { articlePlace } from "../../services/place";
 import { useArticleStore } from "../../stores/article-store";
 import { EMPTY_RUN_FILTER, useListStore } from "../../stores/list-store";
 import type { PipelineRunListItem, RunStatus } from "../../types/pipeline";
-import { ArticleLink } from "../common/ArticleLink";
 import { Button } from "../common/Button";
 import { ListNotice } from "../common/ListNotice";
+import { PlaceLink } from "../common/PlaceLink";
 import { ListFrame } from "./ListFrame";
 import { StatusBadge } from "./StatusBadge";
 import { StatusChips } from "./StatusChips";
@@ -93,13 +94,13 @@ function RunTable({ runs }: { runs: readonly PipelineRunListItem[] }) {
         {runs.map((run) => (
           <tr key={run.id}>
             <td className="col-main">
-              <ArticleLink
-                articleId={run.article_id}
+              <PlaceLink
+                place={articlePlace(run.article_id)}
                 className="list-link"
                 onOpen={() => void openArticle(run.article_id)}
               >
                 {run.article_title}
-              </ArticleLink>
+              </PlaceLink>
               {run.error_message && <p className="list-excerpt">{run.error_message}</p>}
             </td>
             <td className="col-status">

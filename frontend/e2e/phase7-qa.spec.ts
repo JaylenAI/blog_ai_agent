@@ -63,9 +63,9 @@ test.describe("Phase 7 — TistoryPanel UI", () => {
     // 복원된 Gate 모달 등이 떠 있으면 scrim이 사이드바 클릭을 가로챈다 → 먼저 닫는다.
     await dismissModalIfPresent(page);
 
-    // 사이드바의 "Tistory 연결" 행(role=button)을 정확히 특정 — 패널 제목 텍스트와 구분.
+    // 사이드바의 "Tistory 연결" 행(단추)을 정확히 특정 — 패널 제목 텍스트와 구분.
     const tistoryBtn = page
-      .locator('.sb-row[role="button"]')
+      .locator("button.sb-row")
       .filter({ hasText: "Tistory 연결" })
       .first();
 

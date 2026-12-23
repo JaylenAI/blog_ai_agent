@@ -1,4 +1,5 @@
 import { ARTICLE_STATUS } from "../../../constants/article-status";
+import { articlePlace } from "../../../services/place";
 import { articleTitle } from "../../../stores/article-store";
 import type { ArticleListItem } from "../../../types/article";
 import { IconButton } from "../../common/Button";
@@ -32,15 +33,16 @@ export function ArticleRow({ article, query, active, onOpen, onDelete }: Article
           label={<Highlight text={title} query={query} />}
           dot={ARTICLE_STATUS[article.status].tone === "active"}
           active={active}
+          place={articlePlace(article.id)}
           onClick={onOpen}
         />
         {article.excerpt ? (
-          <p className="article-row-excerpt" onClick={onOpen}>
+          <p className="article-row-excerpt">
             <Highlight text={article.excerpt} query={query} />
           </p>
         ) : (
           tags.length > 0 && (
-            <div className="article-row-tags" onClick={onOpen}>
+            <div className="article-row-tags">
               {tags.map((tag) => (
                 <span key={tag} className="article-tag-chip">#{tag}</span>
               ))}
