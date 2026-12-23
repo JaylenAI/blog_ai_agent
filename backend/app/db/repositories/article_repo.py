@@ -74,7 +74,7 @@ class ArticleRepository(BaseRepository[Article]):
         if query.q.strip():
             words = words_of(query.q)
             conditions.append(_found_by(words))
-            if query.sort is ArticleSort.RELEVANCE:
+            if words and query.sort is ArticleSort.RELEVANCE:
                 order = (_has_all(Article.title, words).desc(), *order)
 
         count = select(func.count()).select_from(Article).where(*conditions)
