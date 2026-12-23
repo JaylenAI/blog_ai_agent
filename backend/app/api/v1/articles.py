@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.dependencies import (
@@ -99,18 +99,19 @@ async def update_article(
     )
 
 
-@router.get("/{article_id}/content")
+@router.get("/{article_id}/content", response_model=None)
 async def get_article_content(
     article_id: int,
     service: ArticleService = Depends(get_article_service),
     fm: FileManager = Depends(get_file_manager),
-) -> PlainTextResponse:
+) -> Response:
+    """본문. 아직 쓰지 않은 글이면 비어 있다고(204) 답한다."""
     article = await service.get_by_id(article_id)
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
     content = fm.read_text(article.slug, "final.md")
     if content is None:
-        raise HTTPException(status_code=404, detail="Content not generated yet")
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
     return PlainTextResponse(content, media_type="text/markdown; charset=utf-8")
 
 
