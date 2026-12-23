@@ -14,8 +14,6 @@
 .stat { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
 .stat-label { font-size: var(--fs-xs); color: var(--text-muted); }
 .stat-value { margin-top: 2px; font-family: var(--font-serif); font-size: var(--fs-3xl); font-weight: 600; font-style: italic; }
-.stat-grid[data-compact] { margin: 6px 0 0; }
-.stat-grid[data-compact] .stat-value { font-size: var(--fs-xl); }
 .stat[data-tone="success"] { border-color: transparent; background: var(--success-soft); }
 .stat[data-tone="warn"] { border-color: transparent; background: var(--warn-soft); }
 .stat[data-tone="success"] :is(.stat-label, .stat-value) { color: var(--success); }

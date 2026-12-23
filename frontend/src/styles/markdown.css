@@ -28,6 +28,7 @@
   font-size: 1.4rem;
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.25em;
+  scroll-margin-top: 16px;
 }
 .markdown-body h3 {
   font-size: 1.15rem;
