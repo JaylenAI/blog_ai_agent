@@ -60,6 +60,17 @@ class PublishKit(BaseModel):
     published_at: datetime | None
 
 
+class SavedDrawing(BaseModel):
+    url: str
+
+
+class SavedNote(BaseModel):
+    """볼트에 저장한 노트."""
+
+    path: str
+    name: str
+
+
 class PublicationInput(BaseModel):
     """블로그에 올린 글의 주소."""
 

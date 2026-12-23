@@ -21,6 +21,8 @@ from app.schemas.publish import (
     PublicationResult,
     PublishKit,
     ReferenceItem,
+    SavedDrawing,
+    SavedNote,
 )
 from app.services.article_service import ArticleService
 from app.services.obsidian_service import ObsidianService
@@ -74,14 +76,15 @@ async def save_drawing(
     request: Request,
     article: Article = Depends(get_article_or_404),
     service: PublishService = Depends(get_publish_service),
-) -> ApiResponse[dict]:
+) -> ApiResponse[SavedDrawing]:
     png = bytearray()
     async for chunk in request.stream():
         png += chunk
         if len(png) > settings.drawing_max_bytes:
             raise TooLargeError("그림이 너무 큽니다")
     await run_in_threadpool(service.save_drawing, article.slug, key, bytes(png))
-    return ApiResponse(success=True, data={"url": f"{_article_url(article)}/drawings/{key}"})
+    url = f"{_article_url(article)}/drawings/{key}"
+    return ApiResponse(success=True, data=SavedDrawing(url=url))
 
 
 @router.get("/{article_id}/drawings/{key}")
@@ -145,11 +148,11 @@ async def _publication(
 async def save_to_obsidian(
     article: Article = Depends(get_article_or_404),
     obsidian: ObsidianService = Depends(get_obsidian_service),
-) -> ApiResponse[dict]:
+) -> ApiResponse[SavedNote]:
     note = await run_in_threadpool(
         obsidian.save_article,
         article.slug,
         title=article.title,
         published_url=article.published_url or "",
     )
-    return ApiResponse(success=True, data={"path": str(note), "name": note.name})
+    return ApiResponse(success=True, data=SavedNote(path=str(note), name=note.name))

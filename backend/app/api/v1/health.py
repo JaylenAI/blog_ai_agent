@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.dependencies import get_health_service
 from app.schemas.common import ApiResponse
-from app.schemas.health import HealthReport
+from app.schemas.health import HealthReport, Liveness
 from app.services.health_service import HealthService
 from app.utils.clock import utc_now
 from app.version import VERSION
@@ -11,12 +11,9 @@ router = APIRouter()
 
 
 @router.get("/health")
-async def health_check() -> ApiResponse[dict]:
+async def health_check() -> ApiResponse[Liveness]:
     """서버가 살아 있는지만 답한다. 컨테이너가 자주 부른다."""
-    return ApiResponse(
-        success=True,
-        data={"status": "healthy", "timestamp": utc_now().isoformat(), "version": VERSION},
-    )
+    return ApiResponse(success=True, data=Liveness(timestamp=utc_now(), version=VERSION))
 
 
 @router.get("/health/detailed")
