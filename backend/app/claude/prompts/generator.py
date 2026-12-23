@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.claude.prompts.base import LENGTH_NOTE, PromptTemplate
+from app.claude.prompts.base import FINISHED_NOTE, LENGTH_NOTE, PromptTemplate
 from app.formats.schema import FormatSpec, LengthPlan
 from app.schemas.settings import BrandPersona
 
@@ -68,6 +68,7 @@ class GeneratorPrompt(PromptTemplate):
 - 소제목: `### {section_number}-1. 제목` 처럼 번호를 붙입니다
 - 소제목에도 어울리는 곳에 SEO 키워드나 그 변형을 넣습니다
 - SEO 키워드를 자연스럽게 분포
+- {FINISHED_NOTE}
 {self._persona_block(persona)}
 [TOPIC]
 제목: {title}

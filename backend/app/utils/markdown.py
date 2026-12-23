@@ -39,6 +39,9 @@ def strip_wrapping_code_fence(text: str) -> str:
 
 _CODE = re.compile(r"```[\s\S]*?```")
 _FENCED_BLOCK = re.compile(r"^```.*?^```[ \t]*$", re.DOTALL | re.MULTILINE)
+_BLOCK_OR_NOTE = re.compile(
+    rf"({_FENCED_BLOCK.pattern})|^[ \t]*<!--.*?-->[ \t]*(?:\n|\Z)", re.DOTALL | re.MULTILINE
+)
 _SECTION_START = re.compile(r"^## ", re.MULTILINE)
 _IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
@@ -46,6 +49,16 @@ _TAG = re.compile(r"</?[a-zA-Z][^>]*>")
 # "2. ", "2-1. ", "2.1 " 처럼 제목 앞에 붙는 번호
 _LEADING_NUMBER = re.compile(r"^\d+(?:[.-]\d+)*\.?\s*")
 _LINE_BREAKS = re.compile(r"\s*\n\s*")
+
+
+def written_text(answer: str) -> str:
+    """모델의 답에서 본문만 남긴다.
+
+    답 전체를 감싼 코드펜스와 「TODO: 측정값 기재」 같은 주석 줄을 걷어낸다. 주석은 화면에
+    보이지 않아 검수에서도 놓친다. 코드블록 안의 주석은 독자가 볼 코드이므로 남긴다.
+    """
+    text = strip_wrapping_code_fence(answer.strip())
+    return _BLOCK_OR_NOTE.sub(lambda match: match.group(1) or "", text).strip()
 
 
 def without_code(content: str) -> str:

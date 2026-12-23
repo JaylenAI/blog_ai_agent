@@ -21,7 +21,7 @@ from app.utils.markdown import (
     section_heading,
     split_lead,
     split_sections,
-    strip_wrapping_code_fence,
+    written_text,
 )
 
 logger = get_logger(__name__)
@@ -169,7 +169,7 @@ class ArticleRewriter:
             return saved
         response = await self._claude.run(prompt)
         # 「고친 섹션입니다」 처럼 소제목 앞에 붙인 말은 글이 아니다.
-        _, answer = split_lead(strip_wrapping_code_fence(response.text.strip()).strip())
+        _, answer = split_lead(written_text(response.text))
         kept = accept(section, answer, target)
         drafts.keep(prompt, kept)
         return kept

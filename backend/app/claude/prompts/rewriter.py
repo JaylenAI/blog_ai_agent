@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 
-from app.claude.prompts.base import LENGTH_NOTE, PromptTemplate
+from app.claude.prompts.base import FINISHED_NOTE, LENGTH_NOTE, PromptTemplate
 from app.formats.schema import FormatSpec
 from app.schemas.settings import BrandPersona
 
@@ -51,6 +51,7 @@ class SectionEditPrompt(PromptTemplate):
 - 톤: 격식체 100% (~합니다, ~입니다)
 - 표: 반드시 HTML <table> 태그 사용 (마크다운 파이프 표기 금지)
 - 이 섹션 분량: {self.length_rule(current_chars, target_chars)}. {LENGTH_NOTE}
+- {FINISHED_NOTE}
 {self._persona_block(persona)}
 [TOPIC]
 제목: {title}
