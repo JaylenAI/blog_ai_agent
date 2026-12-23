@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Editor } from "../editor/Editor";
+import { EMPTY_RUN } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
@@ -14,6 +15,10 @@ vi.mock("../../api/client", () => ({
       get: vi.fn().mockResolvedValue({ success: true, data: null }),
       updateContent: vi.fn().mockResolvedValue({ success: true, data: { word_count: 1 } }),
       getContent: vi.fn().mockResolvedValue(null),
+    },
+    formats: {
+      list: vi.fn().mockResolvedValue({ success: true, data: [] }),
+      suggest: vi.fn().mockResolvedValue({ success: true, data: [] }),
     },
   },
 }));
@@ -109,6 +114,13 @@ describe("Editor", () => {
   it("shows skeleton sections in early stage without content", () => {
     render(<Editor article={baseArticle} />);
     expect(screen.getAllByText("대기").length).toBeGreaterThan(0);
+  });
+
+  it("한 번도 쓰지 않은 글에서 바로 시작할 수 있다", async () => {
+    usePipelineStore.getState().setRun(baseArticle.id, EMPTY_RUN);
+    render(<Editor article={baseArticle} />);
+    expect(await screen.findByRole("button", { name: /생성 시작/ })).toBeEnabled();
+    expect(screen.queryByText("대기")).not.toBeInTheDocument();
   });
 
   it("shows edit button when content exists", () => {

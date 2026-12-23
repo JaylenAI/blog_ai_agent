@@ -6,7 +6,7 @@ import { useToastStore } from "../../stores/toast-store";
 import type { PipelineRun } from "../../types/pipeline";
 import { reloadArticle } from "../article-actions";
 import { applyRunEffects } from "./run-effects";
-import { fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
+import { EMPTY_RUN, fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
 import { isFollowing, resumeListening } from "./run-stream";
 
 const restoring = new Map<number, Promise<void>>();
@@ -53,9 +53,10 @@ async function rebuild({ id, article_id: articleId }: PipelineRun): Promise<void
 export async function restoreArticleRun(articleId: number): Promise<void> {
   if (usePipelineStore.getState().runs[articleId]) return;
   const { data } = await api.pipeline.listRuns({ article_id: articleId, kind: "article", limit: 1 });
-  const latest = data?.items[0];
-  if (!latest || usePipelineStore.getState().runs[articleId]) return;
-  await restoreRun(latest);
+  if (!data || usePipelineStore.getState().runs[articleId]) return;
+  const [latest] = data.items;
+  if (latest) await restoreRun(latest);
+  else usePipelineStore.getState().setRun(articleId, EMPTY_RUN);
 }
 
 /** 돌고 있거나 검수를 기다리는 실행을 모두 되살린다. 최근 것이 앞에 온다. */

@@ -3,7 +3,7 @@ import { useArticleContent } from "../../hooks/use-article-content";
 import { openAddressedArticle, toastError } from "../../services/article-actions";
 import { lazyPart } from "../../services/lazy-part";
 import { restoreArticleRun } from "../../services/pipeline/restore";
-import { startArticle, type StartOptions } from "../../services/pipeline/run-actions";
+import { startArticle } from "../../services/pipeline/run-actions";
 import { loadValidations } from "../../services/pipeline/validations";
 import { useArticleStore, type OpeningArticle } from "../../stores/article-store";
 import type { Article } from "../../types/article";
@@ -25,14 +25,6 @@ const RunsView = lazyPart(
   (m) => m.RunsView,
 );
 
-async function handleStart(options: StartOptions): Promise<void> {
-  try {
-    await startArticle(options);
-  } catch (err) {
-    toastError("글 생성 실패", err);
-  }
-}
-
 /** 본문 자리 — 연 글, 목록, 또는 새 글을 시작하는 화면. */
 export function MainView() {
   const view = useArticleStore((s) => s.view);
@@ -42,7 +34,7 @@ export function MainView() {
   if (article) return <ArticleView key={article.id} article={article} />;
   // 목록에서 글을 여는 동안에는 목록을 그대로 둔다.
   if (view === "write") {
-    return opening ? <OpeningView {...opening} /> : <Launcher onStart={handleStart} />;
+    return opening ? <OpeningView {...opening} /> : <Launcher onStart={startArticle} />;
   }
   return (
     <ErrorBoundary key={view}>

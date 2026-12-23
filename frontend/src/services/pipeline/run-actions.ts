@@ -1,5 +1,6 @@
 import { api } from "../../api/client";
 import { ApiError, reasonOf } from "../../api/errors";
+import { dataOf } from "../../api/response";
 import type { StageKey } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
@@ -15,12 +16,15 @@ import { loadValidations } from "./validations";
 
 const CONFLICT = 409;
 
-export interface StartOptions {
-  topic: string;
+export interface RunOptions {
   autoGateOne: boolean;
   /** 비우면 서버가 주제를 읽고 형식을 정한다. */
   formatId?: string;
   length: ArticleLength;
+}
+
+export interface StartOptions extends RunOptions {
+  topic: string;
 }
 
 function currentRun(articleId: number): ArticleRun {
@@ -69,18 +73,21 @@ function pendingAt(stage: StageKey): ArticleRun {
 }
 
 /** 글을 만들고 실행을 시작한다. 글을 만들지 못하면 이유를 던진다. */
-export async function startArticle(options: StartOptions): Promise<void> {
-  const res = await api.articles.create(options.topic, undefined, options.formatId);
-  if (!res.success || !res.data) throw new Error(res.error ?? "글을 만들지 못했습니다");
-  const article = res.data;
+export async function startArticle({ topic, ...options }: StartOptions): Promise<void> {
+  const article = await dataOf(api.articles.create(topic, undefined, options.formatId));
   const { markArticlesChanged, setActiveArticle } = useArticleStore.getState();
   setActiveArticle(article);
   markArticlesChanged();
+  await startRun(article.id, options);
+}
+
+/** 이미 있는 글을 처음부터 쓴다. */
+export async function startRun(articleId: number, options: RunOptions): Promise<void> {
   await follow(
-    article.id,
+    articleId,
     "/pipeline/start/stream",
     {
-      article_id: article.id,
+      article_id: articleId,
       auto_gate_one: options.autoGateOne,
       format_id: options.formatId,
       length: options.length,
