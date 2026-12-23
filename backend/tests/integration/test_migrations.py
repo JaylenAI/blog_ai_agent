@@ -20,6 +20,7 @@ OLD_REVISIONS = [
     "a4c9d27e1f36",
     "b7e1f04a92cd",
     "e5a2c8d1f047",
+    "f1b7d3e9a264",
 ]
 ARTICLE = (
     "INSERT INTO articles (slug, title, topic, category, status, content_path, word_count,"
@@ -145,6 +146,24 @@ async def test_article_status_is_taken_from_the_last_run(
         )
     await upgrade_database(_url(db))
     assert _run(db, "SELECT status FROM articles") == [(expected,)]
+
+
+async def test_scores_saved_as_percentages_are_fixed(db: Path) -> None:
+    _build_at(db, "f1b7d3e9a264")
+    _run(
+        db,
+        "INSERT INTO pipeline_runs (article_id, kind, current_stage, status, error_message,"
+        " retry_count, auto_gate_one, format_selected, stage_durations)"
+        " VALUES (1, 'ARTICLE', 'GATE_TWO', 'PAUSED', '', 0, 0, 0, '{}')",
+    )
+    for score in (95, 0.4, 1, 250):
+        _run(
+            db,
+            "INSERT INTO validations (pipeline_run_id, category, item, passed, score, message)"
+            f" VALUES (1, 'STYLE', '항목', 1, {score}, '')",
+        )
+    await upgrade_database(_url(db))
+    assert _run(db, "SELECT score FROM validations ORDER BY id") == [(0.95,), (0.4,), (1,), (1,)]
 
 
 async def test_failed_upgrade_restores_the_previous_database(
