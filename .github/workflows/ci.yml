@@ -125,3 +125,39 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
+
+  docker:
+    name: Docker (build + run)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start
+        run: docker compose up -d --build --wait
+
+      # 화면이 쓰는 길(nginx)로 묻는다. 로그인만 빼고 모두 갖춰져 있어야 한다.
+      - name: Check the tools inside the image
+        run: |
+          curl -fsS http://127.0.0.1/api/v1/health/detailed | tee health.json
+          jq -e '.data.checks
+            | .database.status == "ok"
+              and .browser.status == "ok"
+              and .mermaid_cli.status == "ok"
+              and (.claude_cli.message | contains("claude auth login"))' health.json
+
+      - name: Draw a diagram
+        run: |
+          docker compose exec -T backend python - <<'PY'
+          import asyncio, tempfile
+          from pathlib import Path
+          from app.images.mermaid_renderer import render_mermaid
+
+          with tempfile.TemporaryDirectory() as folder:
+              source = Path(folder) / "a.mmd"
+              source.write_text("flowchart LR\n  A[요청] --> B[처리]", encoding="utf-8")
+              assert asyncio.run(render_mermaid(source, source.with_suffix(".png")))
+          PY
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs

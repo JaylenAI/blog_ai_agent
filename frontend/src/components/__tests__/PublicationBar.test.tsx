@@ -13,7 +13,7 @@ const kit = (overrides: Partial<PublishKit> = {}): PublishKit => ({
   markdown: "# 본문",
   images: [],
   diagrams: [],
-  drawing_style: { theme: "dark", background: "#000", width: 1200 },
+  drawing_style: { theme: "dark", background: "#000", width: 1200, padding: 32, max_scale: 1.6 },
   references: [],
   thumbnail_url: null,
   word_count: 10,

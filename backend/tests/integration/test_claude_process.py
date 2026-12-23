@@ -47,7 +47,7 @@ async def test_long_prompt_is_delivered(control) -> None:
     [
         ({"mode": "is_error"}, ClaudeUnavailableError, "사용 한도"),
         ({"mode": "is_error", "text": "Not logged in · Please run /login"},
-         ClaudeUnavailableError, "로그인"),
+         ClaudeUnavailableError, "claude auth login"),
         ({"mode": "fail", "stderr": "overloaded"}, ClaudeError, "overloaded"),
         ({"mode": "truncated"}, ClaudeError, "이유를 남기지 않고"),
     ],

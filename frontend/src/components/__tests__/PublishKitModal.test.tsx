@@ -51,7 +51,7 @@ const mockKit = {
       drawing_url: "/api/v1/articles/1/drawings/k1",
     },
   ],
-  drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
+  drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200, padding: 32, max_scale: 1.6 },
   references: [
     {
       url: "https://example.com/ref1",

@@ -30,6 +30,8 @@ frontend/build/
 .env
 .env.local
 .env.*.local
+# 저마다 다른 폴더 · 포트를 적는다
+docker-compose.override.yml
 
 # IDE
 .vscode/

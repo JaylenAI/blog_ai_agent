@@ -263,7 +263,7 @@ describe("PublishKitSchema", () => {
       diagrams: [
         { name: "다이어그램 1", content: "graph TD", drawing_key: "k2", drawing_url: "/d/k2" },
       ],
-      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200, padding: 32, max_scale: 1.6 },
       references: [{ url: "https://example.com", title: "참고", summary: "요약", relevance_score: 0.9, source_type: "web" }],
       thumbnail_url: "/api/v1/articles/1/images/thumbnail.png",
       word_count: 5000,
@@ -282,7 +282,7 @@ describe("PublishKitSchema", () => {
       markdown: null,
       images: [],
       diagrams: [],
-      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200, padding: 32, max_scale: 1.6 },
       references: [],
       thumbnail_url: null,
       word_count: 0,

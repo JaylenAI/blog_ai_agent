@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     database_backups: int = 5
 
     claude_code_path: str = "claude"
+    # 로그인이 풀렸을 때 화면이 알려 주는 명령. 컨테이너 안에서는 부르는 법이 다르다.
+    claude_login_command: str = "claude auth login"
     # 글 · 자료 조사 · 그림을 모두 합쳐 한꺼번에 띄우는 CLI 수. 하나가 수백 MB 를 쓴다.
     max_claude_processes: int = 4
 
@@ -88,6 +90,9 @@ class Settings(BaseSettings):
     diagram_theme: str = "dark"
     diagram_background: str = "#1a1a2e"
     diagram_width: int = 1200
+    diagram_padding: int = 32
+    # 본문 폭(약 760px)에서 그림 속 글자가 본문 글자와 비슷한 크기로 보이는 배율.
+    diagram_max_scale: float = 1.6
     diagram_timeout: int = 30
     mermaid_cli_path: str = "mmdc"
     # 썸네일을 찍는 Chrome. 비우면 설치된 것을 찾는다.

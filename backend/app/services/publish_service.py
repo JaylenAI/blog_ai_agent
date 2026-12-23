@@ -113,6 +113,8 @@ class PublishService:
                 theme=settings.diagram_theme,
                 background=settings.diagram_background,
                 width=settings.diagram_width,
+                padding=settings.diagram_padding,
+                max_scale=settings.diagram_max_scale,
             ),
             references=self.references(slug),
             thumbnail_url=(

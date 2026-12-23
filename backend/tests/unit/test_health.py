@@ -82,6 +82,15 @@ async def test_missing_cli_means_degraded(
     assert checks["browser"]["status"] == "warning"
 
 
+async def test_mermaid_cli_that_does_not_run_is_a_warning(
+    client: AsyncClient, script: Script, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "mermaid_cli_path", str(script("exit 1")))
+    _, checks = await _checks(client)
+    assert checks["mermaid_cli"]["status"] == "warning"
+    assert "실행되지 않아" in checks["mermaid_cli"]["message"]
+
+
 async def test_cli_that_never_answers_is_stopped(
     client: AsyncClient, script: Script, monkeypatch: pytest.MonkeyPatch
 ) -> None:

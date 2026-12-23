@@ -19,7 +19,11 @@ export interface PublishKitDiagram {
 export interface DrawingStyle {
   theme: string;
   background: string;
+  /** PNG 의 폭. 그림은 양옆 · 위아래로 padding 을 두고 그 안에 들어간다. */
   width: number;
+  padding: number;
+  /** 작은 그림을 이보다 크게 늘리지 않는다. */
+  max_scale: number;
 }
 
 /** 발행용 HTML 에 그림을 넣는 방식. */

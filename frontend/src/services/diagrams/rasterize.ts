@@ -1,7 +1,6 @@
-interface RasterizeOptions {
-  width: number;
-  background: string;
-}
+import type { DrawingStyle } from "../../types/publish";
+
+type Canvas = Pick<DrawingStyle, "width" | "padding" | "max_scale">;
 
 interface SizedSvg {
   markup: string;
@@ -10,9 +9,6 @@ interface SizedSvg {
 }
 
 const DEFAULT_SIZE = { width: 800, height: 500 };
-/** 본문 폭(약 760px)에서 그림 속 글자가 본문 글자와 비슷한 크기로 보이는 배율. */
-const MAX_SCALE = 1.6;
-const PADDING = 32;
 
 /**
  * SVG 문자열을 정해진 폭의 PNG 로 바꾼다. 작은 그림을 폭에 맞춰 늘리면 글자만 커지므로,
@@ -20,22 +16,23 @@ const PADDING = 32;
  */
 export async function svgToPng(
   svg: string,
-  { width, background }: RasterizeOptions,
+  { background, ...canvasStyle }: Canvas & Pick<DrawingStyle, "background">,
 ): Promise<Blob> {
-  const drawing = fitSvg(svg, width);
+  const { width, padding } = canvasStyle;
+  const drawing = fitSvg(svg, canvasStyle);
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawing.markup)}`;
   await image.decode();
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
-  canvas.height = drawing.height + PADDING * 2;
+  canvas.height = drawing.height + padding * 2;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("이 브라우저에서는 그림을 PNG 로 바꿀 수 없습니다");
   context.fillStyle = background;
   context.fillRect(0, 0, canvas.width, canvas.height);
   const left = Math.round((width - drawing.width) / 2);
-  context.drawImage(image, left, PADDING, drawing.width, drawing.height);
+  context.drawImage(image, left, padding, drawing.width, drawing.height);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -45,13 +42,13 @@ export async function svgToPng(
   });
 }
 
-/** 원래 비율대로 canvasWidth 안에 들어가는 크기를 정하고, SVG 에 그 크기를 숫자로 적는다. */
-export function fitSvg(svg: string, canvasWidth: number): SizedSvg {
+/** 원래 비율대로 여백 안에 들어가는 크기를 정하고, SVG 에 그 크기를 숫자로 적는다. */
+export function fitSvg(svg: string, { width, padding, max_scale }: Canvas): SizedSvg {
   const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
   if (root.nodeName.toLowerCase() !== "svg") throw new Error("SVG 그림이 아닙니다");
 
   const own = naturalSize(root);
-  const scale = Math.min((canvasWidth - PADDING * 2) / own.width, MAX_SCALE);
+  const scale = Math.min((width - padding * 2) / own.width, max_scale);
   const size = { width: Math.round(own.width * scale), height: Math.round(own.height * scale) };
 
   if (!root.hasAttribute("viewBox")) {
