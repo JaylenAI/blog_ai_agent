@@ -73,10 +73,9 @@ test.describe("Phase 7 — TistoryPanel UI", () => {
       await tistoryBtn.click();
       await page.waitForTimeout(1000);
 
-      const statusIndicator = page.locator("[role='status']");
-      if (await statusIndicator.isVisible().catch(() => false)) {
-        const ariaLabel = await statusIndicator.getAttribute("aria-label");
-        expect(ariaLabel).toContain("Tistory");
+      const blog = page.locator(".health-row");
+      if (await blog.isVisible().catch(() => false)) {
+        await expect(blog).toContainText("내 블로그");
       }
     }
   });

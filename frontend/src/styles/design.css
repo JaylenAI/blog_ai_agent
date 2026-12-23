@@ -1336,9 +1336,17 @@ mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
 .sp-status-badge.active {
   background: oklch(70% 0.15 145 / 0.15); color: oklch(55% 0.15 145);
 }
-.sp-status-badge.inactive {
-  background: var(--bg-hover); color: var(--text-faint);
+.sp-status-badge.inactive, .sp-status-badge.disabled {
+  background: var(--bg-hover); color: var(--text-muted);
 }
+.sp-status-badge.ok { background: var(--success-soft); color: var(--success); }
+.sp-status-badge.warning { background: var(--warn-soft); color: var(--warn); }
+.sp-status-badge.error { background: var(--danger-soft); color: var(--danger); }
+
+.health-row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.health-row-head { display: flex; align-items: center; font-weight: 600; color: var(--text); }
+.health-retry { align-self: flex-start; }
+.health-row-detail { font-size: 12px; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* Skills pipeline rows */
 .sp-skills { display: flex; flex-direction: column; gap: 0; }
