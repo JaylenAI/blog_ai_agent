@@ -45,6 +45,11 @@ faulthandler_exit_on_timeout = true
 python_version = "3.12"
 strict = true
 
+[[tool.mypy.overrides]]
+# 형 정보를 함께 주지 않는 라이브러리
+module = "yaml"
+ignore_missing_imports = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["app"]
 
