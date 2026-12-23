@@ -14,6 +14,7 @@ import type {
   BatchUpdateRequest,
 } from "../types/publish";
 import { ApiError, NetworkError } from "./errors";
+import { API_BASE_URL, errorMessageOf } from "./http";
 import type { z } from "zod";
 import {
   ArticleSchema,
@@ -28,7 +29,6 @@ import {
   GeneralSettingsSchema,
 } from "./schemas";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 async function request<T>(
   path: string,
@@ -37,7 +37,7 @@ async function request<T>(
 ): Promise<ApiResponse<T>> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
+    res = await fetch(`${API_BASE_URL}${path}`, {
       headers: { "Content-Type": "application/json", ...options.headers },
       ...options,
     });
@@ -46,12 +46,7 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    let message = `HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      if (body?.error) message = body.error;
-    } catch { /* ignore parse failure */ }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, await errorMessageOf(res));
   }
 
   const json = (await res.json()) as ApiResponse<T>;
@@ -73,7 +68,7 @@ async function request<T>(
 async function requestText(path: string): Promise<string | null> {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`);
+    res = await fetch(`${API_BASE_URL}${path}`);
   } catch {
     throw new NetworkError();
   }
@@ -100,7 +95,7 @@ export const api = {
     listImages: (id: number) =>
       request<string[]>(`/articles/${id}/images`),
     imageUrl: (id: number, filename: string) =>
-      `${BASE_URL}/articles/${id}/images/${encodeURIComponent(filename)}`,
+      `${API_BASE_URL}/articles/${id}/images/${encodeURIComponent(filename)}`,
     delete: (id: number) =>
       request<{ deleted: boolean }>(`/articles/${id}`, { method: "DELETE" }),
     updateContent: (id: number, content: string) =>
