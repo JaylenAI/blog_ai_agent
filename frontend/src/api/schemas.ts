@@ -127,6 +127,7 @@ export const RewriteSummarySchema = z.object({
 export const RevisionSummarySchema = z.object({
   request: z.string(),
   sections: z.array(z.number()),
+  figures: z.number(),
   kept_reason: z.string(),
 });
 
