@@ -35,3 +35,52 @@ def strip_wrapping_code_fence(text: str) -> str:
     inner = match.group(2)
     # 벗겨낸 안쪽이 또 다른 단일 래핑 펜스라면 한 번 더 처리한다(이중 래핑 방지).
     return strip_wrapping_code_fence(inner)
+
+
+_FENCED_BLOCK = re.compile(r"^```.*?^```[ \t]*$", re.DOTALL | re.MULTILINE)
+_SECTION_START = re.compile(r"^## ", re.MULTILINE)
+_IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+
+
+def split_sections(content: str) -> list[str]:
+    """본문을 H2 단위로 나눈다. 첫 H2 앞의 글은 버리지 않고 첫 섹션에 붙인다.
+
+    코드블록 안에서 ## 로 시작하는 주석은 제목이 아니다.
+    """
+    fenced = [match.span() for match in _FENCED_BLOCK.finditer(content)]
+    starts = [
+        match.start()
+        for match in _SECTION_START.finditer(content)
+        if not any(begin < match.start() < end for begin, end in fenced)
+    ]
+    if not starts:
+        return []
+    bounds = [0, *starts[1:], len(content)]
+    return [content[begin:end].strip() for begin, end in zip(bounds, bounds[1:], strict=False)]
+
+
+def split_lead(section: str) -> tuple[str, str]:
+    """H2 제목 줄 앞의 글과 나머지."""
+    match = _SECTION_START.search(section)
+    start = match.start() if match else 0
+    return section[:start], section[start:]
+
+
+def section_heading(section: str) -> str:
+    """섹션의 H2 제목 줄."""
+    match = _SECTION_START.search(section)
+    return section[match.start() :].splitlines()[0].strip() if match else ""
+
+
+def code_blocks(text: str) -> list[str]:
+    return _FENCED_BLOCK.findall(text)
+
+
+def replace_code_blocks(text: str, blocks: list[str]) -> str:
+    """코드블록을 차례대로 바꿔 끼운다. 수가 같아야 한다."""
+    remaining = iter(blocks)
+    return _FENCED_BLOCK.sub(lambda _: next(remaining), text)
+
+
+def image_paths(text: str) -> list[str]:
+    return _IMAGE_PATH.findall(_FENCED_BLOCK.sub("", text))

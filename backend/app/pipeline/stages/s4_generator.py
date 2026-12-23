@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
-from app.formats import get_format_registry
 from app.images.image_generator import ImageGenerator
 from app.images.playwright_renderer import render_thumbnail
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
+from app.pipeline.brief import ArticleBrief
 from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
 from app.services.user_settings import UserSettings
@@ -15,6 +15,9 @@ from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
 logger = get_logger(__name__)
+
+# 분류를 정하지 않은 글의 대표 그림에 적는 말
+DEFAULT_CATEGORY = "Tech Blog"
 
 
 class GeneratorStage(Stage):
@@ -38,9 +41,8 @@ class GeneratorStage(Stage):
         stage_input: StageInput,
         on_progress: ProgressCallback | None = None,
     ) -> StageOutput:
-        meta = self._fm.read_json(stage_input.slug, "meta.json") or {}
+        brief = ArticleBrief.load(self._fm, stage_input)
         outline_data = self._fm.read_json(stage_input.slug, "outline.json") or {}
-        refs_data = self._fm.read_json(stage_input.slug, "references.json") or []
 
         outline = outline_data.get("outline", [])
         if not outline:
@@ -56,15 +58,6 @@ class GeneratorStage(Stage):
             for s in outline
         )
 
-        refs_text = "\n".join(
-            f"- [{r.get('title', 'N/A')}]({r.get('url', '')}): {r.get('summary', '')}"
-            for r in refs_data
-        )
-
-        seo_keywords = ", ".join(meta.get("seo_keywords", []))
-        format_id = meta.get("format_id", stage_input.format_id)
-        registry = get_format_registry()
-        format_spec = registry.get(format_id)
         total = len(outline)
         options = self._user_settings.general
         profile = self._user_settings.profile
@@ -87,18 +80,18 @@ class GeneratorStage(Stage):
             })
 
             result = await self._writer.write_section(
-                topic=stage_input.topic,
-                title=meta.get("title", stage_input.topic),
+                topic=brief.topic,
+                title=brief.title,
                 section=section,
                 section_number=i + 1,
                 total_sections=total,
                 previous_sections=sections[-3:],
-                references=refs_text or "참고자료 없음",
-                seo_keywords=seo_keywords or "키워드 없음",
-                format_spec=format_spec,
+                references=brief.references,
+                seo_keywords=brief.keywords_text,
+                format_spec=brief.format_spec,
                 full_outline=outline_text,
                 drafts=drafts,
-                plan=format_spec.plan(stage_input.length),
+                plan=brief.plan,
                 persona=persona,
             )
 
@@ -153,13 +146,11 @@ class GeneratorStage(Stage):
         thumbnail_path = ""
         try:
             thumb_output = self._fm.make_images_dir(stage_input.slug) / "thumbnail.png"
-            title = meta.get("title", stage_input.topic)
-            category = meta.get("category", "Tech Blog")
-            subtitle = stage_input.topic if title != stage_input.topic else ""
+            subtitle = brief.topic if brief.title != brief.topic else ""
             ok = await render_thumbnail(
                 thumb_output,
-                title=title,
-                category=category,
+                title=brief.title,
+                category=brief.category or DEFAULT_CATEGORY,
                 subtitle=subtitle,
                 author=profile.author,
                 blog_name=profile.blog_name,

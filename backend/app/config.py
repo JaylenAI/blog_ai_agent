@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     researcher_timeout: int = 300
     outliner_timeout: int = 180
     generator_timeout: int = 1800
-    validator_timeout: int = 300
+    # 평가 한 번이 다시 묻는 것까지 이 안에 끝나야 한다.
+    validator_timeout: int = 600
     publisher_timeout: int = 300
 
     # 한꺼번에 쓰는 글 수. 나머지는 차례를 기다린다.
@@ -50,9 +51,13 @@ class Settings(BaseSettings):
 
     oracle_threshold_chars: int = 10000
     validation_pass_score: float = 0.7
+    # 통과한 항목의 비율이 이보다 낮으면 걸린 섹션을 고쳐 쓰고 다시 검증한다.
+    rewrite_below_score: float = 0.95
+    max_rewrites: int = 2
     slop_can_do_threshold: int = 5
     slop_emphasis_threshold: int = 3
     slop_superlatives_threshold: int = 2
+    tell_word_threshold: int = 4
     sentence_length_min: int = 15
     sentence_length_max: int = 80
     keyword_density_min: float = 0.005
