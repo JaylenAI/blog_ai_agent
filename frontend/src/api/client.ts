@@ -3,8 +3,7 @@ import type { BlogFormat, FormatSuggestion } from "../types/format";
 import type {
   PipelineEvent,
   PipelineRun,
-  ValidationItem,
-  ValidationSummary,
+  ValidationReport,
 } from "../types/pipeline";
 import type {
   PublishKit,
@@ -20,7 +19,7 @@ import {
   ArticleSchema,
   ArticleListSchema,
   PipelineRunSchema,
-  ValidationResultSchema,
+  ValidationReportSchema,
   BlogFormatSchema,
   FormatSuggestionSchema,
   PublishKitSchema,
@@ -85,6 +84,13 @@ export const api = {
         ArticleListSchema,
       ),
     get: (id: number) => request<Article>(`/articles/${id}`, {}, ArticleSchema),
+    /** 가장 최근 검증 결과. 검증한 적이 없으면 null. */
+    getValidations: (id: number) =>
+      request<ValidationReport | null>(
+        `/articles/${id}/validations`,
+        {},
+        ValidationReportSchema.nullable(),
+      ),
     create: (topic: string, title?: string, formatId?: string) =>
       request<Article>("/articles", {
         method: "POST",
@@ -163,12 +169,6 @@ export const api = {
     getRun: (runId: number) => request<PipelineRun>(`/pipeline/runs/${runId}`, {}, PipelineRunSchema),
     getActiveRun: () =>
       request<PipelineRun | null>("/pipeline/runs/active", {}, PipelineRunSchema.nullable()),
-    getValidations: (runId: number) =>
-      request<{ validations: ValidationItem[]; summary: ValidationSummary }>(
-        `/pipeline/runs/${runId}/validations`,
-        {},
-        ValidationResultSchema,
-      ),
     cancel: (runId: number) =>
       request<{ status: string }>(`/pipeline/runs/${runId}/cancel`, {
         method: "POST",

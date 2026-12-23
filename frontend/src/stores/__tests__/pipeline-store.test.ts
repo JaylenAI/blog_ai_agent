@@ -1,8 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { EMPTY_RUN } from "../../services/pipeline/run-state";
-import { makeArticle, makeEvent, resetRunStores } from "../../test/run-fixtures";
-import type { ValidationItem } from "../../types/pipeline";
+import { makeArticle, makeEvent, makeReport, resetRunStores } from "../../test/run-fixtures";
 import { useArticleStore } from "../article-store";
 import { useActiveRun, usePipelineStore } from "../pipeline-store";
 
@@ -29,14 +28,10 @@ describe("usePipelineStore", () => {
     expect(usePipelineStore.getState().runs[9]).toEqual({ ...EMPTY_RUN, status: "pending" });
   });
 
-  it("setValidations 는 항목과 요약을 함께 담는다", () => {
-    const items: ValidationItem[] = [
-      { category: "style", item: "test", passed: true, score: 0.9, message: "ok" },
-    ];
-    const summary = { total: 1, passed: 1, failed: 0, score: 1, by_category: {} };
-    usePipelineStore.getState().setValidations(items, summary);
-    expect(usePipelineStore.getState().validations).toEqual(items);
-    expect(usePipelineStore.getState().validationSummary).toEqual(summary);
+  it("검증 결과는 글마다 따로 담는다", () => {
+    const state = { status: "ready", report: makeReport() } as const;
+    usePipelineStore.getState().setValidation(1, state);
+    expect(usePipelineStore.getState().validations).toEqual({ 1: state });
   });
 
   it("reset 은 모든 실행을 지운다", () => {

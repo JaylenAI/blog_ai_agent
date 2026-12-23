@@ -5,6 +5,7 @@ import { useNotificationStore } from "../../stores/notification-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { PipelineEvent } from "../../types/pipeline";
 import { runIdOf } from "./run-state";
+import { loadValidations } from "./validations";
 
 function articleName(articleId: number): string {
   const { articles, activeArticle } = useArticleStore.getState();
@@ -47,6 +48,9 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
       if (useArticleStore.getState().gateModal?.articleId === articleId) {
         useArticleStore.getState().closeGateModal();
       }
+      return;
+    case "stage_complete":
+      if (event.stage === "validator") void loadValidations(articleId);
       return;
     case "gate_pending": {
       if (!isGateKey(event.stage) || runId === null) return;

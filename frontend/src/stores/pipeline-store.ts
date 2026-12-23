@@ -4,30 +4,26 @@ import {
   applyEvent,
   type ArticleRun,
 } from "../services/pipeline/run-state";
-import type {
-  PipelineEvent,
-  ValidationItem,
-  ValidationSummary,
-} from "../types/pipeline";
+import type { ValidationState } from "../services/pipeline/validations";
+import type { PipelineEvent } from "../types/pipeline";
 import { useArticleStore } from "./article-store";
 
 interface PipelineState {
   /** 글 id → 실행 상태 */
   runs: Readonly<Record<number, ArticleRun>>;
-  validations: ValidationItem[];
-  validationSummary: ValidationSummary | null;
+  /** 글 id → 검증 결과. 아직 읽지 않은 글은 없다. */
+  validations: Readonly<Record<number, ValidationState | undefined>>;
 
   setRun: (articleId: number, run: ArticleRun) => void;
   patchRun: (articleId: number, patch: Partial<ArticleRun>) => void;
   addEvent: (articleId: number, event: PipelineEvent) => void;
-  setValidations: (items: ValidationItem[], summary: ValidationSummary) => void;
+  setValidation: (articleId: number, state: ValidationState) => void;
   reset: () => void;
 }
 
-const INITIAL: Pick<PipelineState, "runs" | "validations" | "validationSummary"> = {
+const INITIAL: Pick<PipelineState, "runs" | "validations"> = {
   runs: {},
-  validations: [],
-  validationSummary: null,
+  validations: {},
 };
 
 export const usePipelineStore = create<PipelineState>((set) => ({
@@ -49,8 +45,8 @@ export const usePipelineStore = create<PipelineState>((set) => ({
         [articleId]: applyEvent(s.runs[articleId] ?? EMPTY_RUN, event),
       },
     })),
-  setValidations: (items, summary) =>
-    set({ validations: items, validationSummary: summary }),
+  setValidation: (articleId, state) =>
+    set((s) => ({ validations: { ...s.validations, [articleId]: state } })),
   reset: () => set(INITIAL),
 }));
 
@@ -59,5 +55,11 @@ export function useActiveRun(): ArticleRun {
   const articleId = useArticleStore((s) => s.activeArticle?.id);
   return usePipelineStore((s) =>
     articleId === undefined ? EMPTY_RUN : (s.runs[articleId] ?? EMPTY_RUN),
+  );
+}
+
+export function useValidation(articleId: number | undefined): ValidationState | undefined {
+  return usePipelineStore((s) =>
+    articleId === undefined ? undefined : s.validations[articleId],
   );
 }
