@@ -11,10 +11,11 @@ _CATEGORIES = {c.value for c in ValidationCategory}
 _FALSE_WORDS = {"false", "no", "fail", "failed", "0"}
 
 
-def normalize_model_items(raw: object, *, prefix: str = "") -> list[dict]:
+def normalize_model_items(raw: object, *, section_count: int, prefix: str = "") -> list[dict]:
     """모델이 준 평가 목록에서 쓸 수 있는 항목만 고른다.
 
-    통과라고 해도 점수가 기준보다 낮으면 통과로 보지 않는다.
+    통과라고 해도 점수가 기준보다 낮으면 통과로 보지 않는다. 걸린 항목에는 고칠 섹션의
+    순서(0부터)를 붙인다. 모델이 섹션을 짚지 않았으면 글 전체의 문제로 본다.
     """
     if not isinstance(raw, list):
         return []
@@ -28,15 +29,17 @@ def normalize_model_items(raw: object, *, prefix: str = "") -> list[dict]:
             continue
         passed = _to_bool(entry.get("passed"))
         score = _to_score(entry.get("score"), default=1.0 if passed else 0.0)
-        items.append(
-            {
-                "category": category,
-                "item": f"{prefix}{name}"[:ITEM_MAX_LENGTH],
-                "passed": passed and score >= settings.validation_pass_score,
-                "score": score,
-                "message": str(entry.get("message") or ""),
-            }
-        )
+        passed = passed and score >= settings.validation_pass_score
+        item = {
+            "category": category,
+            "item": f"{prefix}{name}"[:ITEM_MAX_LENGTH],
+            "passed": passed,
+            "score": score,
+            "message": str(entry.get("message") or ""),
+        }
+        if not passed:
+            item["sections"] = _to_sections(entry.get("sections"), section_count)
+        items.append(item)
     return items
 
 
@@ -48,7 +51,14 @@ def not_evaluated(item: str, reason: object) -> dict:
         "passed": False,
         "score": 0.0,
         "message": f"평가하지 못했습니다: {reason}",
+        "evaluated": False,
     }
+
+
+def pass_rate(items: list[dict]) -> float:
+    """평가한 항목 가운데 통과한 비율. 평가하지 못한 것은 글의 잘못이 아니라 세지 않는다."""
+    evaluated = [item for item in items if item.get("evaluated", True)]
+    return sum(item["passed"] for item in evaluated) / len(evaluated) if evaluated else 0.0
 
 
 def summarize(items: list[dict]) -> dict:
@@ -73,6 +83,13 @@ def _to_bool(value: object) -> bool:
     if isinstance(value, str):
         return value.strip().lower() not in _FALSE_WORDS
     return bool(value)
+
+
+def _to_sections(value: object, count: int) -> list[int]:
+    """1부터 센 섹션 번호 목록을 0부터 센 순서로 바꾼다."""
+    numbers = value if isinstance(value, list) else []
+    found = {n - 1 for n in numbers if isinstance(n, int) and 1 <= n <= count}
+    return sorted(found) or list(range(count))
 
 
 def _to_score(value: object, *, default: float) -> float:

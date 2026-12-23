@@ -17,6 +17,7 @@ _FIELD_LABELS = {
     "avatar_initials": "아바타 이니셜",
     "stage_timeout": "단계별 제한 시간",
     "max_images_per_article": "글당 최대 이미지 수",
+    "max_rewrites": "자동 고쳐 쓰기 횟수",
     "log_level": "로그 레벨",
     "article_ids": "글 목록",
     "url": "주소",

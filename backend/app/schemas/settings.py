@@ -30,10 +30,15 @@ class ObsidianSettings(BaseModel):
     auto_save: bool = True
 
 
+# 고쳐 쓸수록 느는 점수는 줄고 시간은 그대로 든다. 스타일 가이드가 정한 상한이다.
+REWRITE_LIMIT = 2
+
+
 class GeneralSettings(BaseModel):
     stage_timeout: int = Field(ge=60, le=7200)
     image_generation_enabled: bool
     max_images_per_article: int = Field(ge=0, le=10)
+    max_rewrites: int = Field(ge=0, le=REWRITE_LIMIT)
     log_level: LogLevel
 
 

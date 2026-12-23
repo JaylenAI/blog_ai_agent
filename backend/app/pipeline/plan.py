@@ -7,6 +7,7 @@ from app.models.pipeline_run import PipelineRun, PipelineStage, RunKind
 from app.pipeline.base import Stage
 from app.pipeline.gates.gate_one import GateOneStage
 from app.pipeline.gates.gate_two import GateTwoStage
+from app.pipeline.rewriter import ArticleRewriter
 from app.pipeline.stages.s1_router import RouterStage
 from app.pipeline.stages.s2_researcher import ResearcherStage
 from app.pipeline.stages.s3_outliner import OutlinerStage
@@ -46,11 +47,17 @@ def build_stages(
         PipelineStage.OUTLINER: lambda: OutlinerStage(claude, files),
         PipelineStage.GATE_ONE: lambda: GateOneStage(files, auto_approve=run.auto_gate_one),
         PipelineStage.GENERATOR: lambda: GeneratorStage(claude, files, options),
-        PipelineStage.VALIDATOR: lambda: ValidatorStage(claude, files),
+        PipelineStage.VALIDATOR: lambda: ValidatorStage(
+            claude,
+            files,
+            ArticleRewriter(claude, options.persona),
+            max_rewrites=options.general.max_rewrites,
+        ),
         PipelineStage.GATE_TWO: lambda: GateTwoStage(files),
         PipelineStage.PUBLISHER: lambda: PublisherStage(files, options),
     }
     if run.kind == RunKind.VALIDATION:
-        return [factories[PipelineStage.VALIDATOR]()]
+        # 사람이 고친 본문을 다시 재는 것이다. 점수가 낮아도 손대지 않는다.
+        return [ValidatorStage(claude, files)]
     remaining = STAGE_ORDER[STAGE_ORDER.index(run.current_stage) :]
     return [factories[stage]() for stage in remaining]

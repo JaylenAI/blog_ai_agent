@@ -105,6 +105,7 @@ def _defaults(kind: type[BaseModel]) -> dict[str, Any]:
             "stage_timeout": settings.stage_timeout,
             "image_generation_enabled": settings.image_generation_enabled,
             "max_images_per_article": settings.max_images_per_article,
+            "max_rewrites": settings.max_rewrites,
             "log_level": settings.log_level.upper(),
         }
     return {}
