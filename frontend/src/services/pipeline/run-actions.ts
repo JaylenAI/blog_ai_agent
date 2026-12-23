@@ -1,0 +1,167 @@
+import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
+import type { StageKey } from "../../constants/pipeline-stages";
+import { useArticleStore } from "../../stores/article-store";
+import { usePipelineStore } from "../../stores/pipeline-store";
+import { useToastStore } from "../../stores/toast-store";
+import type { ArticleLength } from "../../types/article";
+import type { PipelineEvent } from "../../types/pipeline";
+import { applyRunEffects, reloadArticle } from "./run-effects";
+import { EMPTY_RUN, type ArticleRun } from "./run-state";
+import { closeRunStream, openRunStream } from "./run-stream";
+
+const CONFLICT = 409;
+
+export interface StartOptions {
+  topic: string;
+  autoGateOne: boolean;
+  formatId: string;
+  length: ArticleLength;
+}
+
+function reasonOf(err: unknown): string {
+  return err instanceof Error ? err.message : "알 수 없는 오류";
+}
+
+function currentRun(articleId: number): ArticleRun {
+  return usePipelineStore.getState().runs[articleId] ?? EMPTY_RUN;
+}
+
+/**
+ * 실행 요청을 보내고 이벤트를 그 글의 상태에 반영한다.
+ * 서버가 받아들이지 않으면 요청 전 상태로 되돌린다 — 검수 대기 중이던 글이 사라지지 않는다.
+ */
+async function follow(
+  articleId: number,
+  path: string,
+  body: unknown,
+  pending: ArticleRun,
+  onEvent: (event: PipelineEvent) => void = (event) => applyRunEffects(articleId, event),
+): Promise<boolean> {
+  const { setRun, addEvent, patchRun } = usePipelineStore.getState();
+  const before = currentRun(articleId);
+  let received = false;
+  setRun(articleId, pending);
+  try {
+    await openRunStream(articleId, path, body, (event) => {
+      received = true;
+      addEvent(articleId, event);
+      onEvent(event);
+    });
+    void reloadArticle(articleId).catch(() => undefined);
+    return true;
+  } catch (err) {
+    const reason = reasonOf(err);
+    if (received) patchRun(articleId, { status: "failed", error: reason });
+    else setRun(articleId, before);
+    const busy = err instanceof ApiError && err.status === CONFLICT;
+    useToastStore.getState().addToast({ type: busy ? "info" : "error", message: reason });
+    return false;
+  }
+}
+
+function pendingAt(stage: StageKey): ArticleRun {
+  return { ...EMPTY_RUN, stage, status: "pending" };
+}
+
+/** 글을 만들고 실행을 시작한다. 글을 만들지 못하면 이유를 던진다. */
+export async function startArticle(options: StartOptions): Promise<void> {
+  const res = await api.articles.create(options.topic, undefined, options.formatId);
+  if (!res.success || !res.data) throw new Error(res.error ?? "글을 만들지 못했습니다");
+  const article = res.data;
+  const { addArticle, setActiveArticle } = useArticleStore.getState();
+  addArticle(article);
+  setActiveArticle(article);
+  await follow(
+    article.id,
+    "/pipeline/start/stream",
+    {
+      article_id: article.id,
+      auto_gate_one: options.autoGateOne,
+      format_id: options.formatId,
+      length: options.length,
+    },
+    pendingAt("router"),
+  );
+}
+
+export async function approveGate(articleId: number, runId: number): Promise<void> {
+  await follow(articleId, `/pipeline/runs/${runId}/approve/stream`, undefined, {
+    ...currentRun(articleId),
+    status: "pending",
+  });
+}
+
+export async function reviseOutline(
+  articleId: number,
+  runId: number,
+  feedback: string,
+): Promise<void> {
+  await follow(
+    articleId,
+    `/pipeline/runs/${runId}/reject-and-revise/stream`,
+    { feedback },
+    pendingAt("outliner"),
+  );
+}
+
+export async function retryRun(articleId: number, runId: number): Promise<void> {
+  await follow(
+    articleId,
+    `/pipeline/runs/${runId}/retry/stream`,
+    undefined,
+    pendingAt(currentRun(articleId).stage ?? "router"),
+  );
+}
+
+/** 검수를 거절하고 실행을 끝낸다. 만들어진 글은 그대로 남는다. */
+export async function rejectGate(articleId: number, runId: number): Promise<void> {
+  try {
+    const res = await api.pipeline.reject(runId);
+    if (!res.success) throw new Error(res.error ?? "서버가 요청을 거부했습니다");
+    usePipelineStore.getState().patchRun(articleId, { status: "cancelled" });
+    useArticleStore.getState().closeGateModal();
+  } catch (err) {
+    useToastStore.getState().addToast({ type: "error", message: `거절 실패: ${reasonOf(err)}` });
+  }
+}
+
+export async function cancelRun(articleId: number, runId: number): Promise<boolean> {
+  const { addToast } = useToastStore.getState();
+  try {
+    const res = await api.pipeline.cancel(runId);
+    if (!res.success) throw new Error(res.error ?? "서버가 요청을 거부했습니다");
+    closeRunStream(articleId);
+    usePipelineStore.getState().patchRun(articleId, { status: "cancelled" });
+    addToast({ type: "info", message: "생성을 취소했습니다" });
+    return true;
+  } catch (err) {
+    addToast({ type: "error", message: `취소 실패: ${reasonOf(err)}` });
+    return false;
+  }
+}
+
+/** 본문은 그대로 두고 검증만 다시 돌린다. 끝나면 이전 실행 상태로 돌아온다. */
+export async function revalidate(articleId: number): Promise<void> {
+  const before = currentRun(articleId);
+  const { addToast } = useToastStore.getState();
+  let failure: string | null = null;
+  const accepted = await follow(
+    articleId,
+    "/pipeline/validate-only/stream",
+    { article_id: articleId },
+    pendingAt("validator"),
+    (event) => {
+      if (event.event_type === "stage_error" || event.event_type === "pipeline_error") {
+        failure = event.message;
+      }
+    },
+  );
+  if (!accepted) return;
+  usePipelineStore.getState().setRun(articleId, before);
+  addToast(
+    failure === null
+      ? { type: "success", message: "재검증 완료" }
+      : { type: "error", message: `재검증 실패: ${failure}` },
+  );
+}

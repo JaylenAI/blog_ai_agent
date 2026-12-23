@@ -1,84 +1,63 @@
 import { create } from "zustand";
+import {
+  EMPTY_RUN,
+  applyEvent,
+  type ArticleRun,
+} from "../services/pipeline/run-state";
 import type {
   PipelineEvent,
-  PipelineRun,
   ValidationItem,
   ValidationSummary,
 } from "../types/pipeline";
-import { PIPELINE } from "../constants/ui";
-
-export interface SectionProgress {
-  totalSections: number;
-  completedSections: number;
-  currentSection: number;
-  currentHeading: string;
-  status: "writing" | "done";
-}
+import { useArticleStore } from "./article-store";
 
 interface PipelineState {
-  currentRun: PipelineRun | null;
-  events: PipelineEvent[];
+  /** 글 id → 실행 상태 */
+  runs: Readonly<Record<number, ArticleRun>>;
   validations: ValidationItem[];
   validationSummary: ValidationSummary | null;
-  sectionProgress: SectionProgress | null;
-  isRunning: boolean;
-  error: string | null;
 
-  setCurrentRun: (run: PipelineRun | null) => void;
-  addEvent: (event: PipelineEvent) => void;
-  setEvents: (events: PipelineEvent[]) => void;
-  setValidations: (
-    items: ValidationItem[],
-    summary: ValidationSummary,
-  ) => void;
-  setSectionProgress: (progress: SectionProgress | null) => void;
-  setRunning: (running: boolean) => void;
-  setError: (error: string | null) => void;
+  setRun: (articleId: number, run: ArticleRun) => void;
+  patchRun: (articleId: number, patch: Partial<ArticleRun>) => void;
+  addEvent: (articleId: number, event: PipelineEvent) => void;
+  setValidations: (items: ValidationItem[], summary: ValidationSummary) => void;
   reset: () => void;
 }
 
-const INITIAL: Pick<
-  PipelineState,
-  | "currentRun"
-  | "events"
-  | "validations"
-  | "validationSummary"
-  | "sectionProgress"
-  | "isRunning"
-  | "error"
-> = {
-  currentRun: null,
-  events: [],
+const INITIAL: Pick<PipelineState, "runs" | "validations" | "validationSummary"> = {
+  runs: {},
   validations: [],
   validationSummary: null,
-  sectionProgress: null,
-  isRunning: false,
-  error: null,
 };
 
 export const usePipelineStore = create<PipelineState>((set) => ({
   ...INITIAL,
 
-  setCurrentRun: (run) => set({ currentRun: run }),
-  addEvent: (event) =>
-    set((s) => {
-      const last = s.events[s.events.length - 1];
-      if (
-        last &&
-        last.event_type === event.event_type &&
-        last.stage === event.stage &&
-        last.message === event.message
-      ) {
-        return s;
-      }
-      const next = [...s.events, event];
-      return { events: next.length > PIPELINE.MAX_EVENTS ? next.slice(-PIPELINE.MAX_EVENTS) : next };
-    }),
-  setEvents: (events) => set({ events }),
+  setRun: (articleId, run) =>
+    set((s) => ({ runs: { ...s.runs, [articleId]: run } })),
+  patchRun: (articleId, patch) =>
+    set((s) => ({
+      runs: {
+        ...s.runs,
+        [articleId]: { ...(s.runs[articleId] ?? EMPTY_RUN), ...patch },
+      },
+    })),
+  addEvent: (articleId, event) =>
+    set((s) => ({
+      runs: {
+        ...s.runs,
+        [articleId]: applyEvent(s.runs[articleId] ?? EMPTY_RUN, event),
+      },
+    })),
   setValidations: (items, summary) =>
     set({ validations: items, validationSummary: summary }),
-  setSectionProgress: (progress) => set({ sectionProgress: progress }),
-  setRunning: (running) => set({ isRunning: running }),
-  setError: (error) => set({ error }),
   reset: () => set(INITIAL),
 }));
+
+/** 지금 열어 둔 글의 실행 상태. 실행한 적이 없으면 EMPTY_RUN. */
+export function useActiveRun(): ArticleRun {
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  return usePipelineStore((s) =>
+    articleId === undefined ? EMPTY_RUN : (s.runs[articleId] ?? EMPTY_RUN),
+  );
+}
