@@ -1,38 +1,36 @@
 import { useState } from "react";
-import { UNPUBLISHED } from "../../constants/article-status";
+import { PUBLISHED, UNPUBLISHED } from "../../constants/article-status";
+import { LIST_VIEWS } from "../../constants/views";
 import { useSearchText } from "../../hooks/use-search-text";
-import { deleteArticle, showArticle } from "../../services/article-actions";
-import { articleTitle } from "../../stores/article-store";
+import { showArticle } from "../../services/article-actions";
+import { openLibrary, openRuns } from "../../services/lists";
+import { useArticleStore } from "../../stores/article-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { initialsOf, useProfileStore } from "../../stores/profile-store";
 import { useUIStore } from "../../stores/ui-store";
-import type { Article, ArticleStatus } from "../../types/article";
-import { ConfirmModal } from "../common/ConfirmModal";
+import type { Article } from "../../types/article";
+import { DeleteArticleDialog } from "../common/DeleteArticleDialog";
 import { DialogClose } from "../common/Dialog";
 import { Icons } from "../common/Icons";
 import { ArticleGroup } from "./sidebar/ArticleGroup";
 import { SbRow } from "./sidebar/SbRow";
 
-const PUBLISHED: readonly ArticleStatus[] = ["published"];
-
 export function Sidebar() {
   const openPanel = useUIStore((s) => s.setSidebarPanel);
   const showRunPanel = useUIStore((s) => s.showRunPanel);
   const profile = useProfileStore((s) => s.profile);
+  const view = useArticleStore((s) => s.view);
   const { events } = useActiveRun();
   const [showSearch, setShowSearch] = useState(false);
-  const search = useSearchText();
+  const [query, setQuery] = useState("");
+  const search = useSearchText(query, setQuery);
   const [deleteTarget, setDeleteTarget] = useState<Article | null>(null);
   const unread = useNotificationStore((s) => s.notifications.filter((n) => !n.read).length);
 
   const toggleSearch = () => {
     if (showSearch) search.clear();
     setShowSearch(!showSearch);
-  };
-  const handleDelete = () => {
-    if (deleteTarget) void deleteArticle(deleteTarget);
-    setDeleteTarget(null);
   };
 
   const referenceCount = events
@@ -92,36 +90,48 @@ export function Sidebar() {
           <ArticleGroup
             label="미발행"
             icon={<Icons.Doc />}
-            statuses={UNPUBLISHED}
-            query={search.term}
+            groups={UNPUBLISHED}
+            query={query}
             defaultOpen
             onDelete={setDeleteTarget}
           />
           <ArticleGroup
             label="발행 완료"
             icon={<Icons.Send />}
-            statuses={PUBLISHED}
-            query={search.term}
+            groups={PUBLISHED}
+            query={query}
             defaultOpen={false}
             onDelete={setDeleteTarget}
           />
-          <SbRow
-            indent={1}
-            icon={<Icons.Tag />}
-            label="참고자료"
-            count={referenceCount > 0 ? referenceCount : undefined}
-            onClick={() => showRunPanel("references")}
-          />
+          {view === "write" && (
+            <SbRow
+              indent={1}
+              icon={<Icons.Tag />}
+              label="참고자료"
+              count={referenceCount > 0 ? referenceCount : undefined}
+              onClick={() => showRunPanel("references")}
+            />
+          )}
         </div>
 
         <div className="sb-section">
           <div className="sb-section-title">관리</div>
-          <SbRow icon={<Icons.Layers />} label="대시보드" onClick={() => openPanel("dashboard")} />
+          <SbRow
+            icon={<Icons.Folder />}
+            label={LIST_VIEWS.library}
+            active={view === "library"}
+            onClick={() => openLibrary()}
+          />
+          <SbRow
+            icon={<Icons.Layers />}
+            label={LIST_VIEWS.runs}
+            active={view === "runs"}
+            onClick={() => openRuns()}
+          />
         </div>
 
         <div className="sb-section">
           <div className="sb-section-title">자동화</div>
-          <SbRow icon={<Icons.Layers />} label="실행 이력" onClick={() => openPanel("runs")} />
           <SbRow icon={<Icons.Bot />} label="자료 조사원" onClick={() => openPanel("librarians")} />
           <SbRow icon={<Icons.Sparkle />} label="글 작성 단계" onClick={() => openPanel("stages")} />
           <SbRow icon={<Icons.Beaker />} label="자동 검증 항목" onClick={() => openPanel("checks")} />
@@ -136,16 +146,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      {deleteTarget && (
-        <ConfirmModal
-          title="아티클 삭제"
-          message={`「${articleTitle(deleteTarget)}」 글을 삭제하시겠습니까? 생성된 콘텐츠와 이미지가 모두 삭제됩니다.`}
-          confirmLabel="삭제"
-          variant="danger"
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
-      )}
+      <DeleteArticleDialog article={deleteTarget} onClose={() => setDeleteTarget(null)} />
 
       <div className="sb-foot">
         <div className="avatar">{initialsOf(profile)}</div>
