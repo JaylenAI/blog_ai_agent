@@ -32,10 +32,17 @@ def sync_from_files(article: Article, files: FileManager) -> None:
 
 
 def count_body(article: Article, content: str, files: FileManager) -> None:
+    for name, count in body_counts(article.slug, content, files).items():
+        setattr(article, name, count)
+
+
+def body_counts(slug: str, content: str, files: FileManager) -> dict[str, int]:
     """저장된 본문의 글자, 섹션, 그림 수. 사람이 고친 본문은 아웃라인과 다를 수 있다."""
-    article.word_count = reading_length(content)
-    article.section_count = len(split_sections(content))
-    article.image_count = len(files.list_images(article.slug))
+    return {
+        "word_count": reading_length(content),
+        "section_count": len(split_sections(content)),
+        "image_count": len(files.list_images(slug)),
+    }
 
 
 def tags_of(article: Article, meta: dict[str, Any]) -> list[str]:

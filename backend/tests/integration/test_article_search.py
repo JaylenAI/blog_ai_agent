@@ -61,13 +61,15 @@ async def test_sync_picks_up_files_edited_outside(app: RunningApp, tmp_path: Pat
     article = await app.article("바깥 수정")
     files = FileManager(tmp_path / "sisyphus")
     slug = (await app.get(f"/articles/{article}"))["slug"]
-    files.write_text(slug, "final.md", "손으로고친본문")
+    body = "## 하나\n손으로고친본문\n## 둘\n끝"
+    files.write_text(slug, "final.md", body)
 
     async with app.sessions() as session:
         assert await ArticleIndex(session, files).sync() == 1
         assert await ArticleIndex(session, files).sync() == 0
     assert await _topics(app, q="손으로고친") == ["바깥 수정"]
-    assert (await app.get(f"/articles/{article}"))["word_count"] == len("손으로고친본문")
+    found = await app.get(f"/articles/{article}")
+    assert (found["word_count"], found["section_count"]) == (len(body), 2)
 
 
 async def test_sync_drops_articles_deleted_from_the_database(
