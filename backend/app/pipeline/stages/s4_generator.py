@@ -146,7 +146,7 @@ class GeneratorStage(Stage):
 
         thumbnail_path = ""
         try:
-            thumb_output = self._fm.images_dir(stage_input.slug) / "thumbnail.png"
+            thumb_output = self._fm.make_images_dir(stage_input.slug) / "thumbnail.png"
             title = meta.get("title", stage_input.topic)
             category = meta.get("category", "Tech Blog")
             subtitle = stage_input.topic if title != stage_input.topic else ""

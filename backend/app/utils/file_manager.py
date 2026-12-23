@@ -13,12 +13,14 @@ class FileManager:
         self._base = base_dir or settings.sisyphus_path
 
     def article_dir(self, slug: str) -> Path:
-        path = self._base / slug
-        path.mkdir(parents=True, exist_ok=True)
-        return path
+        """글의 폴더. 읽기만 해도 빈 폴더가 생기지 않도록 여기서 만들지 않는다."""
+        return self._base / slug
 
     def images_dir(self, slug: str) -> Path:
-        path = self.article_dir(slug) / "images"
+        return self.article_dir(slug) / "images"
+
+    def make_images_dir(self, slug: str) -> Path:
+        path = self.images_dir(slug)
         path.mkdir(parents=True, exist_ok=True)
         return path
 
@@ -47,6 +49,9 @@ class FileManager:
 
     def exists(self, slug: str, filename: str) -> bool:
         return (self.article_dir(slug) / filename).exists()
+
+    def has_article(self, slug: str) -> bool:
+        return self.article_dir(slug).exists()
 
     def list_files(self, slug: str) -> list[str]:
         path = self._base / slug
@@ -86,11 +91,6 @@ class FileManager:
         logger.info("Deleted article directory: %s", path)
         return True
 
-    def _versions_dir(self, slug: str) -> Path:
-        path = self.article_dir(slug) / "versions"
-        path.mkdir(parents=True, exist_ok=True)
-        return path
-
     def backup_content(self, slug: str, max_versions: int = 10) -> str | None:
         import time
         import uuid
@@ -99,7 +99,8 @@ class FileManager:
         if not content:
             return None
 
-        versions_dir = self._versions_dir(slug)
+        versions_dir = self.article_dir(slug) / "versions"
+        versions_dir.mkdir(parents=True, exist_ok=True)
         ts = str(int(time.time() * 1_000_000))
         version_id = f"{ts}_{uuid.uuid4().hex[:8]}"
         version_file = versions_dir / f"{version_id}.md"
