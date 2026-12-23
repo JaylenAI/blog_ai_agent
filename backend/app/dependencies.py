@@ -1,4 +1,5 @@
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,14 +27,19 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             raise
 
 
+# scope="function" 이면 응답을 보내기 전에 저장이 끝난다. 기본값은 응답 뒤에 저장해서,
+# 글을 만들자마자 온 다음 요청이 그 글을 찾지 못한다.
+DbSession = Annotated[AsyncSession, Depends(get_db, scope="function")]
+
+
 async def get_article_repo(
-    db: AsyncSession = Depends(get_db),
+    db: DbSession,
 ) -> ArticleRepository:
     return ArticleRepository(db)
 
 
 async def get_pipeline_repo(
-    db: AsyncSession = Depends(get_db),
+    db: DbSession,
 ) -> PipelineRepository:
     return PipelineRepository(db)
 
@@ -83,7 +89,7 @@ async def get_content_service(
 
 
 async def get_pipeline_service(
-    db: AsyncSession = Depends(get_db),
+    db: DbSession,
     claude: ClaudeClient = Depends(get_claude_client),
     fm: FileManager = Depends(get_file_manager),
 ) -> PipelineService:
