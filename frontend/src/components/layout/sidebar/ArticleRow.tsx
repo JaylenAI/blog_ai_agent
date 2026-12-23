@@ -1,6 +1,7 @@
 import { ARTICLE_STATUS } from "../../../constants/article-status";
 import { articleTitle } from "../../../stores/article-store";
 import type { ArticleListItem } from "../../../types/article";
+import { IconButton } from "../../common/Button";
 import { Highlight } from "../../common/Highlight";
 import { Icons } from "../../common/Icons";
 import { SbRow } from "./SbRow";
@@ -48,14 +49,16 @@ export function ArticleRow({ article, query, active, onOpen, onDelete }: Article
           )
         )}
       </div>
-      <button
+      <IconButton
+        size="xs"
+        mood="danger"
         className="article-delete-btn"
+        label={`「${title}」 삭제`}
         title="삭제"
-        aria-label={`「${title}」 삭제`}
         onClick={onDelete}
       >
         <Icons.X s={10} w={2} />
-      </button>
+      </IconButton>
     </div>
   );
 }

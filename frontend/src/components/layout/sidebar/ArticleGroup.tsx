@@ -8,6 +8,7 @@ import { openLibrary } from "../../../services/lists";
 import { useArticleStore } from "../../../stores/article-store";
 import type { Article } from "../../../types/article";
 import { ArticleListNotice } from "../../common/ArticleListNotice";
+import { Button } from "../../common/Button";
 import { ArticleRow } from "./ArticleRow";
 import { SbRow } from "./SbRow";
 
@@ -65,9 +66,13 @@ export function ArticleGroup({ label, icon, groups, query, defaultOpen, onDelete
             />
           ))}
           {rest > 0 && (
-            <button className="article-group-more" onClick={() => openLibrary({ q: query, groups })}>
+            <Button
+              tone="link"
+              className="article-group-more"
+              onClick={() => openLibrary({ q: query, groups })}
+            >
               {rest.toLocaleString()}편 더 보기
-            </button>
+            </Button>
           )}
         </div>
       )}

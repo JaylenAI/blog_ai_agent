@@ -4,6 +4,7 @@ import { formatDate } from "../../services/format-time";
 import { articleTitle } from "../../stores/article-store";
 import type { ArticleListItem, ArticleStatus } from "../../types/article";
 import { ArticleLink } from "../common/ArticleLink";
+import { IconButton } from "../common/Button";
 import { Highlight } from "../common/Highlight";
 import { Icons } from "../common/Icons";
 import { StatusBadge } from "./StatusBadge";
@@ -77,15 +78,13 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
               <td className="col-number">{article.word_count.toLocaleString()}자</td>
               <td className="col-date">{formatDate(article.created_at)}</td>
               <td className="col-actions">
-                <button
-                  type="button"
-                  className="icon-btn"
+                <IconButton
+                  label={`「${title}」 지우기`}
                   title="지우기"
-                  aria-label={`「${title}」 지우기`}
                   onClick={() => onDelete(article)}
                 >
                   <Icons.Trash s={14} />
-                </button>
+                </IconButton>
               </td>
             </tr>
           );

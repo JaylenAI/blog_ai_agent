@@ -3,6 +3,8 @@
 @import "./base.css";
 @import "./shell.css";
 @import "./controls.css";
+@import "./fields.css";
+@import "./badges.css";
 @import "./sidebar.css";
 @import "./topbar.css";
 @import "./editor.css";
@@ -11,6 +13,5 @@
 @import "./launcher.css";
 @import "./panels.css";
 @import "./library.css";
-@import "./settings.css";
 @import "./feedback.css";
 @import "./publish-kit.css";

@@ -4,6 +4,7 @@ import { ARTICLE_SORTS, defaultSort, type ListShape } from "../../constants/list
 import { useSearchText } from "../../hooks/use-search-text";
 import { EMPTY_LIBRARY_FILTER, useListStore } from "../../stores/list-store";
 import type { ArticleSort, ArticleStats } from "../../types/article";
+import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { Icons } from "../common/Icons";
 import { PageSizeSelect } from "./ListFrame";
@@ -55,10 +56,10 @@ export function LibraryFilters({ shape, stats, found }: LibraryFiltersProps) {
           {status}
         </>
       ) : (
-        <button type="button" className="btn subtle" onClick={() => setSheetOpen(true)}>
+        <Button onClick={() => setSheetOpen(true)}>
           거르기
           {refined > 0 && <span className="chip-count">{refined}</span>}
-        </button>
+        </Button>
       )}
       {sheetOpen && (
         <Dialog size="sm" onClose={() => setSheetOpen(false)}>
@@ -72,17 +73,15 @@ export function LibraryFilters({ shape, stats, found }: LibraryFiltersProps) {
             <PageSizeSelect />
           </div>
           <div className="dialog-foot">
-            <button
-              type="button"
-              className="btn subtle"
+            <Button
               disabled={refined === 0}
               onClick={() => filterLibrary({ ...EMPTY_LIBRARY_FILTER, q: filter.q })}
             >
               처음대로
-            </button>
-            <button type="button" className="btn primary" onClick={() => setSheetOpen(false)}>
+            </Button>
+            <Button tone="primary" onClick={() => setSheetOpen(false)}>
               {found === undefined ? "보기" : `${found.toLocaleString()}편 보기`}
-            </button>
+            </Button>
           </div>
         </Dialog>
       )}
@@ -96,7 +95,7 @@ function SortSelect() {
   const usual = defaultSort(q);
   return (
     <select
-      className="select"
+      className="input"
       aria-label="정렬"
       value={sort ?? usual}
       onChange={(e) => {

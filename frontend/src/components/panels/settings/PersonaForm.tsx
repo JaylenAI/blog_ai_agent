@@ -1,7 +1,8 @@
 import { api } from "../../../api/client";
 import { useSettingsForm } from "../../../hooks/use-settings-form";
 import type { BrandPersona } from "../../../types/settings";
-import { CheckField, SettingsFormView, TextField } from "./fields";
+import { CheckField, TextField } from "../../common/Field";
+import { SettingsFormView } from "./SettingsFormView";
 
 const SOURCE = {
   label: "필자 말투",
@@ -15,7 +16,7 @@ export function PersonaForm() {
     <SettingsFormView form={form}>
       {(persona, change) => (
         <>
-          <p className="settings-hint">
+          <p className="field-hint">
             저장하면 다음 글부터 본문 작성에 반영됩니다. 스타일 가이드와 어긋나는 내용은
             스타일 가이드를 따릅니다.
           </p>

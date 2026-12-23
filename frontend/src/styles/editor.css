@@ -37,16 +37,8 @@
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
-.editor-meta .chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background: var(--bg-sub);
-  font-weight: 500;
-  white-space: nowrap;
-}
 .editor-meta > span { white-space: nowrap; }
-.editor-meta .chip.accent { background: var(--accent-soft); color: var(--accent-strong); }
+.editor-meta > .btn { margin-left: auto; }
 
 .editor-title {
   font-family: var(--font-serif);
@@ -134,17 +126,7 @@
   background: var(--bg-sub); font-size: var(--fs-sm); color: var(--text-muted);
 }
 
-/* ===== Inline Editor ===== */
-.editor-edit-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  margin-left: auto; padding: 3px 10px; font-size: var(--fs-xs); font-weight: 500;
-  border-radius: var(--radius-xs); border: 1px solid var(--border);
-  color: var(--text-muted); transition: background-color var(--t-color), border-color var(--t-color), color var(--t-color);
-}
-.editor-edit-btn:hover {
-  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
-}
-
+/* ===== 본문 편집 ===== */
 /* 편집 중에는 본문 자리를 모두 쓴다. 스크롤은 원문과 미리보기가 저마다 하나씩 갖는다. */
 .edit-session { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .edit-bar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 10px 16px; border-bottom: 1px solid var(--border); }

@@ -1,8 +1,16 @@
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ARTICLE_STATUS, EDITABLE_STATUSES } from "../../constants/article-status";
 import { editArticles } from "../../services/bulk-edit";
+import type { ArticleStatus } from "../../types/article";
 import type { BatchUpdateRequest } from "../../types/settings";
+import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
+import { SelectField, TextField } from "../common/Field";
+
+const STATUS_OPTIONS: readonly { value: ArticleStatus | ""; label: string }[] = [
+  { value: "", label: "바꾸지 않음" },
+  ...EDITABLE_STATUSES.map((status) => ({ value: status, label: ARTICLE_STATUS[status].label })),
+];
 
 interface BulkEditDialogProps {
   articleIds: number[];
@@ -13,10 +21,9 @@ interface BulkEditDialogProps {
 
 /** 고른 글의 카테고리 · 태그 · 상태를 한꺼번에 바꾼다. 비워 둔 칸은 건드리지 않는다. */
 export function BulkEditDialog({ articleIds, onClose, onDone }: BulkEditDialogProps) {
-  const id = useId();
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<ArticleStatus | "">("");
   const [saving, setSaving] = useState(false);
 
   const changes: Omit<BatchUpdateRequest, "article_ids"> = {};
@@ -38,50 +45,22 @@ export function BulkEditDialog({ articleIds, onClose, onDone }: BulkEditDialogPr
     <Dialog size="sm" onClose={onClose}>
       <DialogHeader>글 {articleIds.length.toLocaleString()}편 고치기</DialogHeader>
       <form className="dialog-form" onSubmit={(e) => void submit(e)}>
-        <div className="dialog-body settings-form">
-          <p className="settings-hint">비워 둔 칸은 바꾸지 않습니다.</p>
-          <div className="settings-group">
-            <label className="settings-label" htmlFor={`${id}-category`}>카테고리</label>
-            <input
-              id={`${id}-category`}
-              className="settings-input"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              placeholder="새 카테고리"
-            />
-          </div>
-          <div className="settings-group">
-            <label className="settings-label" htmlFor={`${id}-tags`}>태그</label>
-            <input
-              id={`${id}-tags`}
-              className="settings-input"
-              value={tags}
-              onChange={(e) => setTags(e.target.value)}
-              placeholder="태그1, 태그2 (있던 태그를 모두 바꿉니다)"
-            />
-          </div>
-          <div className="settings-group">
-            <label className="settings-label" htmlFor={`${id}-status`}>상태</label>
-            <select
-              id={`${id}-status`}
-              className="settings-input"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <option value="">바꾸지 않음</option>
-              {EDITABLE_STATUSES.map((one) => (
-                <option key={one} value={one}>{ARTICLE_STATUS[one].label}</option>
-              ))}
-            </select>
-          </div>
+        <div className="dialog-body form">
+          <p className="field-hint">비워 둔 칸은 바꾸지 않습니다.</p>
+          <TextField label="카테고리" value={category} onChange={setCategory} placeholder="새 카테고리" />
+          <TextField
+            label="태그"
+            value={tags}
+            onChange={setTags}
+            placeholder="태그1, 태그2 (있던 태그를 모두 바꿉니다)"
+          />
+          <SelectField label="상태" value={status} options={STATUS_OPTIONS} onChange={setStatus} />
         </div>
         <div className="dialog-foot">
-          <button type="button" className="btn subtle" onClick={onClose}>
-            취소
-          </button>
-          <button type="submit" className="btn primary" disabled={saving || !changed}>
+          <Button onClick={onClose}>취소</Button>
+          <Button tone="primary" type="submit" disabled={saving || !changed}>
             {saving ? "고치는 중..." : "고치기"}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

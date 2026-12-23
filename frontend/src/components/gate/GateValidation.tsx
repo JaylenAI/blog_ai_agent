@@ -1,5 +1,6 @@
 import { loadValidations } from "../../services/pipeline/validations";
 import { useValidation } from "../../stores/pipeline-store";
+import { EmptyState } from "../common/EmptyState";
 import { ErrorState } from "../common/ErrorState";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { RewriteNote } from "../validation/RewriteNote";
@@ -25,7 +26,7 @@ export function GateValidation({ articleId, passed }: GateValidationProps) {
   }
   if (!state?.report) {
     return state?.status === "ready" ? (
-      <div className="empty">아직 검증하지 않은 글입니다</div>
+      <EmptyState>아직 검증하지 않은 글입니다</EmptyState>
     ) : (
       <LoadingSpinner message="검증 결과를 불러오는 중..." />
     );
@@ -41,9 +42,9 @@ export function GateValidation({ articleId, passed }: GateValidationProps) {
         </>
       )}
       {items.length === 0 && (
-        <div className="empty">
+        <EmptyState>
           {passed ? "통과한 항목이 없습니다" : "확인이 필요한 항목이 없습니다"}
-        </div>
+        </EmptyState>
       )}
       {items.map((v, i) => (
         <ValidationRow key={`${v.item}-${i}`} item={v} />

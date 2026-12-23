@@ -3,6 +3,8 @@ import { articleTitle, useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useUIStore } from "../../stores/ui-store";
 import type { Article } from "../../types/article";
+import { Badge } from "../common/Badge";
+import { Button } from "../common/Button";
 import { Icons } from "../common/Icons";
 
 const PRIMARY_TAGS = 2;
@@ -17,7 +19,7 @@ export function ArticleHeader({ article, sectionCount }: { article: Article; sec
       <div className="editor-meta">
         {label && (
           <>
-            <span className="chip accent">{label.text}</span>
+            <Badge tone="accent">{label.text}</Badge>
             <span>·</span>
           </>
         )}
@@ -29,13 +31,13 @@ export function ArticleHeader({ article, sectionCount }: { article: Article; sec
         <span>·</span>
         <span>편당 비용 $0</span>
         {content && (
-          <button
-            type="button"
-            className="editor-edit-btn"
+          <Button
+            size="sm"
+            icon={<Icons.Doc s={12} />}
             onClick={() => setEditDraft(article.id, content)}
           >
-            <Icons.Doc s={12} /> 편집
-          </button>
+            편집
+          </Button>
         )}
       </div>
 

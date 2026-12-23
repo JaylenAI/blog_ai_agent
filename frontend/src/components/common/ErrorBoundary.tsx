@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Button } from "./Button";
 
 interface Props {
   children: ReactNode;
@@ -33,9 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <h2 className="error-boundary-title">화면을 표시하지 못했습니다</h2>
         <ErrorAdvice error={error} />
         <div className="error-boundary-actions">
-          <button type="button" className="btn subtle" onClick={this.reset}>
-            다시 시도
-          </button>
+          <Button onClick={this.reset}>다시 시도</Button>
           <ReloadButton />
         </div>
       </div>
@@ -56,8 +55,8 @@ export function ErrorAdvice({ error }: { error: Error }) {
 /** 새 버전을 올린 뒤에는 옛 화면이 찾는 파일이 없다. 새로 고쳐야 풀린다. */
 export function ReloadButton() {
   return (
-    <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+    <Button tone="primary" onClick={() => window.location.reload()}>
       화면 새로 고침
-    </button>
+    </Button>
   );
 }

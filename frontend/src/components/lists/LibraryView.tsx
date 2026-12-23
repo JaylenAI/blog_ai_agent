@@ -9,6 +9,7 @@ import { showArticle } from "../../services/article-actions";
 import { EMPTY_LIBRARY_FILTER, useListStore } from "../../stores/list-store";
 import type { Article } from "../../types/article";
 import { ArticleListNotice } from "../common/ArticleListNotice";
+import { Button } from "../common/Button";
 import { DeleteArticleDialog } from "../common/DeleteArticleDialog";
 import { ArticleTable } from "./ArticleTable";
 import { BulkEditDialog } from "./BulkEditDialog";
@@ -63,21 +64,19 @@ export function LibraryView() {
         ) : (
           <span role="alert">
             통계를 불러오지 못했습니다: {stats.failure}{" "}
-            <button type="button" className="link-btn" onClick={stats.reload}>
+            <Button tone="link" onClick={stats.reload}>
               다시 시도
-            </button>
+            </Button>
           </span>
         )
       }
       tools={
         selected.size > 0 && (
           <div className="list-selection">
-            <button type="button" className="btn primary" onClick={() => setEditing(true)}>
+            <Button tone="primary" onClick={() => setEditing(true)}>
               {selected.size.toLocaleString()}편 고치기
-            </button>
-            <button type="button" className="btn subtle" onClick={() => setSelected(NOTHING)}>
-              선택 해제
-            </button>
+            </Button>
+            <Button onClick={() => setSelected(NOTHING)}>선택 해제</Button>
           </div>
         )
       }
@@ -94,20 +93,14 @@ export function LibraryView() {
           refined ? (
             <>
               <p>조건에 맞는 글이 없습니다</p>
-              <button
-                type="button"
-                className="btn subtle"
-                onClick={() => filterLibrary(EMPTY_LIBRARY_FILTER)}
-              >
-                조건 지우기
-              </button>
+              <Button onClick={() => filterLibrary(EMPTY_LIBRARY_FILTER)}>조건 지우기</Button>
             </>
           ) : (
             <>
               <p>아직 만든 글이 없습니다</p>
-              <button type="button" className="btn primary" onClick={() => showArticle(null)}>
+              <Button tone="primary" onClick={() => showArticle(null)}>
                 새 글 만들기
-              </button>
+              </Button>
             </>
           )
         }

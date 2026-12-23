@@ -5,6 +5,7 @@ import { formatDate } from "../../services/format-time";
 import { clearPublication, recordPublication } from "../../services/publish/publication";
 import type { Article } from "../../types/article";
 import type { PublishKit } from "../../types/publish";
+import { Button } from "../common/Button";
 import { Icons } from "../common/Icons";
 
 interface PublicationBarProps {
@@ -56,16 +57,16 @@ export function PublicationBar({ articleId, kit, onChange }: PublicationBarProps
         >
           {kit.published_url}
         </a>
-        <button className="link-btn" onClick={() => setEditing(true)}>
+        <Button tone="link" onClick={() => setEditing(true)}>
           주소 고치기
-        </button>
-        <button
-          className="link-btn"
+        </Button>
+        <Button
+          tone="link"
           disabled={saving}
           onClick={() => void run(() => clearPublication(articleId))}
         >
           기록 지우기
-        </button>
+        </Button>
         {failure && <p className="pk-publication-failure" role="alert">{failure}</p>}
       </div>
     );
@@ -78,7 +79,7 @@ export function PublicationBar({ articleId, kit, onChange }: PublicationBarProps
       </label>
       <input
         id="pk-publication-url"
-        className="settings-input pk-publication-input"
+        className="input pk-publication-input"
         type="url"
         inputMode="url"
         value={url}
@@ -87,13 +88,13 @@ export function PublicationBar({ articleId, kit, onChange }: PublicationBarProps
         aria-invalid={failure !== null}
         aria-describedby={failure ? "pk-publication-failure" : undefined}
       />
-      <button className="btn subtle" type="submit" disabled={saving || !url.trim()}>
+      <Button type="submit" disabled={saving || !url.trim()}>
         {saving ? "적는 중..." : "발행 완료로 적기"}
-      </button>
+      </Button>
       {editing && (
-        <button className="link-btn" type="button" onClick={() => setEditing(false)}>
+        <Button tone="link" onClick={() => setEditing(false)}>
           취소
-        </button>
+        </Button>
       )}
       {failure && (
         <p className="pk-publication-failure" id="pk-publication-failure" role="alert">

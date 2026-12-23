@@ -6,6 +6,8 @@ import { lastEvent } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import type { ReferenceItem } from "../../types/publish";
+import { Badge } from "../common/Badge";
+import { EmptyState } from "../common/EmptyState";
 import { Icons } from "../common/Icons";
 import { LoadedView } from "../common/LoadedView";
 
@@ -34,7 +36,7 @@ export function ReferencesTab() {
     return (researched?.data?.references ?? []) as readonly ReferenceItem[];
   }, [events]);
 
-  if (articleId === undefined) return <div className="empty">글을 열면 모은 자료가 보입니다</div>;
+  if (articleId === undefined) return <EmptyState>글을 열면 모은 자료가 보입니다</EmptyState>;
   if (live.length > 0) return <ReferenceList references={live} />;
   return <SavedReferences key={articleId} articleId={articleId} />;
 }
@@ -45,7 +47,7 @@ function SavedReferences({ articleId }: { articleId: number }) {
     <LoadedView loaded={useLoaded(load)} what="모은 자료를">
       {(references) =>
         references.length === 0 ? (
-          <div className="empty">아직 모은 자료가 없습니다</div>
+          <EmptyState>아직 모은 자료가 없습니다</EmptyState>
         ) : (
           <ReferenceList references={references} />
         )
@@ -74,7 +76,7 @@ function ReferenceList({ references }: { references: readonly ReferenceItem[] })
             <div className="ref-body">
               <div className="ref-title">{reference.title}</div>
               <div className="ref-source">
-                <span className="ref-type">{reference.source_type}</span>
+                <Badge>{reference.source_type}</Badge>
                 <span>{safeHostname(reference.url)}</span>
                 <Icons.ExternalLink s={10} />
               </div>

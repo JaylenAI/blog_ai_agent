@@ -3,6 +3,7 @@ import { lazyPart } from "../../services/lazy-part";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useUIStore } from "../../stores/ui-store";
+import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { ErrorAdvice, ErrorBoundary, ReloadButton } from "../common/ErrorBoundary";
 import { ToastContainer } from "../common/ToastContainer";
@@ -111,9 +112,7 @@ function BrokenDialog({ error, onClose }: { error: Error; onClose: () => void })
         <ErrorAdvice error={error} />
       </div>
       <div className="dialog-foot">
-        <button type="button" className="btn subtle" onClick={onClose}>
-          닫기
-        </button>
+        <Button onClick={onClose}>닫기</Button>
         <ReloadButton />
       </div>
     </Dialog>

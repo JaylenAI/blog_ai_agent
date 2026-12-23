@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PublishKit } from "../../../types/publish";
 import { ARTICLE_STATUS } from "../../../constants/article-status";
+import { Button, IconButton } from "../../common/Button";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
 
@@ -53,55 +54,40 @@ export function MetaTab({
 
       <div className="pk-meta-tags">
         <div className="pk-meta-tags-label">태그 편집</div>
-        <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
+        <div className="pk-meta-tags-add">
           <input
-            className="settings-input"
+            className="input"
             type="text"
+            aria-label="새 태그"
             value={newTag}
             onChange={(e) => setNewTag(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") addTag(); }}
             placeholder="새 태그 입력"
-            style={{ flex: 1, padding: "4px 8px", fontSize: 12 }}
           />
-          <button
-            className="pk-action-btn"
-            onClick={addTag}
-            disabled={!newTag.trim()}
-            style={{ padding: "4px 10px", fontSize: 12 }}
-          >
+          <Button onClick={addTag} disabled={!newTag.trim()}>
             추가
-          </button>
+          </Button>
         </div>
         <div className="pk-meta-tags-list">
           {localTags.map((tag) => (
-            <span
-              key={tag}
-              className="pk-tag-chip"
-              style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-            >
+            <span key={tag} className="pk-tag-chip">
               {tag}
-              <button
+              <IconButton
+                size="xs"
+                label={`${tag} 태그 삭제`}
+                title="삭제"
                 onClick={() => removeTag(tag)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--text-muted)",
-                  padding: 0,
-                  lineHeight: 1,
-                }}
-                aria-label={`${tag} 태그 삭제`}
               >
                 <Icons.X s={10} w={2} />
-              </button>
+              </IconButton>
             </span>
           ))}
         </div>
       </div>
 
       <div className="pk-meta-actions">
-        <button
-          className="pk-action-btn"
+        <Button
+          icon={<Icons.Share s={13} />}
           onClick={() =>
             copyText(
               `제목: ${kit.title}\n카테고리: ${kit.category}\n태그: ${tagsText}`,
@@ -109,8 +95,8 @@ export function MetaTab({
             )
           }
         >
-          <Icons.Share s={13} /> 메타 정보 전체 복사
-        </button>
+          메타 정보 전체 복사
+        </Button>
       </div>
     </div>
   );
@@ -130,9 +116,9 @@ function MetaRow({
       <span className="pk-meta-label">{label}</span>
       <span className="pk-meta-value">{value}</span>
       {onCopy && (
-        <button className="pk-meta-copy" onClick={onCopy} title="복사">
+        <IconButton size="xs" label={`${label} 복사`} title="복사" onClick={onCopy}>
           <Icons.Share s={12} />
-        </button>
+        </IconButton>
       )}
     </div>
   );

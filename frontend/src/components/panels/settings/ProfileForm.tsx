@@ -2,7 +2,8 @@ import { api } from "../../../api/client";
 import { useSettingsForm } from "../../../hooks/use-settings-form";
 import { useProfileStore } from "../../../stores/profile-store";
 import type { ProfileSettings } from "../../../types/settings";
-import { SettingsFormView, TextField } from "./fields";
+import { TextField } from "../../common/Field";
+import { SettingsFormView } from "./SettingsFormView";
 
 const SOURCE = {
   label: "프로필",

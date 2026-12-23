@@ -1,4 +1,5 @@
 import { PAGE_NUMBERS } from "../../constants/lists";
+import { Button } from "../common/Button";
 
 interface PagerProps {
   page: number;
@@ -21,15 +22,15 @@ export function Pager({ page, total, limit, compact = false, onChange }: PagerPr
   if (last === 1) return null;
 
   const step = (label: string, mark: string, to: number, disabled: boolean) => (
-    <button
-      type="button"
-      className="pager-btn"
+    <Button
+      tone="ghost"
+      size="sm"
       disabled={disabled}
       onClick={() => onChange(to)}
       aria-label={label}
     >
       {mark}
-    </button>
+    </Button>
   );
 
   return (
@@ -42,16 +43,16 @@ export function Pager({ page, total, limit, compact = false, onChange }: PagerPr
         </span>
       ) : (
         pagesAround(page, last).map((n) => (
-          <button
+          <Button
             key={n}
-            type="button"
-            className="pager-btn"
+            tone="ghost"
+            size="sm"
             aria-current={n === page ? "page" : undefined}
             aria-label={`${n}쪽`}
             onClick={() => onChange(n)}
           >
             {n.toLocaleString()}
-          </button>
+          </Button>
         ))
       )}
       {step("다음 쪽", "›", page + 1, page >= last)}

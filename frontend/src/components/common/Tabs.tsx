@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Badge } from "./Badge";
 
 export interface TabItem<T extends string> {
   id: T;
@@ -58,7 +59,7 @@ export function Tabs<T extends string>({ label, panelId, items, value, onChange 
         >
           {icon && <span className="tab-icon">{icon}</span>}
           {name}
-          {badge !== undefined && <span className="tab-badge">{badge}</span>}
+          {badge !== undefined && <Badge tone={id === value ? "accent" : "neutral"}>{badge}</Badge>}
         </button>
       ))}
     </div>

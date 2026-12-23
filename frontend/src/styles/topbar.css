@@ -15,11 +15,10 @@
 .crumb + .crumb::before { content: "/"; margin-right: 6px; color: var(--text-faint); font-weight: 400; }
 .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .topbar[data-size="compact"] .topbar-right { gap: 2px; }
-.topbar-right > .icon-btn { flex-shrink: 0; white-space: nowrap; }
 
 .pipeline-pill {
   display: inline-flex; align-items: center; gap: 6px;
-  min-width: 0; height: 28px; padding: 0 10px;
+  min-width: 0; height: var(--control-sm); padding: 0 10px;
   border-radius: var(--radius-full);
   font-size: var(--fs-xs);
   font-weight: 500;

@@ -8,7 +8,9 @@ import { isBusy } from "../../services/pipeline/run-state";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import type { ArticleVersion } from "../../types/article";
+import { Button, IconButton } from "../common/Button";
 import { ConfirmModal } from "../common/ConfirmModal";
+import { EmptyState } from "../common/EmptyState";
 import { Icons } from "../common/Icons";
 import { LoadedView } from "../common/LoadedView";
 
@@ -21,7 +23,7 @@ function describe({ timestamp, word_count }: ArticleVersion): string {
 export function HistoryTab() {
   const articleId = useArticleStore((s) => s.activeArticle?.id);
   if (articleId === undefined) {
-    return <div className="empty">글을 열면 저장된 버전이 보입니다</div>;
+    return <EmptyState>글을 열면 저장된 버전이 보입니다</EmptyState>;
   }
   return <Versions key={articleId} articleId={articleId} />;
 }
@@ -40,9 +42,9 @@ function Versions({ articleId }: { articleId: number }) {
     <LoadedView loaded={versions} what="저장된 버전을">
       {(list) =>
         list.length === 0 ? (
-          <div className="empty">
+          <EmptyState>
             저장된 버전이 없습니다. 본문을 고쳐 저장하면 그 전 본문이 여기에 남습니다.
-          </div>
+          </EmptyState>
         ) : (
           <>
             <p className="history-summary">
@@ -59,25 +61,23 @@ function Versions({ articleId }: { articleId: number }) {
                     <div className="history-meta">{version.word_count.toLocaleString()}자</div>
                   </div>
                   <div className="history-actions">
-                    <button
-                      type="button"
-                      className="history-btn"
-                      aria-label={`${describe(version)} 미리보기`}
-                      aria-expanded={open}
+                    <IconButton
+                      label={`${describe(version)} 미리보기`}
                       title="미리보기"
+                      aria-expanded={open}
                       onClick={() => setPreviewId(open ? null : id)}
                     >
-                      <Icons.Eye s={11} />
-                    </button>
-                    <button
-                      type="button"
-                      className="history-btn restore"
+                      <Icons.Eye s={14} />
+                    </IconButton>
+                    <Button
+                      size="sm"
+                      mood="accent"
                       aria-label={`${describe(version)} 버전으로 되돌리기`}
                       disabled={writing}
                       onClick={() => setRestoring(version)}
                     >
                       되돌리기
-                    </button>
+                    </Button>
                   </div>
                   {open && <Preview articleId={articleId} versionId={id} />}
                 </div>

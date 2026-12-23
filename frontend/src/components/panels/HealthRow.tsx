@@ -1,19 +1,21 @@
 import type { CheckStatus, HealthCheck } from "../../types/health";
+import { Badge, type Tone } from "../common/Badge";
 
-const STATUS_LABELS: Record<CheckStatus, string> = {
-  ok: "정상",
-  warning: "주의",
-  error: "오류",
-  disabled: "설정 안 함",
+const STATUS: Readonly<Record<CheckStatus, { label: string; tone: Tone }>> = {
+  ok: { label: "정상", tone: "success" },
+  warning: { label: "주의", tone: "warn" },
+  error: { label: "오류", tone: "danger" },
+  disabled: { label: "설정 안 함", tone: "neutral" },
 };
 
 export function HealthRow({ label, check }: { label: string; check: HealthCheck }) {
+  const { label: status, tone } = STATUS[check.status];
   const details = [check.version, check.message, check.target].filter(Boolean);
   return (
     <div className="health-row">
       <div className="health-row-head">
         <span>{label}</span>
-        <span className={`sp-status-badge ${check.status}`}>{STATUS_LABELS[check.status]}</span>
+        <Badge tone={tone}>{status}</Badge>
       </div>
       {details.map((detail) => (
         <div key={detail} className="health-row-detail">{detail}</div>

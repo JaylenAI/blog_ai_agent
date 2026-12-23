@@ -3,9 +3,10 @@ import { reasonOf } from "../../../api/errors";
 import { errorMessageOf } from "../../../api/http";
 import { useToastStore } from "../../../stores/toast-store";
 import type { PublishKit, PublishKitDiagram, PublishKitImage } from "../../../types/publish";
+import { Button, IconButton } from "../../common/Button";
+import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
-import { EmptyState } from "../EmptyState";
 
 type Download = (url: string, name: string) => Promise<void>;
 
@@ -37,9 +38,10 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
     return (
       <EmptyState
         icon={<Icons.Eye s={28} w={1} />}
-        title="이미지 없음"
-        description="파이프라인 실행 시 이미지와 다이어그램이 자동 생성됩니다."
-      />
+        description="글을 만들 때 그림과 다이어그램을 함께 만듭니다."
+      >
+        그림이 없습니다
+      </EmptyState>
     );
   }
 
@@ -57,13 +59,13 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
                 loading="lazy"
               />
             </a>
-            <button
-              className="pk-copy-btn"
-              style={{ marginTop: 8 }}
+            <Button
+              size="sm"
+              icon={<Icons.ExternalLink s={13} />}
               onClick={() => download(kit.thumbnail_url!, "thumbnail.png")}
             >
-              <Icons.ExternalLink s={13} /> 다운로드
-            </button>
+              다운로드
+            </Button>
           </div>
         </>
       )}
@@ -109,21 +111,22 @@ function ImageCard({ image, download }: { image: PublishKitImage; download: Down
           {image.name}
         </span>
         {image.drawing_url && (
-          <button
-            className="pk-image-dl"
+          <Button
+            tone="ghost"
+            size="xs"
             onClick={() => download(image.drawing_url!, pngName(image.name))}
           >
             PNG
-          </button>
+          </Button>
         )}
-        <button
-          className="pk-image-dl"
+        <IconButton
+          size="xs"
+          label={`${image.name} 다운로드`}
           title="다운로드"
-          aria-label={`${image.name} 다운로드`}
           onClick={() => download(image.url, image.name)}
         >
           <Icons.ExternalLink s={12} />
-        </button>
+        </IconButton>
       </div>
     </div>
   );
@@ -143,21 +146,22 @@ function DiagramCard({
       <div className="pk-diagram-header">
         <span>{diagram.name}</span>
         {diagram.drawing_url && (
-          <button
-            className="pk-image-dl"
+          <Button
+            tone="ghost"
+            size="xs"
             onClick={() => download(diagram.drawing_url!, pngName(diagram.name))}
           >
             PNG
-          </button>
+          </Button>
         )}
-        <button
-          className="pk-meta-copy"
-          onClick={() => copyText(diagram.content, diagram.name)}
+        <IconButton
+          size="xs"
+          label={`${diagram.name} Mermaid 코드 복사`}
           title="Mermaid 코드 복사"
-          aria-label={`${diagram.name} Mermaid 코드 복사`}
+          onClick={() => copyText(diagram.content, diagram.name)}
         >
           <Icons.Share s={12} />
-        </button>
+        </IconButton>
       </div>
       {diagram.drawing_url ? (
         <img

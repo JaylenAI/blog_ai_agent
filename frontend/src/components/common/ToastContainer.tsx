@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { TOAST } from "../../constants/ui";
 import { useDialogStore } from "../../stores/dialog-store";
 import { useToastStore, type Toast } from "../../stores/toast-store";
+import { IconButton } from "./Button";
 import { Icons } from "./Icons";
 
 const ICONS: Record<Toast["type"], ReactNode> = {
@@ -34,14 +35,9 @@ export function ToastContainer() {
         <div key={toast.id} role={toast.type === "error" ? "alert" : "status"} className={`toast ${toast.type}`}>
           <span className="toast-icon">{ICONS[toast.type]}</span>
           <span className="toast-message">{toast.message}</span>
-          <button
-            type="button"
-            className="toast-close"
-            aria-label="알림 닫기"
-            onClick={() => removeToast(toast.id)}
-          >
+          <IconButton size="xs" label="알림 닫기" onClick={() => removeToast(toast.id)}>
             <Icons.X s={12} />
-          </button>
+          </IconButton>
         </div>
       ))}
     </div>,

@@ -1,8 +1,11 @@
 /* Error banner */
 .error-banner { flex-shrink: 0; padding: 8px 16px; overflow-wrap: anywhere; font-size: var(--fs-sm); background: var(--danger-soft); color: var(--danger); }
 
-/* Empty */
-.empty { text-align: center; padding: 32px 16px; color: var(--text-faint); font-size: var(--fs-sm); }
+/* 보여 줄 것이 없을 때 */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; color: var(--text-muted); }
+.empty-title { margin: 0; font-size: var(--fs-sm); }
+.empty-title:not(:only-child) { font-size: var(--fs-lg); font-weight: 600; color: var(--text-soft); }
+.empty-desc { margin: 0; max-width: 300px; font-size: var(--fs-sm); line-height: 1.5; }
 
 /* ===== Error Boundary ===== */
 .error-boundary {
@@ -55,18 +58,6 @@
 .error-state-msg {
   color: var(--danger);
 }
-.error-state-retry {
-  padding: 5px 14px;
-  border-radius: var(--radius);
-  background: var(--bg-sub);
-  border: 1px solid var(--border);
-  font-size: var(--fs-xs);
-  color: var(--text-soft);
-  transition: background-color var(--t-color);
-}
-.error-state-retry:hover {
-  background: var(--bg-hover);
-}
 /* 다른 내용 사이에 한 줄로 끼우는 모양 */
 .error-state.inline {
   flex-flow: row wrap; justify-content: flex-start; padding: 8px 0; text-align: left;
@@ -90,5 +81,3 @@
 .toast.success .toast-icon { color: var(--success); }
 .toast.error .toast-icon { color: var(--danger); }
 .toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.toast-close { display: inline-flex; padding: 4px; margin: -1px -4px 0 0; color: var(--text-muted); border-radius: var(--radius-xs); }
-.toast-close:hover { background: var(--bg-hover); color: var(--text); }

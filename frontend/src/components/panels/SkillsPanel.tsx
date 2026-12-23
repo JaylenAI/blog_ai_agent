@@ -34,7 +34,7 @@ const SKILLS = [
 export function SkillsPanel() {
   return (
     <div className="sp-skills">
-      <p className="sb-panel-note" style={{ marginBottom: 14 }}>
+      <p className="sb-panel-note">
         6 Stage 파이프라인 각 단계별 스킬 목록입니다.
       </p>
       {SKILLS.map((sk) => (

@@ -6,6 +6,7 @@
 .run-panel-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
 
 /* Pipeline timeline */
+.pl-stages { margin-bottom: 16px; }
 .pl-stage {
   position: relative; padding: 10px 12px 10px 36px;
   border-radius: var(--radius); margin-bottom: 4px; cursor: default;
@@ -33,11 +34,12 @@
 .pl-stage.gate .pl-icon { background: var(--bg-elev); border-color: var(--warn-fill); color: var(--warn); }
 .pl-stage.gate.passed .pl-icon { background: var(--success-fill); border-color: var(--success-fill); color: var(--on-fill); }
 
+.pl-num { font-size: var(--fs-xs); font-weight: 700; line-height: 1; }
 .pl-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text); display: flex; align-items: baseline; gap: 8px; }
 .pl-title .step { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-faint); font-weight: 500; }
 .pl-meta { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 2px; font-variant-numeric: tabular-nums; line-height: 1.5; }
-.pl-stage .pl-detail { display: none; margin-top: 10px; }
-.pl-stage.active .pl-detail { display: block; }
+.pl-detail { margin-top: 10px; }
+.pl-detail > .btn { width: 100%; }
 
 /* Librarian cards */
 .lib-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
@@ -78,11 +80,6 @@
   letter-spacing: 0.08em; color: var(--text-faint); margin-bottom: 6px;
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
 }
-.vl-section-title .pill {
-  text-transform: none; letter-spacing: 0; font-weight: 500; font-size: var(--fs-xs);
-  color: var(--text-muted); background: var(--bg-sub);
-  padding: 1px 6px; border-radius: var(--radius-full); white-space: nowrap;
-}
 .vl-row {
   display: flex; align-items: center; gap: 8px;
   padding: 5px 6px; border-radius: var(--radius-xs);
@@ -114,7 +111,6 @@
 .ref-body { min-width: 0; }
 .ref-title { font-size: var(--fs-sm); color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ref-source { font-size: var(--fs-xs); color: var(--text-muted); display: flex; align-items: center; gap: 4px; margin-top: 1px; }
-.ref-type { font-family: var(--font-mono); font-size: var(--fs-xs); background: var(--bg-sub); padding: 1px 5px; border-radius: var(--radius-xs); text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
 
 /* Streaming log */
 .log-stream {
@@ -135,18 +131,9 @@
 .history-info { flex: 1; min-width: 0; }
 .history-time { font-size: var(--fs-xs); font-weight: 500; }
 .history-meta { font-size: var(--fs-xs); color: var(--text-muted); }
-.history-actions { display: flex; gap: 4px; }
-.history-btn {
-  padding: 3px 8px; font-size: var(--fs-xs); border-radius: var(--radius-xs);
-  border: 1px solid var(--border); color: var(--text-muted);
-  display: inline-flex; align-items: center; gap: 3px;
-}
-.history-btn:hover { border-color: var(--accent); color: var(--accent); }
-.history-btn.restore { color: var(--accent); border-color: var(--accent-soft); }
-.history-btn.restore:hover { background: var(--accent-soft); }
+.history-actions { display: flex; align-items: center; gap: 4px; }
 .history-summary { margin: 0 0 10px; font-size: var(--fs-xs); color: var(--text-muted); }
 .history-summary strong { color: var(--text); }
-.history-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .history-preview {
   width: 100%; margin-top: 6px; padding: 8px;
   font-size: var(--fs-xs); line-height: 1.5; color: var(--text-muted);

@@ -1,3 +1,5 @@
+import { Button } from "./Button";
+
 interface ErrorStateProps {
   message?: string;
   onRetry?: () => void;
@@ -13,9 +15,9 @@ export function ErrorState({
     <div className={`error-state ${className}`} role="alert">
       <span className="error-state-msg">{message}</span>
       {onRetry && (
-        <button className="error-state-retry" onClick={onRetry}>
+        <Button size="sm" onClick={onRetry}>
           다시 시도
-        </button>
+        </Button>
       )}
     </div>
   );

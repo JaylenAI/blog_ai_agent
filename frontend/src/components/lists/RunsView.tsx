@@ -12,6 +12,7 @@ import { useArticleStore } from "../../stores/article-store";
 import { EMPTY_RUN_FILTER, useListStore } from "../../stores/list-store";
 import type { PipelineRunListItem, RunStatus } from "../../types/pipeline";
 import { ArticleLink } from "../common/ArticleLink";
+import { Button } from "../common/Button";
 import { ListNotice } from "../common/ListNotice";
 import { ListFrame } from "./ListFrame";
 import { StatusBadge } from "./StatusBadge";
@@ -55,16 +56,14 @@ export function RunsView() {
           groups.length > 0 ? (
             <>
               <p>조건에 맞는 실행이 없습니다</p>
-              <button type="button" className="btn subtle" onClick={() => filterRuns(EMPTY_RUN_FILTER)}>
-                조건 지우기
-              </button>
+              <Button onClick={() => filterRuns(EMPTY_RUN_FILTER)}>조건 지우기</Button>
             </>
           ) : (
             <>
               <p>아직 글을 만든 적이 없습니다</p>
-              <button type="button" className="btn primary" onClick={() => showArticle(null)}>
+              <Button tone="primary" onClick={() => showArticle(null)}>
                 새 글 만들기
-              </button>
+              </Button>
             </>
           )
         }
@@ -132,27 +131,25 @@ function RunAction({ run }: { run: PipelineRunListItem }) {
 
   if (CANCELLABLE.has(run.status)) {
     return (
-      <button
-        type="button"
-        className="btn subtle"
+      <Button
+        size="sm"
         aria-label={`「${run.article_title}」 실행 취소`}
         onClick={() => void cancel()}
       >
         취소
-      </button>
+      </Button>
     );
   }
   if (run.resumable) {
     return (
-      <button
-        type="button"
-        className="btn subtle"
+      <Button
+        size="sm"
         title="멈춘 단계부터 이어서 하기"
         aria-label={`「${run.article_title}」 이어서 하기`}
         onClick={() => void continueRun(run.article_id, run.id)}
       >
         이어서
-      </button>
+      </Button>
     );
   }
   return null;

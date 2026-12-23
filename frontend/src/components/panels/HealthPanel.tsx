@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useHealth } from "../../hooks/use-health";
 import type { HealthReport } from "../../types/health";
+import { Button } from "../common/Button";
 import { LoadedView } from "../common/LoadedView";
 
 interface HealthPanelProps {
@@ -18,14 +19,9 @@ export function HealthPanel({ what, note, children }: HealthPanelProps) {
       {({ checks }) => (
         <div className="sb-panel-info">
           {children(checks)}
-          <button
-            type="button"
-            className="btn subtle health-retry"
-            onClick={health.reload}
-            disabled={health.loading}
-          >
+          <Button onClick={health.reload} disabled={health.loading}>
             {health.loading ? "확인 중..." : "다시 확인"}
-          </button>
+          </Button>
           {note}
         </div>
       )}

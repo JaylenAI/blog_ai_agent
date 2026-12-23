@@ -13,13 +13,14 @@ import { useActiveRun } from "../../stores/pipeline-store";
 import { useProfileStore } from "../../stores/profile-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
+import { Button, IconButton } from "../common/Button";
 import { Icons } from "../common/Icons";
 import { Menu, type MenuAction } from "../common/Menu";
 
 type TopbarSize = "full" | "cozy" | "compact";
 
 interface TopbarAction extends MenuAction {
-  tone?: "accent" | "danger";
+  mood?: "accent" | "danger";
   /** 이만큼 넓으면 밖에 꺼내 둔다. 그보다 좁으면 「더 보기」 에 들어간다. */
   shownFrom: Exclude<TopbarSize, "compact">;
 }
@@ -52,45 +53,35 @@ export function Topbar() {
 
   return (
     <header ref={ref} className="topbar" data-size={size}>
-      <button
-        type="button"
-        className="icon-btn"
-        title="메뉴"
-        aria-label="메뉴 열고 닫기"
-        onClick={() => togglePanel("sidebar")}
-      >
+      <IconButton label="메뉴 열고 닫기" title="메뉴" onClick={() => togglePanel("sidebar")}>
         <Icons.Sidebar />
-      </button>
+      </IconButton>
       <Breadcrumb full={size === "full"} />
 
       <div className="topbar-right">
         <RunPill />
-        {inline.map(({ id, label, icon, tone, disabled, onSelect }) => (
-          <button
+        {inline.map(({ id, label, icon, mood, disabled, onSelect }) => (
+          <Button
             key={id}
-            type="button"
-            className={`icon-btn ${tone ?? ""}`.trim()}
+            tone="ghost"
+            size="sm"
+            mood={mood}
+            icon={icon}
             disabled={disabled}
             onClick={onSelect}
           >
-            {icon} {label}
-          </button>
+            {label}
+          </Button>
         ))}
         {writing && size === "compact" && (
-          <button
-            type="button"
-            className="icon-btn"
-            title="실행 정보"
-            aria-label="실행 정보"
-            onClick={() => togglePanel("run")}
-          >
+          <IconButton label="실행 정보" onClick={() => togglePanel("run")}>
             <Icons.Layers />
-          </button>
+          </IconButton>
         )}
         {writing && size !== "compact" && (
-          <button type="button" className="icon-btn primary" onClick={() => togglePanel("run")}>
+          <Button tone="primary" size="sm" onClick={() => togglePanel("run")}>
             실행 정보
-          </button>
+          </Button>
         )}
         {hidden.length > 0 && <Menu label="더 보기" actions={hidden} />}
       </div>
@@ -165,7 +156,7 @@ function useTopbarActions(): readonly TopbarAction[] {
       id: "retry",
       label: run.status === "failed" ? "재시도" : "이어서 하기",
       icon: <Icons.Sparkle s={13} />,
-      tone: "accent",
+      mood: "accent",
       shownFrom: "cozy",
       onSelect: () => void retryRun(articleId, runId),
     });
@@ -175,7 +166,7 @@ function useTopbarActions(): readonly TopbarAction[] {
       id: "cancel",
       label: "취소",
       icon: <Icons.X s={13} />,
-      tone: "danger",
+      mood: "danger",
       shownFrom: "cozy",
       onSelect: () => void cancelRun(articleId, runId),
     });

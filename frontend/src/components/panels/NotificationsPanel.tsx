@@ -4,6 +4,7 @@ import { formatClock } from "../../services/format-time";
 import { openRuns } from "../../services/lists";
 import { useNotificationStore, type Notification } from "../../stores/notification-store";
 import { useUIStore } from "../../stores/ui-store";
+import { EmptyState } from "../common/EmptyState";
 
 export function NotificationsPanel() {
   const notifications = useNotificationStore((s) => s.notifications);
@@ -23,7 +24,7 @@ export function NotificationsPanel() {
     setSidebarPanel(null);
   };
 
-  if (notifications.length === 0) return <div className="empty">알림이 없습니다</div>;
+  if (notifications.length === 0) return <EmptyState>알림이 없습니다</EmptyState>;
   return (
     <ul className="notifications">
       {notifications.map((n) => (

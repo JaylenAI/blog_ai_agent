@@ -4,6 +4,7 @@ import { articleTitle } from "../../stores/article-store";
 import { isDialogOpen } from "../../stores/dialog-store";
 import { useUIStore } from "../../stores/ui-store";
 import type { Article } from "../../types/article";
+import { Button } from "../common/Button";
 import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
 import { MarkdownEditor } from "./MarkdownEditor";
@@ -59,19 +60,18 @@ export function EditSession({ article, saved, draft }: EditSessionProps) {
     <section className="edit-session" aria-label="본문 편집">
       <div className="edit-bar">
         <h1 className="edit-title">{articleTitle(article)}</h1>
-        <button type="button" className="btn subtle" onClick={cancel} aria-label="편집 취소">
+        <Button onClick={cancel} aria-label="편집 취소">
           취소
-        </button>
-        <button
-          type="button"
-          className="btn primary"
+        </Button>
+        <Button
+          tone="primary"
+          icon={<Icons.Check s={12} w={2} />}
           onClick={() => void save()}
           disabled={saving}
           title="Ctrl+S"
         >
-          <Icons.Check s={12} w={2} />
           {saving ? "저장 중..." : "저장"}
-        </button>
+        </Button>
       </div>
       <MarkdownEditor
         value={draft}
