@@ -20,7 +20,9 @@
 .list-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: var(--fs-md); color: var(--text); }
 .list-filters .chips { flex: 1 1 100%; }
 .list-body { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--border); }
-.list-body[aria-busy="true"] .list-table { opacity: 0.6; transition: opacity 150ms ease 150ms; }
+/* 조건을 바꾸면 새 목록이 올 때까지 앞 목록을 흐리게 둔다. 금방 오면 보이지 않게 조금 뒤에. */
+.list-table { transition: opacity var(--t-color); }
+.list-body[data-stale] .list-table { opacity: 0.6; transition-delay: 150ms; }
 .list-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0;
   height: 52px; padding: 0 24px; border-top: 1px solid var(--border); background: var(--bg-sub);
@@ -44,6 +46,7 @@
 .status-badge[data-tone="review"] { --tone: var(--warn-fill); }
 .status-badge[data-tone="done"] { --tone: var(--success-fill); }
 .status-badge[data-tone="failed"] { --tone: var(--danger-fill); }
+.status-badge[data-changed] { animation: enter var(--t-enter); --from: translateY(4px); }
 /* 고르개는 투명하게 덮어 둔다. 줄 높이를 늘리지 않고도 넓게 누를 수 있다. */
 .status-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
 .status-pick::before { content: ""; position: absolute; inset: -5px -8px; border: 1px solid transparent; border-radius: var(--radius-sm); transition: border-color var(--t-color); }
@@ -86,6 +89,17 @@
   margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-muted);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
+/* 지우기로 한 줄 */
+.list-table .removing { background: var(--bg-sub); }
+.list-table .removing > td { padding-inline: 24px; }
+.undo-removal {
+  display: flex; align-items: center; gap: 8px 12px; min-width: 0;
+  font-size: var(--fs-sm); color: var(--text-muted); animation: enter var(--t-enter); --from: translateY(4px);
+}
+.undo-title { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; }
+.undo-phase { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-soft); }
+.undo-removal > .btn { flex-shrink: 0; }
+
 @container main (max-width: 880px) { .list-table :is(.col-kind, .col-stage) { display: none; } }
 
 /* 좁으면 표 대신 두 줄짜리 목록 */
@@ -107,6 +121,8 @@
 [data-shape="cards"] .list-table .col-date { grid-area: 2 / 3; }
 [data-shape="cards"] .list-table .col-number { grid-area: 2 / 4; }
 [data-shape="cards"] .list-table .col-actions { grid-area: 1 / 5 / 3 / 6; width: auto; padding: 0; }
+
+[data-shape="cards"] .list-table .removing > td { grid-area: 1 / 1 / 3 / 6; padding: 0 16px; }
 
 .filter-sheet { display: flex; flex-direction: column; align-items: flex-start; }
 .filter-sheet h3 { margin: 18px 0 8px; font-size: var(--fs-sm); font-weight: 600; }

@@ -4,6 +4,7 @@ import { RUN_KIND, RUN_STATUS, RUN_STATUS_GROUPS } from "../../constants/run-sta
 import { statusesOf } from "../../constants/status";
 import { LIST_VIEWS } from "../../constants/views";
 import { useListFrame, useSteadyPage } from "../../hooks/use-list-frame";
+import { useRowMotion } from "../../hooks/use-row-motion";
 import { useRunList } from "../../hooks/use-run-list";
 import { openArticle, showArticle } from "../../services/article-actions";
 import { formatDateTime, formatDuration } from "../../services/format-time";
@@ -75,6 +76,7 @@ export function RunsView() {
 }
 
 function RunTable({ runs }: { runs: readonly PipelineRunListItem[] }) {
+  const body = useRowMotion(runs);
   return (
     <table className="list-table">
       <thead>
@@ -90,7 +92,7 @@ function RunTable({ runs }: { runs: readonly PipelineRunListItem[] }) {
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody ref={body}>
         {runs.map((run) => (
           <tr key={run.id}>
             <td className="col-main">

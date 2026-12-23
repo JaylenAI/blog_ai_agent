@@ -53,7 +53,7 @@ export function ListFrame(props: ListFrameProps) {
         {tools}
       </header>
       <div className="list-filters">{filters}</div>
-      <div ref={attachBody} className="list-body" aria-busy={list.loading}>
+      <div ref={attachBody} className="list-body" aria-busy={list.loading} data-stale={list.stale || undefined}>
         {children}
       </div>
       <footer className="list-foot">
