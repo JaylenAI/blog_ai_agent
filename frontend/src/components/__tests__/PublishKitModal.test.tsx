@@ -221,6 +221,16 @@ describe("PublishKitModal", () => {
     expect(screen.getByText("AI")).toBeInTheDocument();
   });
 
+  it("says on the button that the copy is done", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { userAgent: "", clipboard: { writeText } });
+    render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
+    fireEvent.click(await screen.findByRole("button", { name: "복사" }));
+    expect(await screen.findByRole("button", { name: "복사했습니다" })).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(mockKit.markdown);
+    vi.unstubAllGlobals();
+  });
+
   it("says why the kit could not be read", async () => {
     mockGet.mockRejectedValue(new Error("서버가 응답하지 않습니다"));
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
@@ -258,7 +268,7 @@ describe("PublishKitModal", () => {
 
       finish({ drawn: 1, failed: 1 });
       expect(await screen.findByText("<h1>테스트</h1>")).toBeInTheDocument();
-      expect(screen.getByRole("status")).toHaveTextContent("다이어그램 1개는");
+      expect(screen.getByText(/다이어그램 1개는/)).toBeInTheDocument();
       expect(mockGet).toHaveBeenCalledTimes(2);
     });
 

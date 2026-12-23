@@ -54,6 +54,16 @@ test.describe("사이드바 내비게이션", () => {
     await asked;
     await expect(page.locator(".sidebar mark", { hasText: "MCP" }).first()).toBeVisible();
   });
+
+  test("Ctrl K 로 화면을 찾아 연다", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".sidebar").getByText("MCP 서버 구축")).toBeVisible();
+    await page.keyboard.press("Control+k");
+    await page.getByRole("combobox", { name: "글이나 화면 찾기" }).fill("보관함");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/view=library/);
+    await expect(page.locator(".quick-open")).toHaveCount(0);
+  });
 });
 
 test.describe("테마 전환", () => {

@@ -56,6 +56,22 @@ describe("PublicationBar", () => {
     expect(input).toHaveValue("https://me.tistory.com/");
   });
 
+  it("기록을 지워도 적었던 주소를 남긴다", async () => {
+    const cleared = makeArticle({ status: "ready", published_url: "" });
+    vi.spyOn(api.articles, "clearPublication").mockResolvedValue({
+      success: true,
+      data: { article: cleared, obsidian_error: "" },
+    });
+    const published = kit({ status: "published", published_url: URL });
+    const { rerender } = render(
+      <PublicationBar articleId={1} kit={published} onChange={() => rerenderCleared()} />,
+    );
+    const rerenderCleared = () =>
+      rerender(<PublicationBar articleId={1} kit={kit()} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "기록 지우기" }));
+    expect(await screen.findByLabelText("Tistory에 올린 글 주소")).toHaveValue(URL);
+  });
+
   it("이미 적은 글은 주소를 링크로 보여 준다", () => {
     render(
       <PublicationBar
