@@ -122,7 +122,7 @@ describe("Editor", () => {
     fireEvent.click(screen.getByLabelText("편집"));
     expect(screen.getByRole("textbox")).toHaveValue("# Content");
     expect(screen.getByLabelText("편집 취소")).toBeInTheDocument();
-    expect(screen.getByLabelText("저장")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "저장" })).toBeInTheDocument();
   });
 
   it("closes without asking when nothing changed", () => {
@@ -153,7 +153,7 @@ describe("Editor", () => {
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByLabelText("편집"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
-    fireEvent.click(screen.getByLabelText("저장"));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
     await waitFor(() => {
       expect(api.articles.updateContent).toHaveBeenCalledWith(1, "# Updated");
@@ -172,7 +172,7 @@ describe("Editor", () => {
     render(<Editor article={baseArticle} />);
     fireEvent.click(screen.getByLabelText("편집"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "# Updated" } });
-    fireEvent.click(screen.getByLabelText("저장"));
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
 
     await waitFor(() => {
       expect(useToastStore.getState().toasts.at(-1)?.message).toContain("디스크 공간 부족");
