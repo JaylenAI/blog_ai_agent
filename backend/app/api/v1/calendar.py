@@ -29,7 +29,6 @@ class CalendarEntry(BaseModel):
 async def get_calendar(
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[list[CalendarEntry]]:
-    articles, _total = await service.list_all(limit=100, offset=0)
     entries = [
         CalendarEntry(
             article_id=a.id,
@@ -39,7 +38,7 @@ async def get_calendar(
             scheduled_at=a.scheduled_at,
             published_at=a.published_at,
         )
-        for a in articles
+        for a in await service.find_dated()
     ]
     return ApiResponse(success=True, data=entries)
 

@@ -19,6 +19,7 @@ from app.models.webhook import WebhookEvent
 from app.pipeline.base import PipelineEvent, StageInput
 from app.pipeline.orchestrator import PipelineOrchestrator
 from app.pipeline.plan import build_stages
+from app.services.article_index import ArticleIndex
 from app.services.article_metadata import sync_from_files
 from app.services.user_settings import UserSettings
 from app.services.webhook_service import WebhookService
@@ -44,6 +45,7 @@ class RunExecutor:
         self._claude = claude
         self._fm = file_manager
         self._user_settings = user_settings or UserSettings()
+        self._index = ArticleIndex(session, file_manager)
         self._validations = ValidationRepository(session)
         self._webhooks = WebhookService(WebhookRepository(session))
 
@@ -78,6 +80,7 @@ class RunExecutor:
 
     async def _settle(self, article: Article, run: PipelineRun, event: PipelineEvent) -> None:
         sync_from_files(article, self._fm)
+        await self._index.refresh(article)
         await self._session.commit()
         if run.kind != RunKind.ARTICLE:
             return
