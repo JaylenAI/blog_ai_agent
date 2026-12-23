@@ -30,6 +30,7 @@ export const MOCK_ARTICLE = {
   thumbnail_path: "",
   created_at: "2026-05-21T00:00:00",
   updated_at: "2026-05-21T00:00:00",
+  excerpt: null,
 };
 
 export const SSE_EVENTS = {
@@ -52,7 +53,7 @@ export async function mockArticleAPIs(page: Page) {
       contentType: "application/json",
       body: JSON.stringify({
         success: true,
-        data: { items: [], total: 0, page: 1, limit: 20 },
+        data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
       }),
     }),
   );

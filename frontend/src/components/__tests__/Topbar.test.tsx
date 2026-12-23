@@ -70,7 +70,7 @@ describe("Topbar", () => {
 
   it("activeArticle이 있을 때 제목을 breadcrumb에 표시한다", () => {
     const article = makeArticle({ title: "React 심층분석" });
-    useArticleStore.setState({ activeArticle: article, articles: [article] });
+    useArticleStore.setState({ activeArticle: article });
 
     render(<Topbar />);
     expect(screen.getByText("React 심층분석")).toBeInTheDocument();
