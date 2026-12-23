@@ -4,9 +4,9 @@ import { errorMessageOf } from "../../../api/http";
 import { useToastStore } from "../../../stores/toast-store";
 import type { PublishKit, PublishKitDiagram, PublishKitImage } from "../../../types/publish";
 import { Button, IconButton } from "../../common/Button";
+import { CopyButton } from "../../common/CopyButton";
 import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
-import type { CopyText } from "../copy-text";
 
 type Download = (url: string, name: string) => Promise<void>;
 
@@ -14,7 +14,7 @@ function pngName(name: string): string {
   return `${name.replace(/\.[^.]+$/, "")}.png`;
 }
 
-export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyText }) {
+export function ImagesTab({ kit }: { kit: PublishKit }) {
   const addToast = useToastStore((s) => s.addToast);
 
   const download = useCallback<Download>(
@@ -61,7 +61,7 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
             </a>
             <Button
               size="sm"
-              icon={<Icons.ExternalLink s={13} />}
+              icon={<Icons.Download s={13} />}
               onClick={() => download(kit.thumbnail_url!, "thumbnail.png")}
             >
               다운로드
@@ -86,12 +86,7 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
           <div className="pk-images-section-title">다이어그램 ({kit.diagrams.length})</div>
           <div className="pk-diagrams-list">
             {kit.diagrams.map((diagram) => (
-              <DiagramCard
-                key={diagram.name}
-                diagram={diagram}
-                download={download}
-                copyText={copyText}
-              />
+              <DiagramCard key={diagram.name} diagram={diagram} download={download} />
             ))}
           </div>
         </>
@@ -125,22 +120,14 @@ function ImageCard({ image, download }: { image: PublishKitImage; download: Down
           tip="다운로드"
           onClick={() => download(image.url, image.name)}
         >
-          <Icons.ExternalLink s={12} />
+          <Icons.Download s={12} />
         </IconButton>
       </div>
     </div>
   );
 }
 
-function DiagramCard({
-  diagram,
-  download,
-  copyText,
-}: {
-  diagram: PublishKitDiagram;
-  download: Download;
-  copyText: CopyText;
-}) {
+function DiagramCard({ diagram, download }: { diagram: PublishKitDiagram; download: Download }) {
   return (
     <div className="pk-diagram-card">
       <div className="pk-diagram-header">
@@ -154,14 +141,7 @@ function DiagramCard({
             PNG
           </Button>
         )}
-        <IconButton
-          size="xs"
-          label={`${diagram.name} Mermaid 코드 복사`}
-          tip="Mermaid 코드 복사"
-          onClick={() => copyText(diagram.content, diagram.name)}
-        >
-          <Icons.Share s={12} />
-        </IconButton>
+        <CopyButton text={diagram.content} name={`${diagram.name} Mermaid 코드`} />
       </div>
       {diagram.drawing_url ? (
         <img
