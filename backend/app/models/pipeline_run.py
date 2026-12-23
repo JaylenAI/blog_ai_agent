@@ -87,7 +87,7 @@ class PipelineRun(TimestampMixin, Base):
     format_selected: Mapped[bool] = mapped_column(default=False)
     retry_count: Mapped[int] = mapped_column(default=0)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
-    stage_durations: Mapped[dict] = mapped_column(JSON, default=dict)
+    stage_durations: Mapped[dict[str, float]] = mapped_column(JSON, default=dict)
 
     article: Mapped[Article] = relationship(back_populates="pipeline_runs")
     validations: Mapped[list[Validation]] = relationship(

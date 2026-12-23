@@ -3,6 +3,7 @@
 import json
 import shutil
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,7 +44,7 @@ async def adopt_legacy_webhooks(session: AsyncSession, legacy_dir: Path = LEGACY
     logger.info("예전 위치의 웹훅 %d개를 가져왔습니다: %s", len(hooks), source)
 
 
-def _to_webhook(item: dict) -> Webhook:
+def _to_webhook(item: dict[str, Any]) -> Webhook:
     known = set(WebhookEvent)
     return Webhook(
         url=item["url"],

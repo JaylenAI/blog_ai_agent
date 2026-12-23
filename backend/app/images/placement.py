@@ -3,6 +3,7 @@
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 _FENCE = "```"
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*$")
@@ -31,7 +32,7 @@ class _Block:
         return self.text.startswith("## ")
 
 
-def place_images(content: str, images: Sequence[dict]) -> str:
+def place_images(content: str, images: Sequence[dict[str, Any]]) -> str:
     """제목 바로 다음 덩어리 뒤에 그림을 넣는다. 맞는 제목이 없으면 마지막 절에 넣는다."""
     blocks = list(_blocks(content))
     if not blocks:
@@ -94,7 +95,7 @@ def _without_number(heading: str) -> str:
     return _LEADING_NUMBER.sub("", _plain(heading))
 
 
-def _reference(image: dict) -> str:
+def _reference(image: dict[str, Any]) -> str:
     """그림을 부르는 마크다운. 설명에 대괄호나 줄바꿈이 있으면 문법이 깨진다."""
     alt = " ".join(str(image.get("alt") or image["filename"]).split()).translate(_BREAKS_ALT)
     return f"![{alt}](images/{image['filename']})"

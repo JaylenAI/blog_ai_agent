@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from typing import Any
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.image_generator import ImageGeneratorPrompt
@@ -29,7 +30,7 @@ class ImageGenerator:
 
     async def plan_images(
         self, slug: str, content: str, topic: str, *, drafts: Drafts, max_images: int
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         prompt = self._planner.render(content=content, topic=topic, max_images=max_images)
         if saved := drafts.find(prompt):
             images = json.loads(saved)
@@ -39,7 +40,7 @@ class ImageGenerator:
             )
             images = response.get("images", [])
             drafts.keep(prompt, json.dumps(images, ensure_ascii=False))
-        plan: list[dict] = []
+        plan: list[dict[str, Any]] = []
         for spec in images[:max_images]:
             taken = {item["filename"] for item in plan}
             plan.append({**spec, "filename": _file_name(str(spec.get("filename", "")), taken)})
@@ -48,8 +49,8 @@ class ImageGenerator:
         return plan
 
     async def generate_image(
-        self, slug: str, spec: dict, topic: str, *, drafts: Drafts
-    ) -> dict:
+        self, slug: str, spec: dict[str, Any], topic: str, *, drafts: Drafts
+    ) -> dict[str, Any]:
         filename = spec["filename"]
         result = {
             "filename": filename,
@@ -76,7 +77,7 @@ class ImageGenerator:
 
     async def generate_all(
         self, slug: str, content: str, topic: str, *, drafts: Drafts, max_images: int
-    ) -> list[dict]:
+    ) -> list[dict[str, Any]]:
         plan = await self.plan_images(
             slug, content, topic, drafts=drafts, max_images=max_images
         )
