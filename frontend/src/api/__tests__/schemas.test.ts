@@ -199,14 +199,15 @@ describe("BlogFormatSchema", () => {
       name_en: "Concept",
       description: "개념 해설",
       icon: "📚",
-      section_count_min: 7,
-      section_count_max: 9,
-      char_count_standard: [6000, 8000] as [number, number],
+      plans: {
+        standard: { chars: [6000, 8000], sections: { min: 7, max: 9 } },
+        long: { chars: [10000, 13000], sections: { min: 9, max: 11 } },
+      },
     };
     expect(BlogFormatSchema.parse(format).id).toBe("concept");
   });
 
-  it("rejects invalid char_count_standard (not tuple)", () => {
+  it("rejects a format without a long plan", () => {
     expect(() =>
       BlogFormatSchema.parse({
         id: "x",
@@ -214,9 +215,7 @@ describe("BlogFormatSchema", () => {
         name_en: "x",
         description: "",
         icon: "",
-        section_count_min: 1,
-        section_count_max: 2,
-        char_count_standard: [1000],
+        plans: { standard: { chars: [1000, 2000], sections: { min: 1, max: 2 } } },
       }),
     ).toThrow();
   });
@@ -287,7 +286,6 @@ describe("ObsidianSettingsSchema", () => {
 describe("GeneralSettingsSchema", () => {
   it("accepts valid settings", () => {
     const s = {
-      tistory_blog_url: "https://jaylenhan.tistory.com",
       stage_timeout: 600,
       image_generation_enabled: true,
       max_images_per_article: 10,

@@ -111,7 +111,7 @@ describe("Sidebar", () => {
     render(<Sidebar />);
     expect(screen.getByText("B")).toBeInTheDocument();
     expect(screen.getByText("Blog Agent")).toBeInTheDocument();
-    expect(screen.getByText("v0.4")).toBeInTheDocument();
+    expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
   });
 
   it("아티클 목록을 렌더링한다", () => {
