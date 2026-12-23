@@ -6,6 +6,7 @@ import { TOPBAR_MIN_WIDTH } from "../../constants/layout";
 import { useElementWidth } from "../../hooks/use-element-width";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
 import { canResume, isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
+import { chooseTheme } from "../../services/theme";
 import { articleTitle, useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useProfileStore } from "../../stores/profile-store";
@@ -147,7 +148,6 @@ function useTopbarActions(): readonly TopbarAction[] {
   const articleId = useArticleStore((s) => s.activeArticle?.id);
   const hasContent = useArticleStore((s) => Boolean(s.articleContent));
   const theme = useUIStore((s) => s.theme);
-  const setTheme = useUIStore((s) => s.setTheme);
   const setPublishKitOpen = useUIStore((s) => s.setPublishKitOpen);
   const run = useActiveRun();
   const { runId } = run;
@@ -206,7 +206,7 @@ function useTopbarActions(): readonly TopbarAction[] {
       label: theme === "light" ? "어둡게" : "밝게",
       icon: theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />,
       shownFrom: "full",
-      onSelect: () => setTheme(theme === "light" ? "dark" : "light"),
+      onSelect: () => chooseTheme(theme === "light" ? "dark" : "light"),
     },
   );
   return actions;
