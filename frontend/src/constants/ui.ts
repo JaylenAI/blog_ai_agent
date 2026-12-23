@@ -24,6 +24,12 @@ export const ARTICLE_LIST = {
   INDEXING_REFRESH_MS: 3_000,
 } as const;
 
+export const QUICK_OPEN = {
+  KEY: "k",
+  /** 한 번에 보여 주는 글 수. */
+  ARTICLES: 6,
+} as const;
+
 export const PIPELINE = {
   MAX_EVENTS: 500,
   /** 서버는 5초마다 신호를 보낸다. 이만큼 조용하면 끊긴 것으로 본다. */
@@ -38,6 +44,9 @@ export const PIPELINE = {
 
 /** 이보다 빨리 끝나는 일에는 기다리라는 표시를 하지 않는다. */
 export const LOADING_NOTICE_MS = 150;
+
+/** 복사 단추에 「복사했습니다」 를 보여 두는 시간. */
+export const COPIED_NOTE_MS = 2_000;
 
 /** 글을 지우기로 하고 정말 지울 때까지. 그동안 되돌릴 수 있다. */
 export const REMOVAL_DELAY_MS = 5_000;
