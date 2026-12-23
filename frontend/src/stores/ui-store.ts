@@ -1,19 +1,9 @@
 import { create } from "zustand";
 import { DOCKED_SIDES, type LayoutMode, type PanelSide } from "../constants/layout";
+import type { SidebarPanel } from "../constants/panels";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 export type RunPanelTab = "pipeline" | "references" | "validation" | "history";
-export type SidebarPanel =
-  | "notifications"
-  | "dashboard"
-  | "pipelines"
-  | "subagents"
-  | "skills"
-  | "eval"
-  | "style-guide"
-  | "tistory"
-  | "mcp"
-  | "settings";
 
 interface UIState {
   layout: LayoutMode;
@@ -61,7 +51,7 @@ export const useUIStore = create<UIState>((set) => ({
   docked: { sidebar: true, run: true },
   drawer: null,
   runPanelTab: "pipeline",
-  theme: (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light") as Theme,
+  theme: "light",
   sidebarPanel: null,
   publishKitOpen: false,
   editDrafts: {},

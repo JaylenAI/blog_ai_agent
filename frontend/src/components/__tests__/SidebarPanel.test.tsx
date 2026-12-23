@@ -37,7 +37,7 @@ describe("SidebarPanel", () => {
   });
 
   it("pipelines 패널을 올바르게 렌더링한다", () => {
-    useUIStore.setState({ sidebarPanel: "pipelines" });
+    useUIStore.setState({ sidebarPanel: "runs" });
 
     render(<SidebarPanel />);
     expect(screen.getByText("파이프라인 실행 이력")).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe("SidebarPanel", () => {
   });
 
   it("패널 본문 클릭 시 닫히지 않는다", () => {
-    useUIStore.setState({ sidebarPanel: "skills" });
+    useUIStore.setState({ sidebarPanel: "stages" });
 
     render(<SidebarPanel />);
 
@@ -92,7 +92,7 @@ describe("SidebarPanel", () => {
   });
 
   it("Escape 키로 패널이 닫힌다", () => {
-    useUIStore.setState({ sidebarPanel: "eval" });
+    useUIStore.setState({ sidebarPanel: "checks" });
 
     render(<SidebarPanel />);
     expect(screen.getByText("자동 검증 항목")).toBeInTheDocument();

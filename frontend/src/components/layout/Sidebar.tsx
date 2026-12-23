@@ -121,17 +121,17 @@ export function Sidebar() {
 
         <div className="sb-section">
           <div className="sb-section-title">자동화</div>
-          <SbRow icon={<Icons.Layers />} label="실행 이력" onClick={() => openPanel("pipelines")} />
-          <SbRow icon={<Icons.Bot />} label="자료 조사원" onClick={() => openPanel("subagents")} />
-          <SbRow icon={<Icons.Sparkle />} label="글 작성 단계" onClick={() => openPanel("skills")} />
-          <SbRow icon={<Icons.Beaker />} label="자동 검증 항목" onClick={() => openPanel("eval")} />
+          <SbRow icon={<Icons.Layers />} label="실행 이력" onClick={() => openPanel("runs")} />
+          <SbRow icon={<Icons.Bot />} label="자료 조사원" onClick={() => openPanel("librarians")} />
+          <SbRow icon={<Icons.Sparkle />} label="글 작성 단계" onClick={() => openPanel("stages")} />
+          <SbRow icon={<Icons.Beaker />} label="자동 검증 항목" onClick={() => openPanel("checks")} />
         </div>
 
         <div className="sb-section">
           <div className="sb-section-title">설정</div>
           <SbRow icon={<Icons.Hash />} label="글쓰기 규칙" onClick={() => openPanel("style-guide")} />
           <SbRow icon={<Icons.Globe />} label="Tistory 연결" onClick={() => openPanel("tistory")} />
-          <SbRow icon={<Icons.CheckCircle />} label="시스템 상태" onClick={() => openPanel("mcp")} />
+          <SbRow icon={<Icons.CheckCircle />} label="시스템 상태" onClick={() => openPanel("health")} />
           <SbRow icon={<Icons.Cog />} label="종합 설정" onClick={() => openPanel("settings")} />
         </div>
       </div>

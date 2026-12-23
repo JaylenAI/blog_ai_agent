@@ -1,13 +1,13 @@
 import { Suspense, useEffect } from "react";
 import { reasonOf } from "../../api/errors";
 import { useArticleContent } from "../../hooks/use-article-content";
-import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
+import { openAddressedArticle } from "../../services/article-actions";
 import { lazyPart } from "../../services/lazy-part";
+import { restoreArticleRun } from "../../services/pipeline/restore";
 import { startArticle, type StartOptions } from "../../services/pipeline/run-actions";
 import { loadValidations } from "../../services/pipeline/validations";
-import { useArticleStore } from "../../stores/article-store";
+import { useArticleStore, type OpeningArticle } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
-import { useProfileStore } from "../../stores/profile-store";
 import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
 import { Dialog, DialogHeader } from "../common/Dialog";
@@ -53,18 +53,6 @@ async function handleStart(options: StartOptions): Promise<void> {
 }
 
 export function AppShell() {
-  const theme = useUIStore((s) => s.theme);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
-  useRestorePipeline();
-
-  const loadProfile = useProfileStore((s) => s.load);
-  useEffect(() => {
-    loadProfile().catch((err: unknown) => toastError("프로필을 불러오지 못했습니다", err));
-  }, [loadProfile]);
-
   return (
     <div className="app">
       <SidePanel side="sidebar" label="메뉴" className="sidebar">
@@ -103,14 +91,19 @@ function RunError() {
 /** 연 글, 또는 새 글을 시작하는 화면. */
 function MainView() {
   const article = useArticleStore((s) => s.activeArticle);
+  const opening = useArticleStore((s) => s.opening);
   const articleId = article?.id;
   const content = useArticleContent(articleId);
 
   useEffect(() => {
-    if (articleId !== undefined) void loadValidations(articleId);
+    if (articleId === undefined) return;
+    void loadValidations(articleId);
+    restoreArticleRun(articleId).catch((err: unknown) =>
+      toastError("진행 상황을 불러오지 못했습니다", err),
+    );
   }, [articleId]);
 
-  if (!article) return <Launcher onStart={handleStart} />;
+  if (!article) return opening ? <OpeningView {...opening} /> : <Launcher onStart={handleStart} />;
   if (content.loading) return <LoadingSpinner message="콘텐츠 불러오는 중..." />;
   if (content.failure !== null) {
     return (
@@ -126,6 +119,17 @@ function MainView() {
         <Editor article={article} />
       </Suspense>
     </ErrorBoundary>
+  );
+}
+
+/** 주소에 적힌 글을 여는 중이거나, 열지 못한 화면. */
+function OpeningView({ id, failure }: OpeningArticle) {
+  if (failure === null) return <LoadingSpinner message="글을 여는 중..." />;
+  return (
+    <ErrorState
+      message={`글을 열지 못했습니다: ${failure}`}
+      onRetry={() => void openAddressedArticle(id)}
+    />
   );
 }
 

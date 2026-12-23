@@ -1,24 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
-import { useRestorePipeline } from "../use-restore-pipeline";
-import { useArticleStore } from "../../stores/article-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { waitFor } from "@testing-library/react";
+import { openWaitingGate, restoreActiveRuns, restoreArticleRun } from "../restore";
+import { useArticleStore } from "../../../stores/article-store";
+import { usePipelineStore } from "../../../stores/pipeline-store";
 import {
   makeArticle,
   makeEvent,
   makeServerRun,
   resetRunStores,
   sseResponse,
-} from "../../test/run-fixtures";
-import type { PipelineEvent, PipelineRun } from "../../types/pipeline";
+} from "../../../test/run-fixtures";
+import type { PipelineEvent, PipelineRun } from "../../../types/pipeline";
 
-vi.mock("../../api/client", () => ({
+vi.mock("../../../api/client", () => ({
   api: {
     pipeline: { getActiveRuns: vi.fn(), getLog: vi.fn(), listRuns: vi.fn(), getRun: vi.fn() },
     articles: { get: vi.fn(), getContent: vi.fn(), getValidations: vi.fn() },
   },
 }));
-import { api } from "../../api/client";
+import { api } from "../../../api/client";
 
 const fetchMock = vi.fn();
 const runs = () => usePipelineStore.getState().runs;
@@ -36,7 +36,7 @@ function serverHas(active: PipelineRun[], events: PipelineEvent[] = [], past: Pi
   }));
 }
 
-describe("useRestorePipeline", () => {
+describe("restore", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetRunStores();
@@ -44,10 +44,10 @@ describe("useRestorePipeline", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("도는 실행이 없으면 글을 열지 않는다", async () => {
-    serverHas([]);
-    renderHook(() => useRestorePipeline());
-    await waitFor(() => expect(api.pipeline.getActiveRuns).toHaveBeenCalledOnce());
+  it("되살린 실행을 돌려주되 글을 대신 열지는 않는다", async () => {
+    serverHas([makeServerRun({ id: 10, article_id: 2, current_stage: "gate_one", status: "paused" })]);
+    expect((await restoreActiveRuns()).map((run) => run.id)).toEqual([10]);
+    expect(runs()[2]).toMatchObject({ runId: 10, status: "paused" });
     expect(useArticleStore.getState().activeArticle).toBeNull();
   });
 
@@ -57,36 +57,41 @@ describe("useRestorePipeline", () => {
     serverHas([makeServerRun({ id: 5, article_id: 3, current_stage: "researcher" })], [started]);
     fetchMock.mockResolvedValue(sseResponse([waiting]));
 
-    renderHook(() => useRestorePipeline());
+    await restoreActiveRuns();
 
     await waitFor(() => expect(runs()[3]).toMatchObject({ runId: 5, status: "paused" }));
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/pipeline/runs/5/events?after=7");
     expect(runs()[3]?.events.map((e) => e.id)).toEqual([7, 8]);
   });
 
-  it.each(["gate_one", "gate_two"] as const)("%s 검수를 기다리면 검수 창을 연다", async (gate) => {
-    serverHas([makeServerRun({ id: 10, article_id: 2, current_stage: gate, status: "paused" })]);
-    renderHook(() => useRestorePipeline());
-    await waitFor(() =>
-      expect(useArticleStore.getState().gateModal).toEqual({ gate, runId: 10, articleId: 2 }),
-    );
-    expect(useArticleStore.getState().activeArticle?.id).toBe(2);
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("같은 실행을 두 곳에서 되살려도 한 번만 읽고 한 번만 듣는다", async () => {
+    const run = makeServerRun({ id: 5, article_id: 3, current_stage: "researcher" });
+    serverHas([run], [], [run]);
+    fetchMock.mockResolvedValue(sseResponse([]));
+    await Promise.all([restoreActiveRuns(), restoreArticleRun(3)]);
+    expect(api.pipeline.getLog).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it("글을 열면 그 글의 멈춘 실행을 되살린다", async () => {
+  it.each(["gate_one", "gate_two"] as const)("%s 검수를 기다리면 검수 창을 연다", async (gate) => {
+    serverHas([makeServerRun({ id: 10, article_id: 2, current_stage: gate, status: "paused" })]);
+    await restoreActiveRuns();
+    openWaitingGate(2);
+    expect(useArticleStore.getState().gateModal).toEqual({ gate, runId: 10, articleId: 2 });
+  });
+
+  it("검수를 기다리지 않으면 창을 열지 않는다", async () => {
+    serverHas([], [], [makeServerRun({ id: 11, article_id: 6, status: "interrupted" })]);
+    await restoreArticleRun(6);
+    openWaitingGate(6);
+    expect(useArticleStore.getState().gateModal).toBeNull();
+  });
+
+  it("글의 마지막 실행을 되살리고, 검증만 한 실행은 건너뛴다", async () => {
     const check = makeServerRun({ id: 12, article_id: 6, kind: "validation", status: "completed" });
     const stopped = makeServerRun({ id: 11, article_id: 6, status: "interrupted" });
     serverHas([], [], [check, stopped]);
-    renderHook(() => useRestorePipeline());
-    useArticleStore.setState({ activeArticle: makeArticle({ id: 6 }) });
-    await waitFor(() => expect(runs()[6]).toMatchObject({ runId: 11, status: "interrupted" }));
-  });
-
-  it("서버가 답하지 않아도 화면은 멈추지 않는다", async () => {
-    vi.mocked(api.pipeline.getActiveRuns).mockRejectedValueOnce(new Error("network"));
-    renderHook(() => useRestorePipeline());
-    await waitFor(() => expect(api.pipeline.getActiveRuns).toHaveBeenCalledOnce());
-    expect(runs()).toEqual({});
+    await restoreArticleRun(6);
+    expect(runs()[6]).toMatchObject({ runId: 11, status: "interrupted" });
   });
 });

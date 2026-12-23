@@ -1,5 +1,7 @@
-import { LAYOUT_MIN_WIDTH, type LayoutMode } from "../constants/layout";
+import { LAYOUT_MIN_WIDTH, type LayoutMode, type PanelSide } from "../constants/layout";
+import { STORAGE_KEYS } from "../constants/storage";
 import { useUIStore } from "../stores/ui-store";
+import { readSaved, save } from "./saved";
 
 const QUERIES = (Object.entries(LAYOUT_MIN_WIDTH) as [LayoutMode, number][])
   .sort(([, a], [, b]) => b - a)
@@ -11,8 +13,20 @@ function apply(): void {
   useUIStore.getState().setLayout(mode);
 }
 
+/** 접어 둔 옆 칸은 다음에 열 때도 접혀 있다. */
+function keepDocked(): void {
+  const saved = readSaved(STORAGE_KEYS.docked) as Partial<Record<PanelSide, unknown>> | null;
+  useUIStore.setState({
+    docked: { sidebar: saved?.sidebar !== false, run: saved?.run !== false },
+  });
+  useUIStore.subscribe((now, before) => {
+    if (now.docked !== before.docked) save(STORAGE_KEYS.docked, now.docked);
+  });
+}
+
 /** 화면 폭에 맞는 배치를 정하고, 폭이 바뀌면 다시 정한다. 처음 그리기 전에 부른다. */
 export function watchLayout(): void {
+  keepDocked();
   for (const { query } of QUERIES) query.addEventListener("change", apply);
   apply();
 }

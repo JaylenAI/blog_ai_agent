@@ -18,7 +18,7 @@ export function NotificationsPanel() {
 
   const open = ({ articleId }: Notification) => {
     if (articleId) void openArticle(articleId);
-    setSidebarPanel(articleId ? null : "pipelines");
+    setSidebarPanel(articleId ? null : "runs");
   };
 
   if (notifications.length === 0) return <div className="empty">알림이 없습니다</div>;
