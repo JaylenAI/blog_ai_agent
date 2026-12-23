@@ -60,7 +60,6 @@ class Settings(BaseSettings):
     image_generation_enabled: bool = True
     image_generation_timeout: int = 120
     max_images_per_article: int = 4
-    image_allowed_tools: str = "Write,Bash"
 
     # 배경을 비우면 흰 스킨에서 글자가 보이지 않는다. 다른 그림과 같은 바탕을 깐다.
     diagram_theme: str = "dark"

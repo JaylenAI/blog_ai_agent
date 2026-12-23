@@ -1,6 +1,6 @@
 import asyncio
 import json
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass
 
 from app.claude.parser import StreamEvent, extract_json, parse_stream_line
@@ -8,6 +8,10 @@ from app.config import settings
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+# 사용자가 자기 Claude Code 에 붙여 둔 지침 · 훅 · MCP 서버를 불러오지 않는다. 글마다 수만
+# 토큰이 더 들고, 외부 문서를 읽는 단계에 글쓰기와 상관없는 도구까지 열린다.
+ISOLATION_ARGS = ("--safe-mode", "--no-session-persistence")
 
 DEFAULT_TIMEOUT = 300
 MAX_RETRIES = 2
@@ -36,32 +40,29 @@ class ClaudeClient:
     def _build_args(
         self,
         prompt: str,
-        *,
-        allowed_tools: list[str] | None = None,
-        add_dir: str | None = None,
+        tools: Sequence[str] = (),
     ) -> list[str]:
+        """tools 에 적은 도구만 준다. 비우면 글자로 답하는 것 말고는 아무것도 할 수 없다."""
+        names = ",".join(tools)
         args = [
             self._cli_path,
             "-p", prompt,
             "--output-format", "stream-json",
             "--verbose",
+            *ISOLATION_ARGS,
+            "--tools", names,
         ]
-        if allowed_tools:
-            args.extend(["--allowedTools", ",".join(allowed_tools)])
-        if add_dir:
-            args.extend(["--add-dir", add_dir])
+        if names:
+            args.extend(["--allowedTools", names])
         return args
 
     async def _execute(
         self,
         prompt: str,
         *,
-        allowed_tools: list[str] | None = None,
-        add_dir: str | None = None,
+        tools: Sequence[str] = (),
     ) -> ClaudeResponse:
-        args = self._build_args(
-            prompt, allowed_tools=allowed_tools, add_dir=add_dir
-        )
+        args = self._build_args(prompt, tools)
 
         process = await asyncio.create_subprocess_exec(
             *args,
@@ -115,8 +116,7 @@ class ClaudeClient:
         prompt: str,
         *,
         timeout: int | None = None,
-        allowed_tools: list[str] | None = None,
-        add_dir: str | None = None,
+        tools: Sequence[str] = (),
     ) -> ClaudeResponse:
         logger.info("Claude CLI 실행: %s...", prompt[:80])
         saved_timeout = self._timeout
@@ -127,11 +127,7 @@ class ClaudeClient:
             last_error: Exception | None = None
             for attempt in range(self._max_retries + 1):
                 try:
-                    return await self._execute(
-                        prompt,
-                        allowed_tools=allowed_tools,
-                        add_dir=add_dir,
-                    )
+                    return await self._execute(prompt, tools=tools)
                 except TimeoutError:
                     last_error = TimeoutError(
                         f"Claude CLI 타임아웃 ({self._timeout}초)"
@@ -163,8 +159,7 @@ class ClaudeClient:
         prompt: str,
         *,
         timeout: int | None = None,
-        allowed_tools: list[str] | None = None,
-        add_dir: str | None = None,
+        tools: Sequence[str] = (),
         list_key: str | None = None,
     ) -> dict:
         """응답에서 JSON 객체를 꺼낸다.
@@ -174,8 +169,7 @@ class ClaudeClient:
         response = await self.run(
             prompt,
             timeout=timeout,
-            allowed_tools=allowed_tools,
-            add_dir=add_dir,
+            tools=tools,
         )
         parsed = extract_json(response.text)
         if isinstance(parsed, list) and list_key:

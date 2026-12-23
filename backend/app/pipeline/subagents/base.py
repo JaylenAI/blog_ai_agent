@@ -7,6 +7,8 @@ from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+RESEARCH_TOOLS = ("WebSearch", "WebFetch")
+
 
 @dataclass(frozen=True)
 class Reference:
@@ -42,7 +44,7 @@ class LibrarianSubagent(ABC):
         try:
             result = await self._claude.run_json(
                 prompt,
-                allowed_tools=["WebSearch", "WebFetch"],
+                tools=RESEARCH_TOOLS,
                 list_key="references",
             )
         except (RuntimeError, ValueError) as e:

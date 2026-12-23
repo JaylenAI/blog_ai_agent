@@ -36,6 +36,14 @@ def test_build_args() -> None:
     assert "--output-format" in args
     assert "stream-json" in args
     assert "--verbose" in args
+    assert "--safe-mode" in args
+    assert args[args.index("--tools") + 1] == ""
+
+
+def test_build_args_gives_only_named_tools() -> None:
+    args = ClaudeClient()._build_args("조사", ("WebSearch", "WebFetch"))
+    assert args[args.index("--tools") + 1] == "WebSearch,WebFetch"
+    assert args[args.index("--allowedTools") + 1] == "WebSearch,WebFetch"
 
 
 @pytest.mark.asyncio
