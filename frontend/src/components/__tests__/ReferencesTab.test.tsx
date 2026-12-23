@@ -30,6 +30,7 @@ function makeResearchCompleteEvent(references: Reference[]): PipelineEvent {
     stage: "researcher",
     message: "Research complete",
     data: { references },
+    created_at: "2026-05-21T00:00:00Z",
   };
 }
 

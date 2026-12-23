@@ -21,11 +21,9 @@ describe("useNotificationStore", () => {
     );
     const notifs = useNotificationStore.getState().notifications;
     expect(notifs).toHaveLength(1);
-    expect(notifs[0].type).toBe("gate");
-    expect(notifs[0].title).toBe("아웃라인 검수");
-    expect(notifs[0].read).toBe(false);
-    expect(notifs[0].id).toBeTruthy();
-    expect(notifs[0].timestamp).toBeGreaterThan(0);
+    expect(notifs[0]).toMatchObject({ type: "gate", title: "아웃라인 검수", read: false });
+    expect(notifs[0]?.id).toBeTruthy();
+    expect(notifs[0]?.timestamp).toBeGreaterThan(0);
   });
 
   it("addNotification prepends (newest first)", () => {
@@ -42,8 +40,7 @@ describe("useNotificationStore", () => {
       });
     });
     const notifs = useNotificationStore.getState().notifications;
-    expect(notifs[0].title).toBe("Second");
-    expect(notifs[1].title).toBe("First");
+    expect(notifs.map((n) => n.title)).toEqual(["Second", "First"]);
   });
 
   it("caps at 50 notifications", () => {
@@ -89,8 +86,7 @@ describe("useNotificationStore", () => {
         runId: 10,
       }),
     );
-    const n = useNotificationStore.getState().notifications[0];
-    expect(n.articleId).toBe(5);
-    expect(n.runId).toBe(10);
+    const [saved] = useNotificationStore.getState().notifications;
+    expect(saved).toMatchObject({ articleId: 5, runId: 10 });
   });
 });
