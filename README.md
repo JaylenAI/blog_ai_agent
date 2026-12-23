@@ -134,7 +134,7 @@ flowchart TD
 | **프론트엔드** | React 19 + Vite 6 + Zustand 5 + Tailwind 4 | 6개 스토어, zod 런타임 검증 |
 | **다이어그램** | Mermaid + mermaid-cli | PNG 렌더링 |
 | **테스트** | pytest (609건) + Vitest (376건) + Playwright (48건) | 백엔드 88% 커버리지 |
-| **인프라** | Docker Compose + GitHub Actions CI | 3-job 파이프라인 |
+| **인프라** | Docker Compose + GitHub Actions CI | 4-job 파이프라인 |
 
 ---
 
@@ -169,12 +169,27 @@ pnpm dev
 
 ### Docker
 
+Docker Compose 2.24 이상이 필요합니다. 이미지에 Claude Code CLI · mermaid-cli · Chromium · 한글 글꼴이 들어 있습니다.
+
 ```bash
-cp .env.example .env
-docker compose up --build
+docker compose up -d --build --wait
+docker compose exec backend claude auth login    # 처음 한 번. 나온 주소에서 로그인하고 코드를 붙여 넣는다
 ```
 
-`http://localhost` 접속.
+`http://localhost` 접속. 로그인과 글은 볼륨에 남아 이미지를 다시 만들어도 지워지지 않습니다.
+
+- **포트** — 로그인 화면이 없는 도구라 이 PC 에서만 열립니다. 이미 쓰는 포트라면 `WEB_PORT=8080 API_PORT=8001 docker compose up -d` 처럼 바꿉니다.
+- **설정** — `backend/.env` 가 있으면 읽습니다. 컨테이너 안의 경로와 주소는 `docker-compose.yml` 이 정합니다.
+- **Obsidian** — `docker-compose.override.yml` 로 볼트를 이어 주고, 화면의 설정에서 볼트 경로를 `/vault` 로 적습니다.
+
+  ```yaml
+  services:
+    backend:
+      volumes:
+        - /내/볼트:/vault
+  ```
+- **0.1 에서 올릴 때** — 옛 이미지는 root 로 파일을 만들었습니다. 한 번만 주인을 바꿔 줍니다.
+  `docker compose run --rm --no-deps --user root backend chown -R blog:blog data .sisyphus`
 
 ### Health Check
 

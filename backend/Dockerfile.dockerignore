@@ -1,0 +1,9 @@
+# 담을 것만 적는다. 쓰던 글 · DB · .env 가 이미지에 들어가지 않는다.
+*
+!backend/app
+!backend/alembic
+!backend/alembic.ini
+!backend/pyproject.toml
+!backend/uv.lock
+!docs/style-guide
+**/__pycache__
