@@ -41,10 +41,13 @@ class FormatRegistry:
         logger.info("총 %d개 형식 로딩 완료", len(self._formats))
 
     def get(self, format_id: str) -> FormatSpec:
+        """저장된 글의 형식. 그 형식이 없어졌으면 기본 형식으로 쓴다."""
+        return self._formats.get(format_id) or self.require(DEFAULT_FORMAT)
+
+    def require(self, format_id: str) -> FormatSpec:
+        """사람이 고른 형식. 없는 형식이면 알린다."""
         if format_id not in self._formats:
-            if DEFAULT_FORMAT in self._formats:
-                return self._formats[DEFAULT_FORMAT]
-            raise NotFoundError(f"형식 '{format_id}'를 찾을 수 없습니다")
+            raise NotFoundError(f"없는 글 형식입니다: {format_id}")
         return self._formats[format_id]
 
     def list_all(self) -> list[FormatSpec]:

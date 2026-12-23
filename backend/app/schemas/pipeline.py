@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.models.article import ArticleLength
 from app.models.pipeline_run import PipelineStage, PipelineStatus, RunKind
+from app.schemas.article import FormatId
 
 
 class PipelineRunResponse(BaseModel):
@@ -41,7 +42,7 @@ class PipelineRunLog(BaseModel):
 class PipelineStartRequest(BaseModel):
     article_id: int
     auto_gate_one: bool = False
-    format_id: str | None = None
+    format_id: FormatId | None = None
     length: ArticleLength | None = None
 
 
