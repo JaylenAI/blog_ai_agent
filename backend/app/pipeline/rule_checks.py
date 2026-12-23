@@ -559,6 +559,12 @@ RULES = (
 )
 
 
+def rule_items(spec: FormatSpec, plan: LengthPlan) -> list[tuple[str, str]]:
+    """재는 항목의 분류와 이름. 이름은 검사 결과에만 있어 빈 글을 재어 얻는다."""
+    blank = CheckTarget(content="", sections=[], title="", seo_keywords=[], spec=spec, plan=plan)
+    return [(result["category"], result["item"]) for result in run_rule_checks(blank)]
+
+
 def run_rule_checks(target: CheckTarget) -> list[dict]:
     """걸린 항목에는 고쳐 쓸 섹션의 순서(0부터)를 sections 로 붙인다."""
     results = []

@@ -124,9 +124,10 @@ class GeneratorStage(Stage):
         diagrams = find_diagrams(content)
 
         image_results: list[dict] = []
+        image_errors: list[str] = []
         if options.image_generation_enabled and options.max_images_per_article > 0:
-            self._emit(on_progress, "이미지 생성 중...", {
-                "total_sections": total, "completed_sections": total,
+            self._emit(on_progress, "본문에 넣을 그림을 그리는 중", {
+                "total_sections": total, "completed_sections": total, "status": "drawing",
             })
             try:
                 image_results = await self._image_gen.generate_all(
@@ -137,6 +138,7 @@ class GeneratorStage(Stage):
                     max_images=options.max_images_per_article,
                 )
                 successful = [r for r in image_results if r.get("success")]
+                image_errors = [r["error"] for r in image_results if not r.get("success")]
                 if successful:
                     # 그림을 그리는 동안 사람이 본문을 고쳤으면 고친 본문에 넣는다.
                     latest = self._fm.read_text(stage_input.slug, CONTENT_FILE) or content
@@ -144,6 +146,7 @@ class GeneratorStage(Stage):
                     self._fm.write_text(stage_input.slug, CONTENT_FILE, content)
             except Exception as e:
                 logger.warning("이미지 생성 실패 (본문은 유지): %s", e)
+                image_errors = [str(e) or type(e).__name__]
 
         image_count = sum(1 for r in image_results if r.get("success"))
 
@@ -179,6 +182,7 @@ class GeneratorStage(Stage):
                 "section_count": section_count,
                 "diagram_count": len(diagrams),
                 "image_count": image_count,
+                "image_errors": image_errors,
                 "thumbnail_path": thumbnail_path,
             },
         )

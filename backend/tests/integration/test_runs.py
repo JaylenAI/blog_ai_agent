@@ -2,6 +2,8 @@
 
 import pytest
 
+from app.pipeline.sources import RESEARCH_SOURCES
+
 from .conftest import API, SECTIONS, FakeCli, RunningApp, events_of
 
 
@@ -51,6 +53,44 @@ async def test_sections_are_reported_one_by_one(app: RunningApp) -> None:
     assert [(p.get("status"), p["completed_sections"]) for p in progress] == [
         step for n in range(SECTIONS) for step in (("writing", n), (None, n + 1))
     ]
+
+
+async def test_failed_source_is_told_apart_from_an_empty_one(
+    app: RunningApp, cli: FakeCli
+) -> None:
+    cli.behave(librarian={"mode": "is_error", "match": "GitHub Librarian"})
+    result = await app.start(await app.article())
+    found = {
+        event["data"]["source"]: event["data"]
+        for event in result["data"]["events"]
+        if event["event_type"] == "stage_progress" and event["stage"] == "researcher"
+    }
+    assert set(found) == {source.id for source in RESEARCH_SOURCES}
+    assert found["github"]["error"]
+    assert found["official"]["error"] == ""
+    assert found["official"]["count"] > 0
+
+
+async def test_finished_stage_says_how_long_it_took(app: RunningApp) -> None:
+    result = await app.start(await app.article())
+    run = await app.run(result["data"]["run_id"])
+    told = {
+        event["stage"]: event["data"]["stage_seconds"]
+        for event in result["data"]["events"]
+        if event["event_type"] == "stage_complete"
+    }
+    assert set(told) == {"router", "researcher", "outliner"}
+    assert told.items() <= run["stage_durations"].items()
+
+
+async def test_guide_lists_what_the_pipeline_really_uses(app: RunningApp) -> None:
+    guide = await app.get("/pipeline/guide")
+    assert [source["id"] for source in guide["sources"]] == [s.id for s in RESEARCH_SOURCES]
+    result = await app.start(await app.article(), auto_gate_one=True)
+    checked = await app.get(f"/pipeline/runs/{result['data']['run_id']}/validations")
+    rules = [check for check in guide["checks"] if check["by"] == "rule"]
+    assert 0 < len(rules) < len(guide["checks"])
+    assert len(checked["validations"]) >= len(rules)
 
 
 async def test_every_event_is_kept_in_order(app: RunningApp) -> None:
