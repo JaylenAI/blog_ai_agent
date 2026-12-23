@@ -17,6 +17,24 @@ const ICONS: Record<Toast["type"], ReactNode> = {
 /** 화면 아래에 붙어 있는 줄. 알림은 그 위에 떠서 단추를 가리지 않는다. */
 const BOTTOM_BARS = ".dialog-foot, .list-foot, .pk-publication";
 
+/** 알림이 뜬 자리의 아래 줄. 닫히는 중인 창은 아직 문서에 있어도 세지 않는다. */
+function bottomBar(topDialog: Element | undefined): HTMLElement | undefined {
+  const bars = (topDialog ?? document).querySelectorAll<HTMLElement>(BOTTOM_BARS);
+  return Array.from(bars).find((bar) => topDialog !== undefined || !bar.closest("dialog"));
+}
+
+/** 다 움직이고 나면 놓일 자리. 창이 올라오는 동안에는 보이는 위치와 다르다. */
+function restingTop(element: HTMLElement): number {
+  let top = 0;
+  let at: HTMLElement | null = element;
+  while (at) {
+    const parent = at.offsetParent as HTMLElement | null;
+    top += at.offsetTop - (parent?.scrollTop ?? 0);
+    at = parent;
+  }
+  return top;
+}
+
 export function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
   // 창이 떠 있으면 그 밖은 누를 수 없다. 알림을 맨 위 창 안에 그려 가려지지 않게 한다.
@@ -25,8 +43,8 @@ export function ToastContainer() {
   const [reading, setReading] = useState(false);
 
   useLayoutEffect(() => {
-    const bar = (topDialog ?? document).querySelector(BOTTOM_BARS)?.getBoundingClientRect();
-    const covered = bar?.height ? window.innerHeight - bar.top : 0;
+    const bar = bottomBar(topDialog);
+    const covered = bar?.offsetHeight ? window.innerHeight - restingTop(bar) : 0;
     region.current?.style.setProperty("--covered", `${Math.max(0, covered)}px`);
   }, [toasts, topDialog]);
 
