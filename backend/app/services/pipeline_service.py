@@ -18,14 +18,17 @@ from app.models.pipeline_event import PipelineEventRecord
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus, RunKind
 from app.models.validation import Validation
 from app.pipeline.plan import first_stage, stage_after
+from app.schemas.validation import RewriteSummary, ValidationReport
+from app.utils.file_manager import FileManager
 
 ALREADY_RUNNING = "이미 만들고 있는 글입니다"
 RESUMABLE = (PipelineStatus.FAILED, PipelineStatus.INTERRUPTED, PipelineStatus.CANCELLED)
 
 
 class PipelineService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, file_manager: FileManager) -> None:
         self._session = session
+        self._fm = file_manager
         self._articles = ArticleRepository(session)
         self._runs = PipelineRepository(session)
         self._events = PipelineEventRepository(session)
@@ -114,9 +117,17 @@ class PipelineService:
         await self._run(run_id)
         return await self._events.find_after(run_id, 0)
 
-    async def get_article_validations(self, article_id: int) -> Sequence[Validation]:
-        await self._article(article_id)
-        return await self._validations.find_latest_for_article(article_id)
+    async def get_article_report(self, article_id: int) -> ValidationReport | None:
+        """가장 최근 검증 결과. 검증한 적이 없으면 None."""
+        article = await self._article(article_id)
+        rows = await self._validations.find_latest_for_article(article_id)
+        if not rows:
+            return None
+        critique = self._fm.read_json(article.slug, "critique.json") or {}
+        rewrite = critique.get("rewrite")
+        return ValidationReport.from_rows(
+            rows, RewriteSummary.model_validate(rewrite) if rewrite else None
+        )
 
     async def get_validations(self, run_id: int) -> Sequence[Validation]:
         return await self._validations.find_by_pipeline_run(run_id)

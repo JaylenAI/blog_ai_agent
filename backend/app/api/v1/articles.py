@@ -138,10 +138,7 @@ async def get_article_validations(
     service: PipelineService = Depends(get_pipeline_service),
 ) -> ApiResponse[ValidationReport | None]:
     """가장 최근 검증 결과. 검증한 적이 없으면 data 가 null 이다."""
-    rows = await service.get_article_validations(article_id)
-    return ApiResponse(
-        success=True, data=ValidationReport.from_rows(rows) if rows else None
-    )
+    return ApiResponse(success=True, data=await service.get_article_report(article_id))
 
 
 @router.get("/{article_id}/images")
