@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.claude.client import ClaudeClient
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
+from app.db.repositories.webhook_repo import WebhookRepository
 from app.db.session import async_session_factory
 from app.models.article import Article
 from app.services.article_service import ArticleService
@@ -14,6 +15,7 @@ from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
 from app.services.user_settings import UserSettings
+from app.services.webhook_service import WebhookService
 from app.utils.file_manager import FileManager
 
 
@@ -42,6 +44,10 @@ async def get_pipeline_repo(
     db: DbSession,
 ) -> PipelineRepository:
     return PipelineRepository(db)
+
+
+def get_webhook_service(db: DbSession) -> WebhookService:
+    return WebhookService(WebhookRepository(db))
 
 
 def get_claude_client() -> ClaudeClient:

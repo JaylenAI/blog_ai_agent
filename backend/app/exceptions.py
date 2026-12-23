@@ -13,3 +13,7 @@ class ConflictError(DomainError):
 
 class InvalidStateError(DomainError):
     status_code = 400
+
+
+class InvalidInputError(DomainError):
+    status_code = 422
