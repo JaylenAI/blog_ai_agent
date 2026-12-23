@@ -1,43 +1,95 @@
-/* ===== Gate Modal ===== */
-.modal-scrim {
-  position: fixed; inset: 0; background: rgba(20, 18, 14, 0.32);
-  display: grid; place-items: center; z-index: 100; padding: 24px;
-  animation: fadein 0.15s ease;
+/* ===== Dialog =====
+   <dialog> 이 화면을 모두 덮고(바깥을 누르면 닫힌다) 안의 .dialog-panel 만 움직인다. */
+.dialog {
+  position: fixed; inset: 0;
+  width: 100%; height: 100dvh; max-width: none; max-height: none;
+  margin: 0; padding: 24px; border: 0;
+  overflow: clip; /* hidden 이면 여는 중에 초점이 옮겨지며 창이 밀려 올라간다 */
+  background: var(--scrim); color: inherit;
 }
-[data-theme="dark"] .modal-scrim { background: rgba(0, 0, 0, 0.5); }
-.modal {
-  background: var(--bg-elev); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg); width: 100%; max-width: 640px;
-  max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
-  animation: rise 0.2s ease;
+.dialog::backdrop { background: none; }
+.dialog[open] {
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
+  animation: dialog-fade 160ms ease-out;
 }
-.modal-head { padding: 18px 22px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
-.modal-head .gate-badge {
-  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+.dialog-panel {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: var(--dialog-w); max-height: 100%; min-height: 0; overflow: clip;
+  background: var(--bg-elev); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  animation: dialog-rise 240ms ease-out;
+  outline: none;
+}
+.dialog-sm { --dialog-w: 400px; }
+.dialog-md { --dialog-w: 560px; }
+.dialog-lg { --dialog-w: clamp(680px, 48vw, 920px); }
+.dialog-xl { --dialog-w: clamp(860px, 64vw, 1200px); }
+/* 탭을 바꿔도 창 크기가 흔들리지 않게 높이를 정해 둔다. */
+.dialog-tall .dialog-panel { height: min(100%, 820px); }
+
+.dialog-head {
+  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  min-height: 52px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--border);
+}
+.dialog-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.dialog-note { flex: 1; min-width: 0; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog-close { margin-left: auto; flex-shrink: 0; }
+.dialog-tabs { display: flex; flex-shrink: 0; padding: 0 12px; border-bottom: 1px solid var(--border); background: var(--bg-elev); }
+.dialog-tabs.sticky { position: sticky; top: -18px; z-index: 1; margin: -18px -20px 18px; }
+.dialog-body { flex: 1 1 auto; min-height: 0; padding: 18px 20px; overflow-y: auto; overscroll-behavior: contain; font-size: 13.5px; line-height: 1.6; }
+.dialog-foot {
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; flex-shrink: 0;
+  padding: 12px 20px; border-top: 1px solid var(--border); background: var(--bg-sub);
+}
+.dialog-foot-note { flex: 1 1 200px; min-width: 0; font-size: 12px; color: var(--text-muted); }
+.dialog-foot-note:empty { display: none; }
+
+/* 옆에서 나오는 창 */
+.dialog-sheet, .dialog-drawer-start, .dialog-drawer-end { padding: 0; }
+.dialog-sheet[open], .dialog-drawer-start[open] { place-items: stretch start; }
+.dialog-drawer-end[open] { place-items: stretch end; }
+.dialog-sheet .dialog-panel, .dialog-drawer-start .dialog-panel, .dialog-drawer-end .dialog-panel { border-radius: 0; animation-name: dialog-from-start; }
+.dialog-drawer-end .dialog-panel { animation-name: dialog-from-end; }
+.dialog-sheet { --dialog-w: clamp(440px, 34vw, 620px); }
+.dialog-sheet.beside-sidebar { padding-left: var(--sidebar-w); }
+.dialog-drawer-start { --dialog-w: min(320px, 86vw); }
+.dialog-drawer-end { --dialog-w: min(420px, 92vw); }
+
+[data-layout="narrow"] .dialog-modal { padding: 32px 0 0; }
+[data-layout="narrow"] .dialog-modal[open] { place-items: end stretch; }
+[data-layout="narrow"] .dialog-modal .dialog-panel { max-width: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0; animation-name: dialog-from-below; }
+[data-layout="narrow"] .dialog-sheet { --dialog-w: none; }
+[data-layout="narrow"] .dialog-body { padding: 16px; }
+[data-layout="narrow"] .dialog-tabs.sticky { top: -16px; margin: -16px -16px 16px; }
+[data-layout="narrow"] .dialog-head { padding-left: 16px; }
+[data-layout="narrow"] .dialog-tabs { padding: 0 8px; }
+[data-layout="narrow"] .dialog-foot { padding: 12px 16px; }
+[data-layout="narrow"] .dialog-foot-note { flex-basis: 100%; }
+[data-layout="narrow"] .dialog-foot .btn { flex: 1 1 auto; height: 44px; }
+
+@keyframes dialog-fade { from { background-color: transparent; } }
+@keyframes dialog-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes dialog-from-start { from { transform: translateX(-100%); } }
+@keyframes dialog-from-end { from { transform: translateX(100%); } }
+@keyframes dialog-from-below { from { transform: translateY(100%); } }
+
+/* ===== Gate ===== */
+.gate-badge {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; white-space: nowrap;
   letter-spacing: 0.1em; color: var(--warn); background: var(--warn-soft);
   padding: 3px 7px; border-radius: 4px;
 }
-.modal-title { font-family: var(--font-serif); font-size: 22px; font-weight: 500; letter-spacing: -0.01em; flex: 1; }
-.check-card { margin-top: 16px; padding: 14px; background: var(--bg-sub); border-radius: var(--radius); }
-.check-head { display: flex; align-items: center; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text); }
-.check-count { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.gate-lead { margin: 0 0 16px; font-size: 13px; color: var(--text-muted); }
+.gate-tip { margin: 16px 0 0; padding: 12px; border-radius: var(--radius); background: var(--bg-sub); font-size: 12px; color: var(--text-muted); }
+.gate-tip strong { margin-right: 4px; color: var(--text); }
+.gate-feedback { flex-shrink: 0; padding: 12px 20px; border-top: 1px solid var(--border); }
+.gate-feedback-input {
+  display: block; width: 100%; padding: 10px 12px; font-size: 13px; resize: vertical;
+  background: var(--bg-sub); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);
+}
 .check-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0; text-align: left; font-size: 12.5px; color: var(--text-muted); }
 .check-row[aria-checked="true"] { color: var(--text-faint); text-decoration: line-through; }
 .check-box { width: 14px; height: 14px; flex-shrink: 0; display: grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: var(--radius-xs); color: white; }
 .check-row[aria-checked="true"] .check-box { background: var(--success); border-color: var(--success); }
-.gate-lead { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
-.gate-lead strong { color: var(--text); }
-.gate-content {
-  max-height: 384px; overflow-y: auto; padding: 16px;
-  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev);
-}
-.gate-content-loading { margin: 0; color: var(--text-faint); }
-.modal-body { flex: 1; padding: 18px 22px; overflow-y: auto; font-size: 13.5px; }
-.modal-foot {
-  padding: 14px 22px; border-top: 1px solid var(--border);
-  display: flex; align-items: center; gap: 8px; background: var(--bg-sub);
-}
-.modal-foot .filler { flex: 1; font-size: 11px; color: var(--text-muted); min-width: 0; }
 
 .outline-list { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; }
 .outline-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; padding: 10px 8px; border-radius: var(--radius-sm); align-items: center; }
@@ -56,49 +108,3 @@
 .validate-grid.compact .value { font-size: 16px; }
 .vstat.pass { background: var(--success-soft); border-color: transparent; color: var(--success); }
 .vstat.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
-
-/* ===== Confirm Modal ===== */
-.confirm-overlay {
-  position: fixed; inset: 0; z-index: 400;
-  background: rgba(0,0,0,0.5);
-  display: flex; align-items: center; justify-content: center;
-  animation: fadeIn 120ms ease-out;
-}
-.confirm-modal {
-  width: 400px; max-width: 90vw;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--shadow-lg);
-  animation: scaleIn 150ms ease-out;
-}
-.confirm-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 16px; border-bottom: 1px solid var(--border);
-}
-.confirm-title { font-weight: 600; font-size: 14px; }
-.confirm-body {
-  padding: 16px; font-size: 13px; line-height: 1.6;
-  color: var(--text-soft);
-}
-.confirm-actions {
-  display: flex; gap: 8px; justify-content: flex-end;
-  padding: 12px 16px; border-top: 1px solid var(--border);
-}
-.confirm-btn {
-  padding: 6px 16px; font-size: 13px; font-weight: 500;
-  border-radius: 6px; transition: all 120ms;
-}
-.confirm-btn.cancel {
-  background: var(--bg-sub); border: 1px solid var(--border);
-  color: var(--text-soft);
-}
-.confirm-btn.cancel:hover { background: var(--bg-hover); }
-.confirm-btn.primary {
-  background: var(--accent); color: #fff;
-}
-.confirm-btn.primary:hover { filter: brightness(1.1); }
-.confirm-btn.danger {
-  background: oklch(55% 0.2 25); color: #fff;
-}
-.confirm-btn.danger:hover { filter: brightness(1.1); }
