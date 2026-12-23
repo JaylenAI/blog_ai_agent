@@ -5,6 +5,7 @@ import { articleTitle, useArticleStore } from "../stores/article-store";
 import { useToastStore } from "../stores/toast-store";
 import { useUIStore } from "../stores/ui-store";
 import type { Article, ArticleStatus } from "../types/article";
+import { forgetDraft } from "./drafts";
 
 export function toastError(what: string, err: unknown): void {
   useToastStore.getState().addToast({ type: "error", message: `${what}: ${reasonOf(err)}` });
@@ -63,6 +64,7 @@ export async function deleteArticle(article: Article): Promise<void> {
     toastError(`「${name}」 글을 지우지 못했습니다`, err);
     return;
   }
+  forgetDraft(article.id);
   const { activeArticle, setActiveArticle, markArticlesChanged } = useArticleStore.getState();
   if (activeArticle?.id === article.id) setActiveArticle(null);
   markArticlesChanged();

@@ -18,17 +18,19 @@ export async function reloadContent(articleId: number): Promise<void> {
   }
 }
 
-/** 고친 본문을 저장한다. 저장했으면 true. */
-export async function saveContent(articleId: number, content: string): Promise<boolean> {
-  try {
-    await dataOf(api.articles.updateContent(articleId, content));
-  } catch (err) {
-    toastError("저장하지 못했습니다", err);
-    return false;
-  }
+/**
+ * 고친 본문을 저장하고 그 본문의 지문을 준다. 저장하지 못하면 이유를 던진다.
+ * 앞서 받은 지문을 continues 로 넘기면 한 번의 편집으로 보고 버전을 또 남기지 않는다.
+ */
+export async function saveContent(
+  articleId: number,
+  content: string,
+  continues: string,
+): Promise<string> {
+  const { revision } = await dataOf(api.articles.updateContent(articleId, content, continues));
   if (isOpen(articleId)) useArticleStore.getState().setArticleContent(content);
-  settle(articleId, "저장했습니다");
-  return true;
+  settle(articleId);
+  return revision;
 }
 
 /** 본문을 앞서 남겨 둔 버전으로 되돌린다. 지금 본문도 버전으로 남는다. */
@@ -39,15 +41,15 @@ export async function restoreVersion(articleId: number, versionId: string): Prom
     toastError("되돌리지 못했습니다", err);
     return;
   }
-  settle(articleId, "이전 본문으로 되돌렸습니다");
+  useToastStore.getState().addToast({ type: "success", message: "이전 본문으로 되돌렸습니다" });
+  settle(articleId);
   await reloadContent(articleId).catch((err: unknown) =>
     toastError("되돌렸지만 본문을 다시 읽지 못했습니다", err),
   );
 }
 
 /** 바뀐 분량과 버전 목록, 옛것이 된 검증 결과를 화면에 반영한다. */
-function settle(articleId: number, message: string): void {
-  useToastStore.getState().addToast({ type: "success", message });
+function settle(articleId: number): void {
   // 이미 저장은 끝났다. 분량을 다시 읽지 못해도 다음에 글을 열 때 맞춰진다.
   void reloadArticle(articleId).catch(() => undefined);
   void loadValidations(articleId);

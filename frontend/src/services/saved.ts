@@ -7,6 +7,14 @@ export function readSaved(key: string): unknown {
   }
 }
 
+export function forget(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* 막혀 있으면 남긴 것도 없다 */
+  }
+}
+
 export function save(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
