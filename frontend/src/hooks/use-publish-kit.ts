@@ -16,7 +16,7 @@ interface PublishKitState {
 }
 
 interface PublishKitHandle extends PublishKitState {
-  /** 이 창에서 바꾼 발행 상태를 다시 읽지 않고 반영한다. */
+  /** 이 창에서 바꾼 태그와 발행 상태를 다시 읽지 않고 반영한다. */
   applyArticle: (article: Article) => void;
   reload: () => void;
 }
@@ -59,10 +59,10 @@ export function usePublishKit(articleId: number): PublishKitHandle {
   }, [articleId, attempt]);
 
   const applyArticle = useCallback(
-    ({ status, published_url, published_at }: Article) =>
+    ({ tags, status, published_url, published_at }: Article) =>
       setState((previous) => ({
         ...previous,
-        kit: previous.kit && { ...previous.kit, status, published_url, published_at },
+        kit: previous.kit && { ...previous.kit, tags, status, published_url, published_at },
       })),
     [],
   );

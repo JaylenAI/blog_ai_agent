@@ -15,7 +15,7 @@ const ICONS: Record<Toast["type"], ReactNode> = {
 };
 
 /** 화면 아래에 붙어 있는 줄. 알림은 그 위에 떠서 단추를 가리지 않는다. */
-const BOTTOM_BARS = ".dialog-foot, .list-foot";
+const BOTTOM_BARS = ".dialog-foot, .list-foot, .pk-publication";
 
 export function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);

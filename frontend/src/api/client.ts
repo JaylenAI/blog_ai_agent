@@ -154,7 +154,7 @@ export const api = {
         `/articles/${id}/versions/${versionId}/restore`,
         { method: "POST" },
       ),
-    update: (id: number, data: { title?: string; category?: string; status?: string; tags?: string[] }) =>
+    update: (id: number, data: { title?: string; category?: string; status?: string; tags?: readonly string[] }) =>
       request<Article>(`/articles/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),
