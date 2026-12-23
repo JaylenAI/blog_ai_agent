@@ -1,3 +1,5 @@
+import { Badge } from "../common/Badge";
+
 const EVAL_CATEGORIES = [
   { name: "Style", desc: "톤, 격식체, 구조 검증", items: 14 },
   { name: "SEO", desc: "검색엔진 최적화 체크", items: 4 },
@@ -13,7 +15,7 @@ export function EvalPanel() {
 
   return (
     <div className="sp-eval">
-      <p className="sb-panel-note" style={{ marginBottom: 14 }}>
+      <p className="sb-panel-note">
         Validator 스테이지에서 총 {totalItems}개 항목을 자동 검증합니다.
         Gate 2에서 사람이 최종 확인합니다.
       </p>
@@ -22,7 +24,7 @@ export function EvalPanel() {
           <div key={cat.name} className="sp-eval-card">
             <div className="sp-eval-card-head">
               <span className="sp-eval-card-name">{cat.name}</span>
-              <span className="sp-eval-card-count">{cat.items}항목</span>
+              <Badge>{cat.items}항목</Badge>
             </div>
             <div className="sp-card-desc">{cat.desc}</div>
           </div>
