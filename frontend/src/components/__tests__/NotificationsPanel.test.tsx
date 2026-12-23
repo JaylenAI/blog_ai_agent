@@ -29,7 +29,7 @@ describe("NotificationsPanel", () => {
   });
 
   it("글이 없는 알림은 실행 기록으로 간다", () => {
-    useNotificationStore.getState().addNotification({ type: "info", title: "안내", message: "끝" });
+    useNotificationStore.getState().addNotification({ type: "info", title: "안내", message: "끝", runId: 3 });
     render(<NotificationsPanel />);
     fireEvent.click(screen.getByRole("button", { name: /안내/ }));
     expect(useArticleStore.getState().view).toBe("runs");
