@@ -18,6 +18,8 @@ export interface GeneralSettings {
   stage_timeout: number;
   image_generation_enabled: boolean;
   max_images_per_article: number;
+  /** 검증 기준에 못 미칠 때 스스로 고쳐 쓰는 횟수. 0 이면 고쳐 쓰지 않는다. */
+  max_rewrites: number;
   log_level: LogLevel;
 }
 

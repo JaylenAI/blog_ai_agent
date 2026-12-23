@@ -11,6 +11,16 @@ export interface SectionProgress {
   status: "writing" | "done";
 }
 
+/** 검증 기준에 못 미쳐 걸린 섹션을 고쳐 쓰는 중 */
+export interface RewriteProgress {
+  attempt: number;
+  maxAttempts: number;
+  totalSections: number;
+  completedSections: number;
+  /** 방금 끝난 섹션. 아직 없으면 빈 글자. */
+  heading: string;
+}
+
 /** 글 하나의 실행 상태. 글마다 따로 둔다 — 여러 글을 오가도 진행이 섞이지 않는다. */
 export interface ArticleRun {
   runId: number | null;
@@ -18,6 +28,7 @@ export interface ArticleRun {
   status: RunStatus | null;
   events: readonly PipelineEvent[];
   sectionProgress: SectionProgress | null;
+  rewrite: RewriteProgress | null;
   error: string | null;
   /** 연결이 끊겨 다시 잇는 중. 서버에서는 계속 돌고 있다. */
   reconnecting: boolean;
@@ -29,6 +40,7 @@ export const EMPTY_RUN: ArticleRun = {
   status: null,
   events: [],
   sectionProgress: null,
+  rewrite: null,
   error: null,
   reconnecting: false,
 };
@@ -65,6 +77,16 @@ function sectionProgressOf(event: PipelineEvent): SectionProgress {
   };
 }
 
+function rewriteProgressOf({ data }: PipelineEvent): RewriteProgress {
+  return {
+    attempt: Number(data.rewrite_attempt ?? 1),
+    maxAttempts: Number(data.max_rewrites ?? 1),
+    totalSections: Number(data.total_sections ?? 0),
+    completedSections: Number(data.completed_sections ?? 0),
+    heading: String(data.section_heading ?? ""),
+  };
+}
+
 /** 서버 이벤트 하나를 실행 상태에 반영한다. 실시간 수신과 다시 불러오기가 함께 쓴다. */
 export function applyEvent(run: ArticleRun, event: PipelineEvent): ArticleRun {
   const next: ArticleRun = {
@@ -76,11 +98,18 @@ export function applyEvent(run: ArticleRun, event: PipelineEvent): ArticleRun {
 
   switch (event.event_type) {
     case "stage_start":
-      return { ...next, stage, status: "running", sectionProgress: null, error: null };
+      return {
+        ...next,
+        stage,
+        status: "running",
+        sectionProgress: null,
+        rewrite: null,
+        error: null,
+      };
     case "stage_progress":
-      return event.stage === "generator"
-        ? { ...next, sectionProgress: sectionProgressOf(event) }
-        : next;
+      if (event.stage === "generator") return { ...next, sectionProgress: sectionProgressOf(event) };
+      if (event.stage === "validator") return { ...next, rewrite: rewriteProgressOf(event) };
+      return next;
     case "gate_pending":
       return { ...next, stage, status: "paused" };
     case "pipeline_complete":
@@ -176,6 +205,10 @@ export function runLabel(run: ArticleRun): RunLabel | null {
   if (isBusy(run) && run.reconnecting) return { text: "서버에 다시 연결하는 중", tone: "live" };
   if (run.status === "pending" && lastEvent(run.events)?.event_type === "pipeline_queued") {
     return { text: "앞선 글이 끝나기를 기다리는 중", tone: "live" };
+  }
+  if (isBusy(run) && run.stage === "validator" && run.rewrite) {
+    const { attempt, maxAttempts } = run.rewrite;
+    return { text: `Validator · 고쳐 쓰는 중 ${attempt}/${maxAttempts}`, tone: "live" };
   }
   if (isBusy(run) || waitingGate(run)) {
     return { text: stageInfo(run.stage).activeLabel, tone: "live" };
