@@ -10,45 +10,53 @@ export interface GateModalState {
 
 interface ArticleState {
   activeArticle: Article | null;
-  articles: Article[];
   articleContent: string | null;
   gateModal: GateModalState | null;
-  articlesLoading: boolean;
+  /** 글이 생기거나 바뀌거나 지워질 때마다 오른다. 목록과 통계가 이 값을 보고 다시 읽는다. */
+  revision: number;
+  /** 열어 두지 않은 글의 소식을 알릴 때 쓰는 이름. 지금까지 서버에서 받은 글만 있다. */
+  names: Readonly<Record<number, string>>;
 
   setActiveArticle: (article: Article | null) => void;
-  setArticles: (articles: Article[]) => void;
-  addArticle: (article: Article) => void;
-  /** 서버에서 다시 읽은 글 정보를 목록과 열린 글에 반영한다. 본문은 건드리지 않는다. */
+  /** 서버에서 다시 읽은 글을 화면에 반영한다. 본문은 건드리지 않는다. */
   updateArticle: (article: Article) => void;
+  markArticlesChanged: () => void;
+  rememberNames: (articles: readonly Article[]) => void;
   setArticleContent: (content: string | null) => void;
   openGateModal: (modal: GateModalState) => void;
   closeGateModal: () => void;
-  setArticlesLoading: (loading: boolean) => void;
+}
+
+export function articleTitle(article: Article): string {
+  return article.title || article.topic;
+}
+
+function namesOf(articles: readonly Article[]): Record<number, string> {
+  return Object.fromEntries(articles.map((a) => [a.id, articleTitle(a)]));
 }
 
 export const useArticleStore = create<ArticleState>((set) => ({
   activeArticle: null,
-  articles: [],
   articleContent: null,
   gateModal: null,
-  articlesLoading: false,
+  revision: 0,
+  names: {},
 
   setActiveArticle: (article) =>
-    set({ activeArticle: article, articleContent: null }),
-  setArticles: (articles) =>
     set((s) => ({
-      articles,
-      activeArticle: articles.find((a) => a.id === s.activeArticle?.id) ?? s.activeArticle,
+      activeArticle: article,
+      articleContent: null,
+      names: article ? { ...s.names, ...namesOf([article]) } : s.names,
     })),
-  addArticle: (article) =>
-    set((s) => ({ articles: [article, ...s.articles] })),
   updateArticle: (article) =>
     set((s) => ({
-      articles: s.articles.map((a) => (a.id === article.id ? article : a)),
       activeArticle: s.activeArticle?.id === article.id ? article : s.activeArticle,
+      names: { ...s.names, ...namesOf([article]) },
+      revision: s.revision + 1,
     })),
+  markArticlesChanged: () => set((s) => ({ revision: s.revision + 1 })),
+  rememberNames: (articles) => set((s) => ({ names: { ...s.names, ...namesOf(articles) } })),
   setArticleContent: (content) => set({ articleContent: content }),
   openGateModal: (modal) => set({ gateModal: modal }),
   closeGateModal: () => set({ gateModal: null }),
-  setArticlesLoading: (loading) => set({ articlesLoading: loading }),
 }));

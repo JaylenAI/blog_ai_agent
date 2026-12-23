@@ -1,4 +1,10 @@
-import type { ApiResponse, Article } from "../types/article";
+import type {
+  ApiResponse,
+  Article,
+  ArticlePage,
+  ArticleQuery,
+  ArticleStats,
+} from "../types/article";
 import type { BlogFormat, FormatSuggestion } from "../types/format";
 import type {
   PipelineRun,
@@ -20,6 +26,7 @@ import type { z } from "zod";
 import {
   ArticleSchema,
   ArticleListSchema,
+  ArticleStatsSchema,
   PipelineRunSchema,
   ValidationReportSchema,
   BlogFormatSchema,
@@ -32,6 +39,15 @@ import {
   BrandPersonaSchema,
 } from "./schemas";
 
+function toSearchParams({ status = [], ...rest }: ArticleQuery): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(rest)) {
+    if (value !== undefined && value !== "") params.set(name, String(value));
+  }
+  for (const one of status) params.append("status", one);
+  return params;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -43,7 +59,9 @@ async function request<T>(
       headers: { "Content-Type": "application/json", ...options.headers },
       ...options,
     });
-  } catch {
+  } catch (err) {
+    // 화면이 스스로 그만둔 요청은 연결 문제가 아니다.
+    if (options.signal?.aborted) throw err;
     throw new NetworkError();
   }
 
@@ -81,12 +99,10 @@ async function requestText(path: string): Promise<string | null> {
 
 export const api = {
   articles: {
-    list: (page = 1, limit = 20) =>
-      request<{ items: Article[]; total: number; page: number; limit: number }>(
-        `/articles?page=${page}&limit=${limit}`,
-        {},
-        ArticleListSchema,
-      ),
+    list: (query: ArticleQuery = {}, signal?: AbortSignal) =>
+      request<ArticlePage>(`/articles?${toSearchParams(query)}`, { signal }, ArticleListSchema),
+    stats: (signal?: AbortSignal) =>
+      request<ArticleStats>("/articles/stats", { signal }, ArticleStatsSchema),
     get: (id: number) => request<Article>(`/articles/${id}`, {}, ArticleSchema),
     /** 가장 최근 검증 결과. 검증한 적이 없으면 null. */
     getValidations: (id: number) =>

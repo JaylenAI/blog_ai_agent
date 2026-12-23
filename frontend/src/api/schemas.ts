@@ -33,10 +33,17 @@ export const ArticleSchema = z.object({
 });
 
 export const ArticleListSchema = z.object({
-  items: z.array(ArticleSchema),
+  items: z.array(ArticleSchema.extend({ excerpt: z.string().nullable() })),
   total: z.number(),
   page: z.number(),
   limit: z.number(),
+  indexing: z.boolean(),
+});
+
+export const ArticleStatsSchema = z.object({
+  total: z.number(),
+  total_words: z.number(),
+  by_status: z.record(ArticleStatusSchema, z.number()),
 });
 
 export const PipelineRunSchema = z.object({
@@ -146,7 +153,7 @@ export const PublishKitSchema = z.object({
   references: z.array(ReferenceItemSchema),
   thumbnail_url: z.string().nullable(),
   word_count: z.number(),
-  status: z.string(),
+  status: ArticleStatusSchema,
 });
 
 export const ObsidianSettingsSchema = z.object({

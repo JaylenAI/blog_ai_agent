@@ -10,6 +10,20 @@ export const TOAST = {
 
 export const DEBOUNCE = {
   FORMAT_SUGGEST_MS: 500,
+  SEARCH_MS: 300,
+  /** 한글은 마지막 글자가 계속 「조합 중」 이다. 멈춘 것으로 볼 때까지 조금 더 기다린다. */
+  SEARCH_COMPOSING_MS: 600,
+} as const;
+
+export const ARTICLE_LIST = {
+  /** 사이드바 묶음 하나에 보여 주는 글 수. 나머지는 대시보드에서 본다. */
+  SIDEBAR_LIMIT: 15,
+  DASHBOARD_LIMIT: 20,
+  BATCH_LIMIT: 50,
+  /** 쪽 번호를 한 번에 몇 개까지 보여 주는지. */
+  PAGE_NUMBERS: 7,
+  /** 서버가 색인을 채우는 동안 검색 결과를 다시 읽는 간격. */
+  INDEXING_REFRESH_MS: 3_000,
 } as const;
 
 export const PIPELINE = {
