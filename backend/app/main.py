@@ -14,8 +14,9 @@ from app.db.migrate import upgrade_database
 from app.db.session import async_session_factory
 from app.exceptions import DomainError
 from app.formats import get_format_registry
-from app.services.legacy_files import adopt_legacy_settings
+from app.services.legacy_files import adopt_legacy_settings, adopt_legacy_webhooks
 from app.services.user_settings import UserSettings
+from app.services.webhook_delivery import finish_sending
 from app.utils.logger import get_logger, set_log_level, setup_logging
 from app.version import VERSION
 
@@ -30,6 +31,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     adopt_legacy_settings()
     _apply_saved_log_level()
     await upgrade_database()
+    async with async_session_factory() as session:
+        await adopt_legacy_webhooks(session)
     registry = get_format_registry()
     logger.info(
         "Blog AI Agent 시작 (port=%d, formats=%d)",
@@ -39,6 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     logger.info("Blog AI Agent 종료 시작 — 실행 중인 파이프라인 일시정지")
     await _pause_running_pipelines()
+    await finish_sending()
     _shutdown_event.set()
     logger.info("Blog AI Agent 종료 완료")
 

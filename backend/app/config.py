@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     keyword_density_max: float = 0.025
     burstiness_min_std: float = 8.0
 
+    webhook_timeout: int = 10
+    # 같은 PC 나 사내망의 n8n 등으로 보낼 때만 켠다.
+    webhook_allow_private: bool = False
+
     image_generation_enabled: bool = True
     image_generation_timeout: int = 120
     max_images_per_article: int = 4

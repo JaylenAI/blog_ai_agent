@@ -10,12 +10,14 @@ from app.config import settings
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.validation_repo import ValidationRepository
+from app.db.repositories.webhook_repo import WebhookRepository
 from app.exceptions import InvalidStateError, NotFoundError
 from app.formats import get_format_registry
 from app.formats.registry import DEFAULT_FORMAT
 from app.models.article import Article, ArticleLength, ArticleStatus
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus
 from app.models.validation import Validation, ValidationCategory
+from app.models.webhook import WebhookEvent
 from app.pipeline.base import PipelineEvent, Stage, StageInput
 from app.pipeline.gates.gate_one import GateOneStage
 from app.pipeline.gates.gate_two import GateTwoStage
@@ -27,14 +29,19 @@ from app.pipeline.stages.s4_generator import GeneratorStage
 from app.pipeline.stages.s5_validator import ValidatorStage
 from app.pipeline.stages.s6_publisher import PublisherStage
 from app.services.user_settings import UserSettings
+from app.services.webhook_service import WebhookService
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.text import count_characters
 
 logger = get_logger(__name__)
 
-# 실행이 멈추거나 끝나는 이벤트. 이때 글 정보를 파일에서 다시 읽는다.
-_SETTLING_EVENTS = {"gate_pending", "stage_error", "pipeline_complete"}
+# 실행이 멈추거나 끝나는 이벤트. 이때 글 정보를 파일에서 다시 읽고 웹훅으로 알린다.
+_SETTLING_EVENTS = {
+    "gate_pending": WebhookEvent.GATE_PENDING,
+    "stage_error": WebhookEvent.PIPELINE_ERROR,
+    "pipeline_complete": WebhookEvent.PIPELINE_COMPLETE,
+}
 
 
 class PipelineService:
@@ -52,6 +59,7 @@ class PipelineService:
         self._article_repo = ArticleRepository(session)
         self._pipeline_repo = PipelineRepository(session)
         self._validation_repo = ValidationRepository(session)
+        self._webhooks = WebhookService(WebhookRepository(session))
 
     async def start_pipeline(
         self,
@@ -306,7 +314,18 @@ class PipelineService:
                     await self._save_validations(run.id, event.data.get("validations", []))
                 if event.event_type in _SETTLING_EVENTS:
                     await self._persist_metadata(article)
+                    await self._announce(event, run)
                 yield event
+
+    async def _announce(self, event: PipelineEvent, run: PipelineRun) -> None:
+        payload: dict[str, object] = {"run_id": run.id, "article_id": run.article_id}
+        if event.event_type == "pipeline_complete":
+            payload["duration_seconds"] = run.duration_seconds
+        else:
+            payload["stage"] = event.stage
+        if event.event_type == "stage_error":
+            payload["error"] = event.message
+        await self._webhooks.announce(_SETTLING_EVENTS[event.event_type], payload)
 
     async def get_article_validations(self, article_id: int) -> Sequence[Validation]:
         if await self._article_repo.find_by_id(article_id) is None:
