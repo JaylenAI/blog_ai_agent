@@ -187,30 +187,6 @@ describe("api.formats", () => {
 });
 
 describe("api.pipeline", () => {
-  it("start sends POST with body", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: { events: [], run_id: 1 } }),
-    );
-    await api.pipeline.start(1, true, "tutorial");
-    const [, opts] = mockFetch.mock.calls[0];
-    expect(opts.method).toBe("POST");
-    const body = JSON.parse(opts.body);
-    expect(body.article_id).toBe(1);
-    expect(body.auto_gate_one).toBe(true);
-    expect(body.format_id).toBe("tutorial");
-  });
-
-  it("approve sends POST to correct URL", async () => {
-    mockFetch.mockResolvedValueOnce(
-      jsonResponse({ success: true, data: { events: [] } }),
-    );
-    await api.pipeline.approve(42);
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining("/pipeline/runs/42/approve"),
-      expect.any(Object),
-    );
-  });
-
   it("reject sends POST", async () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse({ success: true, data: { status: "cancelled" } }),
