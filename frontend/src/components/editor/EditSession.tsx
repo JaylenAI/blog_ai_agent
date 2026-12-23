@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf } from "../../api/errors";
 import { saveContent } from "../../services/article-content";
 import { forgetDraft, keepDraft } from "../../services/drafts";
-import { MOD_KEY } from "../../services/shortcut";
+import { isShortcut, MOD_KEY } from "../../services/shortcut";
 import { articleTitle } from "../../stores/article-store";
 import { isDialogOpen } from "../../stores/dialog-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -59,12 +59,12 @@ export function EditSession({ article, saved, draft }: EditSessionProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.isComposing || isDialogOpen()) return;
-      if (e.key === "Escape") {
+      if (isDialogOpen()) return;
+      if (e.key === "Escape" && !e.isComposing) {
         e.preventDefault();
         close();
       }
-      if (e.key === "s" && (e.metaKey || e.ctrlKey)) {
+      if (isShortcut(e, "s")) {
         e.preventDefault();
         void save();
       }
