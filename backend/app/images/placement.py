@@ -3,12 +3,14 @@
 import re
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from itertools import takewhile
 from typing import Any
 
 from app.utils.markdown import without_number
 
 _FENCE = "```"
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*$")
+_INTRODUCED = re.compile(r"```|<table|[-*] |\d+\. |\|")
 _BREAKS_ALT = str.maketrans({"[": "(", "]": ")"})
 
 
@@ -29,12 +31,17 @@ class _Block:
         return bool(self.heading) and "\n" not in self.text
 
     @property
+    def is_introduced(self) -> bool:
+        """앞 문장이 소개하는 것. 둘 사이에 그림을 넣으면 읽기가 끊긴다."""
+        return bool(_INTRODUCED.match(self.text))
+
+    @property
     def is_section(self) -> bool:
         return self.text.startswith("## ")
 
 
 def place_images(content: str, images: Sequence[dict[str, Any]]) -> str:
-    """제목 바로 다음 덩어리 뒤에 그림을 넣는다. 맞는 제목이 없으면 마지막 절에 넣는다."""
+    """제목 아래 첫 내용 뒤에 그림을 넣는다. 맞는 제목이 없으면 마지막 절에 넣는다."""
     blocks = list(_blocks(content))
     if not blocks:
         return "\n\n".join(_reference(image) for image in images)
@@ -81,10 +88,12 @@ def _find_heading(blocks: list[_Block], wanted: str) -> int:
 
 
 def _end_after(blocks: list[_Block], index: int) -> int:
-    """제목만 있는 덩어리면 그 아래 첫 덩어리의 끝. 곧바로 다음 제목이면 제목의 끝."""
-    following = blocks[index + 1] if index + 1 < len(blocks) else None
-    if blocks[index].is_only_heading and following and not following.heading:
-        return following.end
+    """제목 아래 첫 덩어리와, 그 덩어리가 소개하는 코드 · 표 · 목록의 끝."""
+    following = blocks[index + 1 :]
+    if blocks[index].is_only_heading and following and not following[0].heading:
+        index += 1
+        following = following[1:]
+    index += sum(1 for _ in takewhile(lambda block: block.is_introduced, following))
     return blocks[index].end
 
 
