@@ -6,6 +6,7 @@ import type {
   ValidationReport,
 } from "../types/pipeline";
 import type {
+  ImageMode,
   PublishKit,
   ReferenceItem,
   ObsidianSettings,
@@ -97,7 +98,9 @@ export const api = {
         body: JSON.stringify({ topic, title, format_id: formatId }),
       }, ArticleSchema),
     getContent: (id: number) => requestText(`/articles/${id}/content`),
-    getHtml: (id: number) => requestText(`/articles/${id}/html`),
+    /** 지금 본문으로 만든 발행용 HTML. */
+    getHtml: (id: number, images: ImageMode) =>
+      request<string>(`/articles/${id}/html?images=${images}`),
     listImages: (id: number) =>
       request<string[]>(`/articles/${id}/images`),
     imageUrl: (id: number, filename: string) =>
@@ -135,6 +138,12 @@ export const api = {
 
   publishKit: {
     get: (id: number) => request<PublishKit>(`/articles/${id}/publish-kit`, {}, PublishKitSchema),
+    saveDrawing: (id: number, key: string, png: Blob) =>
+      request<{ url: string }>(`/articles/${id}/drawings/${key}`, {
+        method: "PUT",
+        headers: { "Content-Type": "image/png" },
+        body: png,
+      }),
   },
 
   formats: {

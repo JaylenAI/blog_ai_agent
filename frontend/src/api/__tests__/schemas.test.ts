@@ -242,9 +242,11 @@ describe("PublishKitSchema", () => {
       category: "AI",
       tags: ["tag1"],
       markdown: "# content",
-      html: "<h1>content</h1>",
-      images: [{ name: "thumb.png", url: "/img/thumb.png" }],
-      diagrams: [{ name: "flow.mmd", content: "graph TD" }],
+      images: [{ name: "a.svg", url: "/img/a.svg", drawing_key: "k1", drawing_url: null }],
+      diagrams: [
+        { name: "다이어그램 1", content: "graph TD", drawing_key: "k2", drawing_url: "/d/k2" },
+      ],
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
       references: [{ url: "https://example.com", title: "참고", summary: "요약", relevance_score: 0.9, source_type: "web" }],
       thumbnail_url: "/api/v1/articles/1/images/thumbnail.png",
       word_count: 5000,
@@ -253,15 +255,15 @@ describe("PublishKitSchema", () => {
     expect(PublishKitSchema.parse(kit).word_count).toBe(5000);
   });
 
-  it("accepts null markdown and html", () => {
+  it("accepts null markdown", () => {
     const kit = {
       title: "",
       category: "",
       tags: [],
       markdown: null,
-      html: null,
       images: [],
       diagrams: [],
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200 },
       references: [],
       thumbnail_url: null,
       word_count: 0,
