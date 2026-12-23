@@ -1,16 +1,22 @@
 import type { RewriteProgress } from "../../services/pipeline/run-state";
 import { ProgressLine } from "../common/ProgressLine";
 
-/** 기준에 못 미친 섹션을 고쳐 쓰는 진행 */
-export function RewriteProgressLine({ rewrite }: { rewrite: RewriteProgress }) {
-  const { attempt, maxAttempts, completedSections, totalSections, heading } = rewrite;
-  if (totalSections === 0) return null;
+function describe({ requested, attempt, maxAttempts, completedSections, totalSections, heading }: RewriteProgress) {
+  const what = requested
+    ? "요청대로 섹션 고치는 중"
+    : `기준에 못 미친 섹션 고쳐 쓰는 중 (${attempt}/${maxAttempts}회)`;
   const finished = heading && ` · 방금 끝난 섹션: ${heading}`;
+  return `${what} · ${completedSections}/${totalSections}개${finished}`;
+}
+
+/** 섹션을 고쳐 쓰는 진행 */
+export function RewriteProgressLine({ rewrite }: { rewrite: RewriteProgress }) {
+  if (rewrite.totalSections === 0) return null;
   return (
     <ProgressLine
-      text={`기준에 못 미친 섹션 고쳐 쓰는 중 (${attempt}/${maxAttempts}회) · ${completedSections}/${totalSections}개${finished}`}
-      done={completedSections}
-      total={totalSections}
+      text={describe(rewrite)}
+      done={rewrite.completedSections}
+      total={rewrite.totalSections}
     />
   );
 }
