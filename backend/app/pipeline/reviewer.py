@@ -11,7 +11,7 @@ from app.claude.prompts.validator import ValidatorPrompt
 from app.config import settings
 from app.pipeline.brief import ArticleBrief
 from app.pipeline.rewriter import Finding
-from app.pipeline.rule_checks import CheckTarget, run_rule_checks
+from app.pipeline.rules import CheckTarget, run_rule_checks
 from app.pipeline.validation_items import normalize_model_items, not_evaluated, pass_rate
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger

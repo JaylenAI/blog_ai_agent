@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from app.claude.client import ClaudeClient
 from app.claude.prompts.rewriter import RevisionPrompt, RewriterPrompt, SectionEditPrompt
 from app.pipeline.brief import ArticleBrief
-from app.pipeline.rule_checks import CHARS_TOLERANCE
+from app.pipeline.rules.structure import CHARS_TOLERANCE
 from app.schemas.settings import BrandPersona
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
