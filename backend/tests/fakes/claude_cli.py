@@ -63,7 +63,8 @@ def save_prompt(stage, prompt, o):
         return
     folder = os.path.join(os.path.dirname(CONTROL), "prompts")
     os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, f"{stage}-{time.time():.4f}-{os.getpid()}.txt"), "w", encoding="utf-8") as f:
+    name = f"{stage}-{time.time():.4f}-{os.getpid()}.txt"
+    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
         f.write(prompt)
 
 
@@ -94,15 +95,17 @@ def body(stage, prompt, o):
     if stage == "router":
         t = after(prompt, "주제") or "테스트 주제"
         d = {"slug": "fake-" + seed[:8], "title": f"{t[:40]} 정리", "category": "backend",
-             "search_queries": ["q1", "q2"], "seo_keywords": ["FastAPI", "SSE", "SQLite", "비동기", "파이프라인"],
+             "search_queries": ["q1", "q2"],
+             "seo_keywords": ["FastAPI", "SSE", "SQLite", "비동기", "파이프라인"],
              "tags": ["fastapi", "sse"]}
         if o.get("formats"):
             d["recommended_format"] = o["formats"]
         return d
     if stage == "librarian":
         n = 1 if o.get("_mode") == "few_refs" else 4
-        return {"references": [{"url": f"https://example.com/{seed[:6]}/{i}", "title": f"문서 {seed[:4]}-{i}",
-                                "summary": "요약 문장입니다.", "relevance_score": 0.9 - i * 0.05} for i in range(n)]}
+        return {"references": [{"url": f"https://example.com/{seed[:6]}/{i}",
+                                "title": f"문서 {seed[:4]}-{i}", "summary": "요약 문장입니다.",
+                                "relevance_score": 0.9 - i * 0.05} for i in range(n)]}
     if stage == "outliner":
         n = int(o.get("sections", 6))
         fb = "(피드백 반영) " if "피드백" in prompt else ""
@@ -117,8 +120,9 @@ def body(stage, prompt, o):
         ]
         return {"outline": outline, "total_sections": n, "estimated_total_words": 1300 * n}
     if stage == "image_plan":
-        return {"images": [{"type": "svg", "filename": o.get("filename", "arch.svg"), "alt": "구조도",
-                            "description": "구조", "insert_after_heading": "섹션 2 핵심 개념"}]}
+        return {"images": [{"type": "svg", "filename": o.get("filename", "arch.svg"),
+                            "alt": "구조도", "description": "구조",
+                            "insert_after_heading": "섹션 2 핵심 개념"}]}
     if stage in ("validator", "oracle"):
         items = ["사실성", "논리 흐름", "가독성", "전문성", "독창성"] if stage == "oracle" else [
             f"정성 항목 {i}" for i in range(1, 14)]
@@ -176,30 +180,36 @@ def main():
         if "섹션 2 " in heading:
             text += "\n```mermaid\nflowchart LR\n  A[요청] --> B[처리]\n```\n"
         if "섹션 3 " in heading:
-            text += "\n<table>\n<tr><th>항목</th><th>값</th></tr>\n<tr><td>a</td><td>1</td></tr>\n</table>\n"
+            text += ("\n<table>\n<tr><th>항목</th><th>값</th></tr>\n"
+                     "<tr><td>a</td><td>1</td></tr>\n</table>\n")
         if "섹션 4 " in heading:
             text += "\n```python\nprint('hello')\n```\n"
         if mode == "big":
             text += "가" * (int(o.get("bytes", 50_000_000)) // 3)
     elif stage == "image_gen":
-        text = o.get("svg") or ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300">'
-                                '<rect width="800" height="300" fill="#1a1a2e"/>'
-                                '<text x="40" y="150" fill="#e5e7eb" font-size="32">가짜 그림</text></svg>')
+        text = o.get("svg") or (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300">'
+            '<rect width="800" height="300" fill="#1a1a2e"/>'
+            '<text x="40" y="150" fill="#e5e7eb" font-size="32">가짜 그림</text></svg>'
+        )
+    elif data is None:
+        text = "OK"
     else:
-        text = "```json\n" + json.dumps(data, ensure_ascii=False) + "\n```" if data is not None else "OK"
+        text = "```json\n" + json.dumps(data, ensure_ascii=False) + "\n```"
     if mode == "malformed":
         text = "죄송합니다. 요청하신 형식으로 정리하면 다음과 같습니다: {slug: 'x', title: "
     elif mode == "list":
         text = json.dumps([data], ensure_ascii=False)
     elif mode == "empty":
         text = ""
-    emit({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}})
-    if mode == "is_error":
-        emit({"type": "result", "subtype": "success", "is_error": True, "session_id": sid,
-              "result": o.get("text", "You've hit your session limit · resets 3:45pm")})
-    else:
-        emit({"type": "result", "subtype": "success", "is_error": False, "duration_ms": 10, "num_turns": 1,
-              "result": text, "session_id": sid, "total_cost_usd": 0.01, "usage": {"input_tokens": 1, "output_tokens": 1}})
+    content = [{"type": "text", "text": text}]
+    emit({"type": "assistant", "message": {"role": "assistant", "content": content}})
+    is_error = mode == "is_error"
+    if is_error:
+        text = o.get("text", "You've hit your session limit · resets 3:45pm")
+    emit({"type": "result", "subtype": "success", "is_error": is_error, "duration_ms": 10,
+          "num_turns": 1, "result": text, "session_id": sid, "total_cost_usd": 0.01,
+          "usage": {"input_tokens": 1, "output_tokens": 1}})
     log(stage, mode, "end")
 
 

@@ -9,6 +9,7 @@ from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput
 from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
 from app.services.user_settings import UserSettings
+from app.utils.drafts import Drafts
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
@@ -73,6 +74,7 @@ class GeneratorStage(Stage):
             "total_sections": total, "completed_sections": 0,
         })
 
+        drafts = Drafts(self._fm, stage_input.slug)
         sections: list[str] = []
         for i, section in enumerate(outline):
             heading = section.get("heading", f"섹션 {i + 1}")
@@ -95,6 +97,7 @@ class GeneratorStage(Stage):
                 seo_keywords=seo_keywords or "키워드 없음",
                 format_spec=format_spec,
                 full_outline=outline_text,
+                drafts=drafts,
                 plan=format_spec.plan(stage_input.length),
                 persona=persona,
             )
@@ -108,11 +111,13 @@ class GeneratorStage(Stage):
 
             sections.append(result.content)
 
-            self._emit(on_progress, f"섹션 {i + 1}/{total} 완료: {result.heading}", {
+            done = "이어 씀" if result.reused else "완료"
+            self._emit(on_progress, f"섹션 {i + 1}/{total} {done}: {result.heading}", {
                 "total_sections": total,
                 "completed_sections": i + 1,
                 "section_heading": result.heading,
                 "section_char_count": result.char_count,
+                "reused": result.reused,
             })
 
         content = strip_wrapping_code_fence("\n\n".join(sections)).strip()
@@ -133,6 +138,7 @@ class GeneratorStage(Stage):
                     stage_input.slug,
                     content,
                     stage_input.topic,
+                    drafts=drafts,
                     max_images=options.max_images_per_article,
                 )
                 successful = [r for r in image_results if r.get("success")]
@@ -163,6 +169,7 @@ class GeneratorStage(Stage):
         except Exception as e:
             logger.warning("썸네일 생성 실패 (본문은 유지): %s", e)
 
+        drafts.clear()
         logger.info(
             "Generator 완료: %d자, %d개 섹션, %d개 다이어그램, %d개 이미지",
             char_count, section_count, len(diagrams), image_count,

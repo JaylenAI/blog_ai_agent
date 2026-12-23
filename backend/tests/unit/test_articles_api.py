@@ -143,7 +143,7 @@ async def test_get_content_not_generated(client: AsyncClient) -> None:
     article_id = create_resp.json()["data"]["id"]
 
     response = await client.get(f"/api/v1/articles/{article_id}/content")
-    assert response.status_code == 404
+    assert (response.status_code, response.text) == (204, "")
 
 
 async def test_get_content_article_not_found(client: AsyncClient) -> None:

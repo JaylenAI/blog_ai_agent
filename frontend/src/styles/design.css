@@ -587,6 +587,11 @@ pre.code {
 .check-row[aria-checked="true"] .check-box { background: var(--success); border-color: var(--success); }
 .gate-lead { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
 .gate-lead strong { color: var(--text); }
+.gate-content {
+  max-height: 384px; overflow-y: auto; padding: 16px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-elev);
+}
+.gate-content-loading { margin: 0; color: var(--text-faint); }
 .modal-body { flex: 1; padding: 18px 22px; overflow-y: auto; font-size: 13.5px; }
 .modal-foot {
   padding: 14px 22px; border-top: 1px solid var(--border);
@@ -832,6 +837,8 @@ table.cmp .num { font-variant-numeric: tabular-nums; font-family: var(--font-mon
 .run-status--completed { background: oklch(70% 0.15 145 / 0.15); color: oklch(65% 0.15 145); }
 .run-status--running   { background: var(--accent-soft); color: var(--accent); }
 .run-status--failed    { background: oklch(65% 0.2 25 / 0.15); color: oklch(60% 0.2 25); }
+.run-status--interrupted { background: oklch(65% 0.2 25 / 0.15); color: oklch(60% 0.2 25); }
+.run-status--pending   { background: var(--accent-soft); color: var(--accent); }
 .run-status--cancelled { background: var(--bg-sub); color: var(--text-muted); }
 .run-status--paused    { background: oklch(70% 0.1 60 / 0.15); color: oklch(65% 0.1 60); }
 

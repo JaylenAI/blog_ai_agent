@@ -10,11 +10,13 @@ export const STATUS_DISPLAY: Record<string, { label: string; cls: string }> = {
 };
 
 export const STATUS_LABELS: Record<string, string> = {
+  pending: "대기 중",
   running: "실행 중",
   completed: "완료",
   failed: "실패",
   cancelled: "취소",
-  paused: "일시정지",
+  paused: "검수 대기",
+  interrupted: "멈춤",
 };
 
 export function formatTime(iso: string | null): string {

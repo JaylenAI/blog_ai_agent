@@ -151,7 +151,7 @@ export function PipelineTab() {
 
   const stageState = (key: StageKey, index: number) => {
     if (run.stage === key && !completedStages.has(key)) {
-      if (run.status === "failed") return "error";
+      if (run.status === "failed" || run.status === "interrupted") return "error";
       if (isBusy(run) || pendingGate === key) return "active";
       if (run.status === "completed") return "done";
     }

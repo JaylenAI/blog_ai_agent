@@ -5,9 +5,16 @@ export type EventType =
   | "stage_error"
   | "gate_pending"
   | "pipeline_complete"
-  | "pipeline_error";
+  | "pipeline_error"
+  /** 앞선 글이 끝나기를 기다린다 */
+  | "pipeline_queued"
+  | "pipeline_cancelled"
+  /** 서버가 꺼져 멈췄다 */
+  | "pipeline_interrupted";
 
 export interface PipelineEvent {
+  /** 서버가 매긴 순번. 이 다음부터 이어 받을 수 있다. */
+  id?: number;
   event_type: EventType;
   stage: string;
   message: string;
@@ -20,7 +27,8 @@ export type RunStatus =
   | "paused"
   | "completed"
   | "failed"
-  | "cancelled";
+  | "cancelled"
+  | "interrupted";
 
 export interface ValidationItem {
   category: "style" | "seo" | "aeo" | "geo";
@@ -46,9 +54,16 @@ export interface ValidationSummary {
 export interface PipelineRun {
   id: number;
   article_id: number;
+  /** validation 은 본문을 두고 검증만 다시 한 실행이다. */
+  kind: "article" | "validation";
   current_stage: string;
   status: RunStatus;
   error_message?: string;
   started_at: string | null;
   completed_at: string | null;
+}
+
+export interface PipelineRunLog {
+  run: PipelineRun;
+  events: PipelineEvent[];
 }

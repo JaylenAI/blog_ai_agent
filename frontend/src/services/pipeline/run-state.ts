@@ -1,7 +1,7 @@
 import { isGateKey, isStageKey, stageInfo } from "../../constants/pipeline-stages";
 import type { GateKey, StageKey } from "../../constants/pipeline-stages";
 import { PIPELINE } from "../../constants/ui";
-import type { PipelineEvent, PipelineRun, RunStatus } from "../../types/pipeline";
+import type { PipelineEvent, PipelineRun, PipelineRunLog, RunStatus } from "../../types/pipeline";
 
 export interface SectionProgress {
   totalSections: number;
@@ -19,6 +19,8 @@ export interface ArticleRun {
   events: readonly PipelineEvent[];
   sectionProgress: SectionProgress | null;
   error: string | null;
+  /** 연결이 끊겨 다시 잇는 중. 서버에서는 계속 돌고 있다. */
+  reconnecting: boolean;
 }
 
 export const EMPTY_RUN: ArticleRun = {
@@ -28,10 +30,18 @@ export const EMPTY_RUN: ArticleRun = {
   events: [],
   sectionProgress: null,
   error: null,
+  reconnecting: false,
 };
+
+/** 멈춘 단계부터 이어 갈 수 있는 상태 */
+export const RESUMABLE: ReadonlySet<RunStatus> = new Set(["failed", "interrupted", "cancelled"]);
 
 export function isBusy(run: ArticleRun): boolean {
   return run.status === "pending" || run.status === "running";
+}
+
+export function canResume(run: ArticleRun): boolean {
+  return run.runId !== null && run.status !== null && RESUMABLE.has(run.status);
 }
 
 export function waitingGate(run: ArticleRun): GateKey | null {
@@ -79,20 +89,32 @@ export function applyEvent(run: ArticleRun, event: PipelineEvent): ArticleRun {
       return { ...next, stage, status: "failed", error: event.message };
     case "pipeline_error":
       return { ...next, status: "failed", error: event.message };
+    case "pipeline_queued":
+      return { ...next, stage, status: "pending", error: null };
+    case "pipeline_cancelled":
+      return { ...next, stage, status: "cancelled" };
+    case "pipeline_interrupted":
+      return { ...next, stage, status: "interrupted", error: event.message };
     default:
       return next;
   }
 }
 
-/** 서버가 알려준 실행 기록으로 상태를 되살린다. 이벤트는 비어 있다. */
-export function fromServerRun(run: PipelineRun): ArticleRun {
+/** 서버가 기억하는 실행의 지금 상태 */
+export function withServerRun(run: PipelineRun): Partial<ArticleRun> {
+  const stopped = run.status === "failed" || run.status === "interrupted";
   return {
-    ...EMPTY_RUN,
     runId: run.id,
     stage: isStageKey(run.current_stage) ? run.current_stage : null,
     status: run.status,
-    error: run.status === "failed" ? run.error_message || null : null,
+    error: stopped ? run.error_message || null : null,
+    reconnecting: false,
   };
+}
+
+/** 저장된 진행 기록으로 상태를 되살린다. 기록과 상태가 다르면 상태를 따른다. */
+export function fromLog({ run, events }: PipelineRunLog): ArticleRun {
+  return { ...events.reduce(applyEvent, EMPTY_RUN), ...withServerRun(run) };
 }
 
 export interface OutlineSection {
@@ -151,11 +173,18 @@ export interface RunLabel {
 /** 상단 표시와 편집기 머리에 쓰는 한 줄 상태. 보여 줄 것이 없으면 null. */
 export function runLabel(run: ArticleRun): RunLabel | null {
   if (run.stage === null) return null;
+  if (isBusy(run) && run.reconnecting) return { text: "서버에 다시 연결하는 중", tone: "live" };
+  if (run.status === "pending" && run.events.at(-1)?.event_type === "pipeline_queued") {
+    return { text: "앞선 글이 끝나기를 기다리는 중", tone: "live" };
+  }
   if (isBusy(run) || waitingGate(run)) {
     return { text: stageInfo(run.stage).activeLabel, tone: "live" };
   }
-  if (run.status === "failed") {
+  if (run.status === "failed" || run.status === "interrupted") {
     return { text: `${stageInfo(run.stage).name} · 멈춤`, tone: "failed" };
+  }
+  if (run.status === "cancelled") {
+    return { text: `${stageInfo(run.stage).name} · 취소함`, tone: "failed" };
   }
   if (run.status === "completed") return { text: "발행 준비 완료", tone: "done" };
   return null;

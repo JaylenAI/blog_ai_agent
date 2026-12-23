@@ -13,7 +13,7 @@ from app.db import migrate
 from app.db.migrate import alembic_config, upgrade_database
 from app.models.base import Base
 
-OLD_REVISIONS = ["cf295f11de6e", "512f6dbb53f5", "b0f36a26b832"]
+OLD_REVISIONS = ["cf295f11de6e", "512f6dbb53f5", "b0f36a26b832", "a4c9d27e1f36"]
 ARTICLE = (
     "INSERT INTO articles (slug, title, topic, category, status, content_path, word_count,"
     " image_count) VALUES ('rag', '글', '주제', '', 'DRAFT', '', 0, 0)"
@@ -89,6 +89,23 @@ async def test_database_made_by_create_all_is_upgraded(db: Path) -> None:
 
     assert _differences(db) == []
     assert _run(db, "SELECT format_id FROM articles") == [("review",)]
+
+
+async def test_runs_left_by_the_old_server_become_resumable(db: Path) -> None:
+    _build_at(db, "a4c9d27e1f36")
+    left = [("RUNNING", "GENERATOR"), ("PAUSED", "VALIDATOR"), ("PAUSED", "GATE_TWO")]
+    for status, stage in left:
+        _run(
+            db,
+            "INSERT INTO pipeline_runs (article_id, current_stage, status, error_message,"
+            f" retry_count, auto_gate_one, format_selected, stage_durations)"
+            f" VALUES (1, '{stage}', '{status}', '', 0, 0, 0, '{{}}')",
+        )
+
+    await upgrade_database(_url(db))
+
+    after = _run(db, "SELECT status FROM pipeline_runs ORDER BY id")
+    assert after == [("INTERRUPTED",), ("INTERRUPTED",), ("PAUSED",)]
 
 
 async def test_failed_upgrade_restores_the_previous_database(

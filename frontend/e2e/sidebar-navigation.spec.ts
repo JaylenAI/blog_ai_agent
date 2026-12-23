@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockArticleAPIs, mockFormatsAPI, MOCK_ARTICLE } from "./fixtures";
+import { mockArticleAPIs, mockFormatsAPI, mockRunsAPI, MOCK_ARTICLE } from "./fixtures";
 
 test.describe("사이드바 내비게이션", () => {
   test.beforeEach(async ({ page }) => {
@@ -22,13 +22,7 @@ test.describe("사이드바 내비게이션", () => {
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: null }),
-      }),
-    );
+    await mockRunsAPI(page);
 
     await mockFormatsAPI(page);
   });

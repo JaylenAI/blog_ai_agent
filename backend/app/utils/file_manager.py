@@ -74,6 +74,10 @@ class FileManager:
         path = self._base / slug / "images" / Path(name).name
         return path if Path(name).name == name and path.is_file() else None
 
+    def drafts_dir(self, slug: str) -> Path:
+        """글을 다 쓸 때까지만 두는 중간 답."""
+        return self.article_dir(slug) / "drafts"
+
     def drawings_dir(self, slug: str) -> Path:
         """발행용으로 다시 그린 PNG 를 두는 자리. 아직 없을 수 있다."""
         return self._base / slug / "drawings"

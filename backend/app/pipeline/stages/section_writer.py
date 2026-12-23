@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
+from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
@@ -27,6 +28,8 @@ class SectionResult:
     error: str = ""
     char_count: int = 0
     retry_count: int = 0
+    # 멈추기 전에 써 둔 것을 그대로 썼다.
+    reused: bool = False
 
 
 class SectionWriter:
@@ -47,6 +50,7 @@ class SectionWriter:
         seo_keywords: str,
         format_spec: FormatSpec | None,
         full_outline: str,
+        drafts: Drafts,
         plan: LengthPlan | None = None,
         persona: BrandPersona | None = None,
     ) -> SectionResult:
@@ -75,6 +79,16 @@ class SectionWriter:
             persona=persona,
             full_outline=full_outline,
         )
+
+        if (saved := drafts.find(prompt_text)) is not None:
+            return SectionResult(
+                section_number=section_number,
+                heading=heading,
+                content=saved,
+                success=True,
+                char_count=len(saved),
+                reused=True,
+            )
 
         last_error = ""
         for attempt in range(MAX_SECTION_RETRIES + 1):
@@ -111,6 +125,7 @@ class SectionWriter:
                 )
                 continue
 
+            drafts.keep(prompt_text, content)
             logger.info(
                 "섹션 %d/%d '%s' 작성 완료: %d자",
                 section_number,

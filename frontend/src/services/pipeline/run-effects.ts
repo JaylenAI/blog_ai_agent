@@ -75,6 +75,10 @@ export function applyRunEffects(articleId: number, event: PipelineEvent): void {
       });
       return;
     }
+    case "pipeline_interrupted":
+      addToast({ type: "info", message: `「${name}」 ${event.message}` });
+      addNotification({ type: "error", title: "생성 멈춤", message: `${name} — ${event.message}`, ...ref });
+      return;
     case "pipeline_complete":
       addToast({ type: "success", message: `「${name}」 발행 준비가 끝났습니다` });
       addNotification({ type: "complete", title: "발행 준비 완료", message: name, ...ref });

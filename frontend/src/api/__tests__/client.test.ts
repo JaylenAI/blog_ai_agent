@@ -112,10 +112,11 @@ describe("api.articles", () => {
     expect(result).toBe("# 마크다운");
   });
 
-  it("getContent returns null on 404", async () => {
-    mockFetch.mockResolvedValueOnce(textResponse("", 404));
-    const result = await api.articles.getContent(1);
-    expect(result).toBeNull();
+  it("본문을 아직 쓰지 않은 것과 읽지 못한 것을 구분한다", async () => {
+    mockFetch.mockResolvedValueOnce(textResponse("", 204));
+    expect(await api.articles.getContent(1)).toBeNull();
+    mockFetch.mockResolvedValueOnce(textResponse("", 500));
+    await expect(api.articles.getContent(1)).rejects.toThrow(ApiError);
   });
 
   it("getHtml asks for the image mode and unwraps the HTML", async () => {

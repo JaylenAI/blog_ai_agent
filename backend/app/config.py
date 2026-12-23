@@ -42,7 +42,10 @@ class Settings(BaseSettings):
     validator_timeout: int = 300
     publisher_timeout: int = 300
 
-    max_retry_count: int = 3
+    # 한꺼번에 쓰는 글 수. 나머지는 차례를 기다린다.
+    max_concurrent_runs: int = 1
+    # 조용한 동안에도 연결이 살아 있음을 알리는 간격(초). 화면은 이 신호가 끊기면 다시 잇는다.
+    sse_ping_seconds: int = 5
     min_references: int = 8
 
     oracle_threshold_chars: int = 10000

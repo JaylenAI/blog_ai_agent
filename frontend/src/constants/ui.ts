@@ -14,7 +14,10 @@ export const DEBOUNCE = {
 
 export const PIPELINE = {
   MAX_EVENTS: 500,
-  SSE_RETRY_DELAYS: [1500, 3000, 6000] as const,
+  /** 서버는 5초마다 신호를 보낸다. 이만큼 조용하면 끊긴 것으로 본다. */
+  STREAM_SILENCE_MS: 15_000,
+  /** 끊긴 연결을 다시 잇는 간격. 마지막 값을 계속 쓴다. */
+  RECONNECT_DELAYS_MS: [500, 1000, 2000, 5000] as const,
 } as const;
 
 export const CONTENT_PREVIEW = {

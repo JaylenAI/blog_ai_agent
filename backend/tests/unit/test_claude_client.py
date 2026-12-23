@@ -5,9 +5,11 @@ import pytest
 from app.claude.client import (
     DEFAULT_TIMEOUT,
     MAX_RETRIES,
+    RETRY_BASE_DELAY,
     ClaudeClient,
     ClaudeResponse,
 )
+from app.claude.errors import ClaudeError, ClaudeTimeoutError, ClaudeUnavailableError
 
 
 def test_default_values() -> None:
@@ -41,62 +43,37 @@ def test_build_args_gives_only_named_tools() -> None:
     assert args[args.index("--allowedTools") + 1] == "WebSearch,WebFetch"
 
 
-@pytest.mark.asyncio
-async def test_run_retries_on_timeout() -> None:
-    call_count = 0
+def _failing_client(*errors: Exception, max_retries: int = 2) -> tuple[ClaudeClient, AsyncMock]:
+    """적은 순서대로 실패하고 그 뒤에는 답하는 클라이언트."""
+    client = ClaudeClient(cli_path="claude", max_retries=max_retries)
+    execute = AsyncMock(side_effect=[*errors, ClaudeResponse(text="ok")])
+    client._execute = execute  # type: ignore[method-assign]
+    return client, execute
 
-    async def _fake_execute(self, prompt, **_kwargs):
-        nonlocal call_count
-        call_count += 1
-        if call_count < 2:
-            raise TimeoutError("timeout")
-        return ClaudeResponse(text="ok")
 
-    client = ClaudeClient(cli_path="claude", timeout=10, max_retries=2)
+async def test_run_tries_again_after_a_passing_failure() -> None:
+    client, execute = _failing_client(ClaudeTimeoutError("늦음"), ClaudeError("잠시 바쁨"))
+    with patch("asyncio.sleep", new_callable=AsyncMock) as sleep:
+        assert (await client.run("test")).text == "ok"
+    assert execute.await_count == 3
+    waits = [call.args[0] for call in sleep.await_args_list]
+    assert waits == [RETRY_BASE_DELAY, RETRY_BASE_DELAY * 2]
+
+
+async def test_run_gives_the_last_reason_when_every_try_fails() -> None:
+    client, _ = _failing_client(ClaudeError("첫째"), ClaudeError("둘째"), max_retries=1)
     with (
-        patch.object(ClaudeClient, "_execute", _fake_execute),
         patch("asyncio.sleep", new_callable=AsyncMock),
-    ):
-        result = await client.run("test")
-
-    assert result.text == "ok"
-    assert call_count == 2
-
-
-@pytest.mark.asyncio
-async def test_run_retries_on_runtime_error() -> None:
-    call_count = 0
-
-    async def _fake_execute(self, prompt, **_kwargs):
-        nonlocal call_count
-        call_count += 1
-        if call_count <= 2:
-            raise RuntimeError("CLI crash")
-        return ClaudeResponse(text="recovered")
-
-    client = ClaudeClient(cli_path="claude", timeout=10, max_retries=2)
-    with (
-        patch.object(ClaudeClient, "_execute", _fake_execute),
-        patch("asyncio.sleep", new_callable=AsyncMock),
-    ):
-        result = await client.run("test")
-
-    assert result.text == "recovered"
-    assert call_count == 3
-
-
-@pytest.mark.asyncio
-async def test_run_exhausts_retries() -> None:
-    async def _fake_execute(self, prompt, **_kwargs):
-        raise RuntimeError("always fails")
-
-    client = ClaudeClient(cli_path="claude", timeout=10, max_retries=1)
-    with (
-        patch.object(ClaudeClient, "_execute", _fake_execute),
-        patch("asyncio.sleep", new_callable=AsyncMock),
-        pytest.raises(RuntimeError, match="always fails"),
+        pytest.raises(ClaudeError, match="둘째"),
     ):
         await client.run("test")
+
+
+async def test_run_does_not_repeat_what_cannot_succeed() -> None:
+    client, execute = _failing_client(ClaudeUnavailableError("CLI 없음"))
+    with pytest.raises(ClaudeUnavailableError):
+        await client.run("test")
+    assert execute.await_count == 1
 
 
 @pytest.mark.asyncio

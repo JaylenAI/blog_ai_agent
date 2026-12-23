@@ -1,36 +1,33 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { reasonOf } from "../../api/errors";
+import { reloadContent } from "../../services/pipeline/run-effects";
 import { useAppStore } from "../../stores/app-store";
+import { ErrorState } from "../common/ErrorState";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../editor/LazyMarkdownRenderer";
-import { api } from "../../api/client";
 
 export function ContentPreview() {
-  const articleContent = useAppStore((s) => s.articleContent);
-  const activeArticle = useAppStore((s) => s.activeArticle);
-  const setArticleContent = useAppStore((s) => s.setArticleContent);
+  const content = useAppStore((s) => s.articleContent);
+  const articleId = useAppStore((s) => s.activeArticle?.id);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    if (articleId === undefined) return;
+    setFailure(null);
+    reloadContent(articleId).catch((err: unknown) => setFailure(reasonOf(err)));
+  }, [articleId]);
 
   useEffect(() => {
-    if (!articleContent && activeArticle) {
-      void api.articles.getContent(activeArticle.id).then((content) => {
-        if (content) setArticleContent(content);
-      });
-    }
-  }, [activeArticle, articleContent, setArticleContent]);
+    if (!content) load();
+  }, [content, load]);
 
   return (
-    <div
-      style={{
-        maxHeight: 384,
-        overflowY: "auto",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius)",
-        padding: 16,
-        background: "var(--bg-elev)",
-      }}
-    >
-      {articleContent ? (
-        <MarkdownRenderer content={articleContent} articleId={activeArticle?.id} />
+    <div className="gate-content">
+      {content ? (
+        <MarkdownRenderer content={content} articleId={articleId} />
+      ) : failure !== null ? (
+        <ErrorState message={`본문을 불러오지 못했습니다: ${failure}`} onRetry={load} />
       ) : (
-        <p style={{ color: "var(--text-faint)" }}>콘텐츠를 불러오는 중...</p>
+        <p className="gate-content-loading">콘텐츠를 불러오는 중...</p>
       )}
     </div>
   );

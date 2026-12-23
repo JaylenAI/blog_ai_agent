@@ -5,7 +5,8 @@ import type { PipelineEvent } from "../../../types/pipeline";
 import {
   EMPTY_RUN,
   applyEvent,
-  fromServerRun,
+  canResume,
+  fromLog,
   isBusy,
   outlineOf,
   runLabel,
@@ -85,6 +86,22 @@ describe("runLabel", () => {
     [play(start("researcher")), "Researcher · 자료수집 중", "live"],
     [play(makeEvent({ event_type: "stage_error", stage: "outliner" })), "Outliner · 멈춤", "failed"],
     [
+      play(start("generator"), makeEvent({ event_type: "pipeline_interrupted", stage: "generator" })),
+      "Generator · 멈춤",
+      "failed",
+    ],
+    [
+      play(start("router"), makeEvent({ event_type: "pipeline_cancelled", stage: "router" })),
+      "Router · 취소함",
+      "failed",
+    ],
+    [
+      play(makeEvent({ event_type: "pipeline_queued", stage: "router" })),
+      "앞선 글이 끝나기를 기다리는 중",
+      "live",
+    ],
+    [{ ...play(start("router")), reconnecting: true }, "서버에 다시 연결하는 중", "live"],
+    [
       play(start("publisher"), makeEvent({ event_type: "pipeline_complete", stage: "done" })),
       "발행 준비 완료",
       "done",
@@ -93,18 +110,42 @@ describe("runLabel", () => {
     expect(runLabel(run)).toEqual({ text, tone });
   });
 
-  it("취소했거나 실행한 적이 없으면 표시하지 않는다", () => {
+  it("실행한 적이 없으면 표시하지 않는다", () => {
     expect(runLabel(EMPTY_RUN)).toBeNull();
-    expect(runLabel({ ...play(start("router")), status: "cancelled" })).toBeNull();
   });
 });
 
-describe("fromServerRun", () => {
-  it("실패한 실행은 이유까지 되살린다", () => {
-    const run = fromServerRun(
-      makeServerRun({ current_stage: "generator", status: "failed", error_message: "시간 초과" }),
-    );
-    expect(run).toMatchObject({ stage: "generator", status: "failed", error: "시간 초과" });
+describe("canResume", () => {
+  it("실패했거나 멈췄거나 취소한 실행만 이어 갈 수 있다", () => {
+    const run = play(makeEvent({ event_type: "stage_start", stage: "router", data: { run_id: 3 } }));
+    expect(canResume(run)).toBe(false);
+    for (const status of ["failed", "interrupted", "cancelled"] as const) {
+      expect(canResume({ ...run, status })).toBe(true);
+    }
+    expect(canResume({ ...EMPTY_RUN, status: "failed" })).toBe(false);
+  });
+});
+
+describe("fromLog", () => {
+  it("지난 진행을 되살리고 상태는 실행 기록을 따른다", () => {
+    const run = fromLog({
+      run: makeServerRun({
+        id: 9,
+        current_stage: "generator",
+        status: "failed",
+        error_message: "시간 초과",
+      }),
+      events: [
+        start("generator"),
+        makeEvent({
+          event_type: "stage_progress",
+          stage: "generator",
+          data: { total_sections: 7, completed_sections: 2 },
+        }),
+      ],
+    });
+    expect(run).toMatchObject({ runId: 9, stage: "generator", status: "failed", error: "시간 초과" });
+    expect(run.sectionProgress?.completedSections).toBe(2);
   });
 });
 

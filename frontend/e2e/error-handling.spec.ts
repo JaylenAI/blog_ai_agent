@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockFormatsAPI } from "./fixtures";
+import { mockFormatsAPI, mockRunsAPI } from "./fixtures";
 
 test.describe("에러 처리", () => {
   test.beforeEach(async ({ page }) => {
@@ -35,13 +35,7 @@ test.describe("에러 처리", () => {
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: null }),
-      }),
-    );
+    await mockRunsAPI(page);
 
     await page.route("**/api/v1/articles", (route) => {
       if (route.request().method() === "POST") {
@@ -78,13 +72,7 @@ test.describe("에러 처리", () => {
       route.abort("timedout"),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: null }),
-      }),
-    );
+    await mockRunsAPI(page);
 
     await page.goto("/");
     await expect(page.locator("body")).toBeVisible();

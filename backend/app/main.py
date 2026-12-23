@@ -1,4 +1,3 @@
-import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -15,14 +14,13 @@ from app.db.session import async_session_factory
 from app.exceptions import DomainError
 from app.formats import get_format_registry
 from app.services.legacy_files import adopt_legacy_settings, adopt_legacy_webhooks
+from app.services.run_manager import RunManager
 from app.services.user_settings import UserSettings
 from app.services.webhook_delivery import finish_sending
 from app.utils.logger import get_logger, set_log_level, setup_logging
 from app.version import VERSION
 
 logger = get_logger(__name__)
-
-_shutdown_event = asyncio.Event()
 
 
 @asynccontextmanager
@@ -33,6 +31,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await upgrade_database()
     async with async_session_factory() as session:
         await adopt_legacy_webhooks(session)
+    runs: RunManager = app.state.runs
+    await runs.recover()
     registry = get_format_registry()
     logger.info(
         "Blog AI Agent 시작 (port=%d, formats=%d)",
@@ -40,10 +40,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         len(registry.format_ids),
     )
     yield
-    logger.info("Blog AI Agent 종료 시작 — 실행 중인 파이프라인 일시정지")
-    await _pause_running_pipelines()
+    logger.info("Blog AI Agent 종료 시작 — 도는 실행을 멈춘다")
+    await runs.shutdown()
     await finish_sending()
-    _shutdown_event.set()
     logger.info("Blog AI Agent 종료 완료")
 
 
@@ -53,19 +52,6 @@ def _apply_saved_log_level() -> None:
         set_log_level(UserSettings().general.log_level)
     except DomainError as e:
         logger.error("%s", e)
-
-
-async def _pause_running_pipelines() -> None:
-    from app.db.repositories.pipeline_repo import PipelineRepository
-    from app.models.pipeline_run import PipelineStatus
-
-    async with async_session_factory() as session:
-        repo = PipelineRepository(session)
-        running = await repo.find_running()
-        for run in running:
-            run.status = PipelineStatus.PAUSED
-            logger.info("파이프라인 run_id=%d PAUSED로 전환", run.id)
-        await session.commit()
 
 
 def create_app() -> FastAPI:
@@ -89,6 +75,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.state.runs = RunManager()
     register_error_handlers(app)
     app.include_router(api_router, prefix="/api")
 

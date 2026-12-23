@@ -1,17 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useProfileStore } from "../../stores/profile-store";
+import { useArticleContent } from "../../hooks/use-article-content";
 import { useArticles } from "../../hooks/use-articles";
 import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
 import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
-import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
 import { Topbar } from "./Topbar";
 import { Launcher } from "../editor/Launcher";
 import { ToastContainer } from "../common/ToastContainer";
+import { ErrorState } from "../common/ErrorState";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { startArticle, type StartOptions } from "../../services/pipeline/run-actions";
 import { loadValidations } from "../../services/pipeline/validations";
@@ -38,7 +39,6 @@ export function AppShell() {
     activeArticle,
     gateModal,
     closeGateModal,
-    setArticleContent,
     addToast,
   } = useAppStore();
 
@@ -72,27 +72,8 @@ export function AppShell() {
     });
   }, [loadProfile, addToast]);
 
-  const [contentLoading, setContentLoading] = useState(false);
-  const contentFetchId = useRef(0);
-
   const activeArticleId = activeArticle?.id;
-  useEffect(() => {
-    if (activeArticleId === undefined) return;
-    const fetchId = ++contentFetchId.current;
-    setContentLoading(true);
-    api.articles
-      .getContent(activeArticleId)
-      .then((content) => {
-        if (fetchId !== contentFetchId.current) return;
-        setArticleContent(content);
-      })
-      .catch(() => {
-        if (fetchId !== contentFetchId.current) return;
-      })
-      .finally(() => {
-        if (fetchId === contentFetchId.current) setContentLoading(false);
-      });
-  }, [activeArticleId, setArticleContent]);
+  const content = useArticleContent(activeArticleId);
 
   useEffect(() => {
     if (activeArticleId !== undefined) void loadValidations(activeArticleId);
@@ -144,8 +125,13 @@ export function AppShell() {
 
         <Suspense>
           {activeArticle ? (
-            contentLoading ? (
+            content.loading ? (
               <LoadingSpinner message="콘텐츠 불러오는 중..." />
+            ) : content.failure !== null ? (
+              <ErrorState
+                message={`본문을 불러오지 못했습니다: ${content.failure}`}
+                onRetry={() => void content.reload()}
+              />
             ) : (
               <Editor article={activeArticle} />
             )

@@ -29,6 +29,7 @@ export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun
   return {
     id: 1,
     article_id: 1,
+    kind: "article",
     current_stage: "router",
     status: "running",
     started_at: "2026-01-01T00:00:00Z",
@@ -41,6 +42,22 @@ export function makeEvent(
   overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
 ): PipelineEvent {
   return { message: "", data: {}, ...overrides };
+}
+
+/** 서버가 보내는 SSE 응답. 이벤트 하나를 두 조각으로 잘라 보내 이어 붙이는지도 본다. */
+export function sseResponse(events: PipelineEvent[]): Response {
+  const text = events.map((e) => `event: ${e.event_type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
+  const bytes = new TextEncoder().encode(text);
+  const half = Math.floor(bytes.length / 2);
+  return new Response(
+    new ReadableStream({
+      start(c) {
+        c.enqueue(bytes.slice(0, half));
+        c.enqueue(bytes.slice(half));
+        c.close();
+      },
+    }),
+  );
 }
 
 export function makeValidation(overrides: Partial<ValidationItem> = {}): ValidationItem {

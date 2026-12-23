@@ -37,7 +37,6 @@ class OutlinerStage(Stage):
             for r in refs_data
         )
 
-        feedback = self._fm.read_text(stage_input.slug, "gate1_feedback.txt")
         prev_outline = self._fm.read_json(stage_input.slug, "outline.json")
 
         try:
@@ -50,7 +49,7 @@ class OutlinerStage(Stage):
                     references=refs_text or "참고자료 없음",
                     format_spec=format_spec,
                     plan=format_spec.plan(stage_input.length),
-                    feedback=feedback,
+                    feedback=stage_input.feedback,
                     previous_outline=prev_outline,
                 )
             )

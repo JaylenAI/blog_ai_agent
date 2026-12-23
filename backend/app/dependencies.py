@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.claude.client import ClaudeClient
@@ -14,6 +14,7 @@ from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
+from app.services.run_manager import RunManager
 from app.services.user_settings import UserSettings
 from app.services.webhook_service import WebhookService
 from app.utils.file_manager import FileManager
@@ -94,13 +95,11 @@ async def get_content_service(
     return ContentService(repo, fm, publish)
 
 
-async def get_pipeline_service(
-    db: DbSession,
-    claude: ClaudeClient = Depends(get_claude_client),
-    fm: FileManager = Depends(get_file_manager),
-) -> PipelineService:
-    return PipelineService(db, claude, fm)
+async def get_pipeline_service(db: DbSession) -> PipelineService:
+    return PipelineService(db)
 
 
-def create_pipeline_service(session: AsyncSession) -> PipelineService:
-    return PipelineService(session, ClaudeClient(), FileManager())
+def get_run_manager(request: Request) -> RunManager:
+    """서버가 켜질 때 하나만 만든다. 도는 실행의 목록을 요청끼리 나눠 봐야 하기 때문이다."""
+    manager: RunManager = request.app.state.runs
+    return manager
