@@ -59,7 +59,7 @@ class OutlinerStage(Stage):
             return StageOutput(
                 stage_name=self.name,
                 success=False,
-                error=f"Outliner 응답 처리 실패: {e}",
+                error=f"아웃라인을 만들지 못했습니다. {e}",
             )
 
         missing = [f for f in REQUIRED_FIELDS if f not in result]

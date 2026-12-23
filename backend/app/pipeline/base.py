@@ -17,6 +17,8 @@ class StageInput:
     # 사용자가 형식을 직접 골랐으면 Router 가 바꾸지 않는다.
     format_selected: bool = False
     length: str = ArticleLength.STANDARD
+    # 진행 소식 없이 이 시간(초)이 지나면 스테이지가 중단된다.
+    time_limit: float | None = None
     data: dict = field(default_factory=dict)
 
 

@@ -50,7 +50,7 @@ async def test_researcher_empty_queries() -> None:
     result = await stage.execute(stage_input)
 
     assert result.success is False
-    assert "search_queries" in result.error
+    assert "검색어" in result.error
 
 
 async def test_researcher_empty_queries_list() -> None:

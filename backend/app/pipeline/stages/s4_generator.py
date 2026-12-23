@@ -103,7 +103,7 @@ class GeneratorStage(Stage):
                 return StageOutput(
                     stage_name=self.name,
                     success=False,
-                    error=f"섹션 {i + 1} 작성 실패: {result.error}",
+                    error=f"섹션 {i + 1}/{total} 「{result.heading}」 작성 실패: {result.error}",
                 )
 
             sections.append(result.content)

@@ -25,7 +25,10 @@ STAGE_TIMEOUTS: dict[str, str] = {
 
 
 class _StageTask:
-    """스테이지 하나를 돌리면서 진행 이벤트를 생기는 즉시 흘려보낸다."""
+    """스테이지 하나를 돌리면서 진행 이벤트를 생기는 즉시 흘려보낸다.
+
+    제한 시간은 마지막 소식부터 잰다. 섹션이 많은 긴 글도 쓰고 있는 동안은 끊기지 않는다.
+    """
 
     def __init__(self, stage: Stage, stage_input: StageInput, timeout: float) -> None:
         self._stage = stage
@@ -38,15 +41,13 @@ class _StageTask:
         self._task.add_done_callback(lambda _: self._events.put_nowait(None))
 
     async def progress(self) -> AsyncGenerator[PipelineEvent, None]:
-        clock = asyncio.get_running_loop().time
-        deadline = clock() + self._timeout
         try:
             while True:
                 try:
-                    event = await asyncio.wait_for(self._events.get(), deadline - clock())
+                    event = await asyncio.wait_for(self._events.get(), self._timeout)
                 except TimeoutError:
                     raise TimeoutError(
-                        f"Stage {self._stage.name} 타임아웃 ({self._timeout:g}초)"
+                        f"{self._timeout:g}초 동안 진행이 없어 중단했습니다"
                     ) from None
                 if event is None:
                     return
@@ -120,7 +121,7 @@ class PipelineOrchestrator:
             stage_start = datetime.now(UTC)
             timeout = self._get_timeout(stage.name)
             try:
-                running = _StageTask(stage, stage_input, timeout)
+                running = _StageTask(stage, replace(stage_input, time_limit=timeout), timeout)
                 async with contextlib.aclosing(running.progress()) as events:
                     async for progress in events:
                         yield progress

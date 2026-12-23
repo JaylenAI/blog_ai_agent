@@ -80,7 +80,7 @@ class SectionWriter:
         for attempt in range(MAX_SECTION_RETRIES + 1):
             try:
                 response = await self._claude.run(prompt_text)
-            except (RuntimeError, TimeoutError) as e:
+            except RuntimeError as e:
                 logger.error(
                     "섹션 %d '%s' Claude CLI 실패: %s",
                     section_number, heading, e,
@@ -90,7 +90,7 @@ class SectionWriter:
                     heading=heading,
                     content="",
                     success=False,
-                    error=f"섹션 '{heading}' 작성 실패: {e}",
+                    error=str(e),
                     retry_count=attempt,
                 )
 
@@ -132,6 +132,6 @@ class SectionWriter:
             heading=heading,
             content="",
             success=False,
-            error=f"섹션 '{heading}' 작성 실패 ({MAX_SECTION_RETRIES + 1}회 시도): {last_error}",
+            error=f"{last_error}. {MAX_SECTION_RETRIES + 1}번 시도했습니다",
             retry_count=MAX_SECTION_RETRIES + 1,
         )

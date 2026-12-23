@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     database_backups: int = 5
 
     claude_code_path: str = "claude"
+    # 글 · 자료 조사 · 그림을 모두 합쳐 한꺼번에 띄우는 CLI 수. 하나가 수백 MB 를 쓴다.
+    max_claude_processes: int = 4
 
     tistory_blog_url: str = ""
     blog_author: str = "Jaylen H."
@@ -41,6 +43,7 @@ class Settings(BaseSettings):
     publisher_timeout: int = 300
 
     max_retry_count: int = 3
+    min_references: int = 8
 
     oracle_threshold_chars: int = 10000
     validation_pass_score: float = 0.7

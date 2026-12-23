@@ -1,3 +1,4 @@
+import asyncio
 import re
 
 from app.claude.client import ClaudeClient
@@ -58,7 +59,7 @@ class ImageGenerator:
                 timeout=self._timeout,
             )
             svg = extract_svg(response.text)
-        except (RuntimeError, TimeoutError, InvalidSvgError) as e:
+        except (RuntimeError, InvalidSvgError) as e:
             logger.warning("이미지 생성 실패 (%s): %s", filename, e)
             return {**result, "success": False, "error": str(e)}
 
@@ -74,11 +75,13 @@ class ImageGenerator:
             logger.info("이미지 계획 없음 — 건너뜀")
             return []
 
-        results = [await self.generate_image(slug, spec, topic) for spec in plan]
-        self._fm.write_json(slug, "image_results.json", results)
+        results = await asyncio.gather(
+            *(self.generate_image(slug, spec, topic) for spec in plan)
+        )
+        self._fm.write_json(slug, "image_results.json", list(results))
         succeeded = sum(1 for r in results if r["success"])
         logger.info("이미지 생성 완료: %d/%d 성공 (%s)", succeeded, len(results), slug)
-        return results
+        return list(results)
 
 
 def _file_name(proposed: str, taken: set[str]) -> str:
