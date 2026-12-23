@@ -8,7 +8,7 @@
 ## 1. 파이프라인 전체 플로우 (Happy Path)
 
 ### 사전 조건
-- 백엔드 서버 실행 중 (`uv run uvicorn app.main:app --reload`)
+- 백엔드 서버 실행 중 (`uv run python -m app`)
 - 프론트엔드 dev 서버 실행 중 (`pnpm dev`)
 - Claude CLI 인증 완료 (`claude --version`으로 확인)
 

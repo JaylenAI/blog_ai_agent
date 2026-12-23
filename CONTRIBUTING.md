@@ -21,7 +21,7 @@ cd blog_ai_agent
 
 # 백엔드
 cd backend
-cp ../.env.example .env
+cp .env.example .env              # 바꿀 값이 있을 때만
 uv sync --all-extras --all-groups
 
 # 프론트엔드
