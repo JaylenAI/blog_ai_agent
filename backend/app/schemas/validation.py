@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from pydantic import BaseModel
 
 from app.models.validation import Validation, ValidationCategory
-from app.pipeline.validation_items import summarize
+from app.pipeline.validation_items import CheckItem, summarize
 
 
 class ValidationResponse(BaseModel):
@@ -66,14 +67,25 @@ class ValidationReport(BaseModel):
         cls,
         rows: Sequence[Validation],
         *,
-        rewrite: dict | None = None,
-        revision: dict | None = None,
+        rewrite: dict[str, Any] | None = None,
+        revision: dict[str, Any] | None = None,
         outdated: bool = False,
     ) -> ValidationReport:
         items = [ValidationResponse.model_validate(row) for row in rows]
         return cls(
             validations=items,
-            summary=ValidationSummary(**summarize([item.model_dump() for item in items])),
+            summary=ValidationSummary(
+                **summarize(
+                    CheckItem(
+                        category=row.category,
+                        item=row.item,
+                        passed=row.passed,
+                        score=row.score,
+                        message=row.message,
+                    )
+                    for row in rows
+                )
+            ),
             rewrite=RewriteSummary.model_validate(rewrite) if rewrite else None,
             revision=RevisionSummary.model_validate(revision) if revision else None,
             outdated=outdated,

@@ -4,10 +4,19 @@
 있어 저장하거나 세기 전에 여기서 한 번 정리한다.
 """
 
+from collections.abc import Iterable
 from typing import NotRequired, TypedDict
 
 from app.config import settings
 from app.models.validation import ITEM_MAX_LENGTH, ValidationCategory
+
+
+class CheckSummary(TypedDict):
+    total: int
+    passed: int
+    failed: int
+    score: float
+    by_category: dict[str, dict[str, int]]
 
 
 class CheckItem(TypedDict):
@@ -78,14 +87,14 @@ def pass_rate(items: list[CheckItem]) -> float:
     return sum(item["passed"] for item in evaluated) / len(evaluated) if evaluated else 0.0
 
 
-def summarize(items: list[dict]) -> dict:
+def summarize(items: Iterable[CheckItem]) -> CheckSummary:
     by_category: dict[str, dict[str, int]] = {}
     for item in items:
         counts = by_category.setdefault(item["category"], {"total": 0, "passed": 0})
         counts["total"] += 1
         counts["passed"] += bool(item["passed"])
 
-    total = len(items)
+    total = sum(c["total"] for c in by_category.values())
     passed = sum(c["passed"] for c in by_category.values())
     return {
         "total": total,

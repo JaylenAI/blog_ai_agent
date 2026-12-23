@@ -12,7 +12,12 @@ from app.config import settings
 from app.pipeline.brief import ArticleBrief
 from app.pipeline.rewriter import Finding
 from app.pipeline.rules import CheckTarget, run_rule_checks
-from app.pipeline.validation_items import normalize_model_items, not_evaluated, pass_rate
+from app.pipeline.validation_items import (
+    CheckItem,
+    normalize_model_items,
+    not_evaluated,
+    pass_rate,
+)
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
 from app.utils.markdown import section_heading, split_sections
@@ -25,7 +30,7 @@ class Review:
     """본문 하나를 검증한 결과. items 의 sections 는 고칠 섹션의 순서(0부터)다."""
 
     content: str
-    items: list[dict]
+    items: list[CheckItem]
     section_count: int
     oracle_used: bool
 
@@ -47,10 +52,10 @@ class Review:
         ]
 
     @property
-    def rows(self) -> list[dict]:
+    def rows(self) -> list[CheckItem]:
         """남겨서 보여 줄 항목. 섹션은 1부터 센 번호로 적고, 글 전체의 문제면 비운다."""
 
-        def numbers(item: dict) -> list[int]:
+        def numbers(item: CheckItem) -> list[int]:
             found = item.get("sections", [])
             return [] if len(found) == self.section_count else [index + 1 for index in found]
 
@@ -121,11 +126,12 @@ class Reviewer:
         section_count: int,
         label: str,
         prefix: str = "",
-    ) -> list[dict]:
+    ) -> list[CheckItem]:
         """모델에 평가를 맡긴다. 실패해도 규칙 검사 결과는 살리고, 못 했다는 항목을 남긴다."""
         saved = drafts.find(prompt) if drafts else None
         if saved is not None:
-            return json.loads(saved)
+            kept: list[CheckItem] = json.loads(saved)
+            return kept
         try:
             result = await self._claude.run_json(prompt, list_key="validations")
         except (RuntimeError, ValueError) as e:
