@@ -23,8 +23,8 @@ export function SettingsFormView<T extends object>({ form, children }: SettingsF
       }}
     >
       {children(form.value, form.change)}
-      <Button tone="primary" type="submit" disabled={form.saving}>
-        {form.saving ? "저장 중…" : "저장"}
+      <Button tone="primary" type="submit" busy={form.saving}>
+        {form.saving ? "저장 중" : "저장"}
       </Button>
     </form>
   );
