@@ -147,8 +147,3 @@ def test_list_versions_empty(tmp_path: Path) -> None:
     assert fm.list_versions("no-versions") == []
 
 
-def test_diagrams_dir(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    path = fm.diagrams_dir("slug")
-    assert path.exists()
-    assert path.name == "diagrams"

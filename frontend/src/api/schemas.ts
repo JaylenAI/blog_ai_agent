@@ -104,9 +104,23 @@ export const PublishKitSchema = z.object({
   category: z.string(),
   tags: z.array(z.string()),
   markdown: z.string().nullable(),
-  html: z.string().nullable(),
-  images: z.array(z.object({ name: z.string(), url: z.string() })),
-  diagrams: z.array(z.object({ name: z.string(), content: z.string() })),
+  images: z.array(
+    z.object({
+      name: z.string(),
+      url: z.string(),
+      drawing_key: z.string().nullable(),
+      drawing_url: z.string().nullable(),
+    }),
+  ),
+  diagrams: z.array(
+    z.object({
+      name: z.string(),
+      content: z.string(),
+      drawing_key: z.string(),
+      drawing_url: z.string().nullable(),
+    }),
+  ),
+  drawing_style: z.object({ theme: z.string(), background: z.string(), width: z.number() }),
   references: z.array(ReferenceItemSchema),
   thumbnail_url: z.string().nullable(),
   word_count: z.number(),

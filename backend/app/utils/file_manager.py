@@ -3,6 +3,7 @@ from pathlib import Path
 
 from app.config import settings
 from app.utils.logger import get_logger
+from app.utils.text import count_characters
 
 logger = get_logger(__name__)
 
@@ -63,19 +64,17 @@ class FileManager:
             if f.is_file() and f.suffix.lower() in suffixes
         )
 
-    def diagrams_dir(self, slug: str) -> Path:
-        path = self.article_dir(slug) / "diagrams"
-        path.mkdir(parents=True, exist_ok=True)
-        return path
+    def image_path(self, slug: str, name: str) -> Path | None:
+        """글의 images 폴더 안에 있는 파일만 돌려준다."""
+        path = self._base / slug / "images" / Path(name).name
+        return path if Path(name).name == name and path.is_file() else None
 
-    def list_diagrams(self, slug: str) -> list[str]:
-        diagrams = self.article_dir(slug) / "diagrams"
-        if not diagrams.exists():
-            return []
-        return sorted(
-            f.name for f in diagrams.iterdir()
-            if f.is_file() and f.suffix.lower() == ".mmd"
-        )
+    def drawings_dir(self, slug: str) -> Path:
+        """발행용으로 다시 그린 PNG 를 두는 자리. 아직 없을 수 있다."""
+        return self._base / slug / "drawings"
+
+    def drawing_path(self, slug: str, key: str) -> Path:
+        return self.drawings_dir(slug) / f"{Path(key).name}.png"
 
     def delete_article_dir(self, slug: str) -> bool:
         import shutil
@@ -134,7 +133,7 @@ class FileManager:
                     "version_id": stem,
                     "timestamp": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)),
                     "size": len(content),
-                    "word_count": len(content.replace(" ", "").replace("\n", "")),
+                    "word_count": count_characters(content),
                 })
             except (ValueError, OSError):
                 continue

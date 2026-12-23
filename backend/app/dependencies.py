@@ -1,14 +1,17 @@
 from collections.abc import AsyncGenerator
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.claude.client import ClaudeClient
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.session import async_session_factory
+from app.models.article import Article
 from app.services.article_service import ArticleService
+from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
+from app.services.publish_service import PublishService
 from app.utils.file_manager import FileManager
 
 
@@ -47,6 +50,27 @@ async def get_article_service(
     fm: FileManager = Depends(get_file_manager),
 ) -> ArticleService:
     return ArticleService(repo, fm)
+
+
+async def get_article_or_404(
+    article_id: int,
+    service: ArticleService = Depends(get_article_service),
+) -> Article:
+    article = await service.get_by_id(article_id)
+    if not article:
+        raise HTTPException(status_code=404, detail="Article not found")
+    return article
+
+
+def get_publish_service(fm: FileManager = Depends(get_file_manager)) -> PublishService:
+    return PublishService(fm)
+
+
+async def get_content_service(
+    repo: ArticleRepository = Depends(get_article_repo),
+    fm: FileManager = Depends(get_file_manager),
+) -> ContentService:
+    return ContentService(repo, fm)
 
 
 async def get_pipeline_service(

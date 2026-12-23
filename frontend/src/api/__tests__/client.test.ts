@@ -118,10 +118,22 @@ describe("api.articles", () => {
     expect(result).toBeNull();
   });
 
-  it("getHtml returns text", async () => {
-    mockFetch.mockResolvedValueOnce(textResponse("<h1>test</h1>"));
-    const result = await api.articles.getHtml(1);
-    expect(result).toBe("<h1>test</h1>");
+  it("getHtml asks for the image mode and unwraps the HTML", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: "<h1>test</h1>" }));
+    const result = await api.articles.getHtml(1, "placeholder");
+    expect(mockFetch.mock.calls[0][0]).toContain("/articles/1/html?images=placeholder");
+    expect(result.data).toBe("<h1>test</h1>");
+  });
+
+  it("saveDrawing uploads the PNG as it is", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: { url: "/x" } }));
+    const png = new Blob(["png"], { type: "image/png" });
+    await api.publishKit.saveDrawing(3, "abc", png);
+    const [url, opts] = mockFetch.mock.calls[0];
+    expect(url).toContain("/articles/3/drawings/abc");
+    expect(opts.method).toBe("PUT");
+    expect(opts.headers["Content-Type"]).toBe("image/png");
+    expect(opts.body).toBe(png);
   });
 
   it("imageUrl constructs correct URL", () => {

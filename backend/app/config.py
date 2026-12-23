@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     claude_code_path: str = "claude"
 
     tistory_blog_url: str = ""
+    blog_author: str = "Jaylen H."
+    blog_name: str = "AI의 정석"
+    blog_timezone: str = "Asia/Seoul"
 
     obsidian_vault_path: str = ""
 
@@ -52,6 +55,13 @@ class Settings(BaseSettings):
     image_generation_timeout: int = 120
     max_images_per_article: int = 4
     image_allowed_tools: str = "Write,Bash"
+
+    # 배경을 비우면 흰 스킨에서 글자가 보이지 않는다. 다른 그림과 같은 바탕을 깐다.
+    diagram_theme: str = "dark"
+    diagram_background: str = "#1a1a2e"
+    diagram_width: int = 1200
+    diagram_timeout: int = 30
+    drawing_max_bytes: int = 5 * 1024 * 1024
 
     @property
     def sisyphus_path(self) -> Path:

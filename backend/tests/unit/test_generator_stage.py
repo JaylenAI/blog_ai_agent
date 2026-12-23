@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from unittest.mock import AsyncMock, MagicMock
 
 from app.pipeline.base import StageInput
-from app.pipeline.stages.s4_generator import GeneratorStage, _extract_mermaid_blocks
+from app.pipeline.stages.s4_generator import GeneratorStage
 from app.pipeline.stages.section_writer import SectionResult
 
 MOCK_META = {
@@ -153,14 +153,11 @@ async def test_generator_saves_final_md() -> None:
     assert "AI의 기본 개념" in final_call[0][2]
 
 
-async def test_generator_saves_mermaid_diagrams() -> None:
-    stage, _, mock_fm = _make_stage()
-    await stage.execute(_make_input())
+async def test_generator_counts_diagrams() -> None:
+    stage, _, _ = _make_stage()
+    result = await stage.execute(_make_input())
 
-    write_calls = mock_fm.write_text.call_args_list
-    diagram_calls = [c for c in write_calls if "diagram" in c[0][1]]
-    assert len(diagram_calls) == 1
-    assert "flowchart TD" in diagram_calls[0][0][2]
+    assert result.data["diagram_count"] == 1
 
 
 async def test_generator_empty_outline() -> None:
@@ -247,30 +244,3 @@ async def test_generator_passes_previous_sections() -> None:
     assert len(calls[1].kwargs["previous_sections"]) == 1
 
 
-def test_extract_mermaid_empty() -> None:
-    assert _extract_mermaid_blocks("no mermaid here") == []
-
-
-def test_extract_mermaid_single() -> None:
-    content = "text\n```mermaid\nflowchart TD\n    A-->B\n```\nmore text"
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 1
-    assert "flowchart TD" in blocks[0]
-
-
-def test_extract_mermaid_multiple() -> None:
-    content = (
-        "```mermaid\nflowchart TD\n    A-->B\n```\n"
-        "text\n"
-        "```mermaid\nsequenceDiagram\n    A->>B: msg\n```"
-    )
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 2
-    assert "flowchart" in blocks[0]
-    assert "sequenceDiagram" in blocks[1]
-
-
-def test_extract_mermaid_unclosed_block() -> None:
-    content = "```mermaid\nflowchart TD\n    A-->B"
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 0

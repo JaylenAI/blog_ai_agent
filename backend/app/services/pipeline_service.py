@@ -25,6 +25,7 @@ from app.pipeline.stages.s5_validator import ValidatorStage
 from app.pipeline.stages.s6_publisher import PublisherStage
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
+from app.utils.text import count_characters
 
 logger = get_logger(__name__)
 
@@ -362,7 +363,7 @@ class PipelineService:
 
         content = self._fm.read_text(article.slug, "final.md")
         if content:
-            article.word_count = len(content.replace(" ", "").replace("\n", ""))
+            article.word_count = count_characters(content)
 
         images = self._fm.list_images(article.slug)
         article.image_count = len(images)

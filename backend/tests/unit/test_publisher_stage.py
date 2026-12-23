@@ -53,7 +53,7 @@ async def test_publisher_name() -> None:
     assert stage.name == "publisher"
 
 
-@patch("app.pipeline.stages.s6_publisher.render_all_diagrams", return_value=[])
+@patch("app.pipeline.stages.s6_publisher.render_diagrams", return_value=0)
 async def test_publisher_success_no_vault(mock_render: MagicMock) -> None:
     stage, mock_fm = _make_stage()
     result = await stage.execute(_make_input())
@@ -76,7 +76,7 @@ async def test_publisher_no_final_md() -> None:
     assert "final.md" in result.error
 
 
-@patch("app.pipeline.stages.s6_publisher.render_all_diagrams", return_value=[])
+@patch("app.pipeline.stages.s6_publisher.render_diagrams", return_value=0)
 async def test_publisher_saves_to_obsidian(mock_render: MagicMock) -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         stage, _ = _make_stage(vault_path=tmpdir)
@@ -94,7 +94,7 @@ async def test_publisher_saves_to_obsidian(mock_render: MagicMock) -> None:
         assert "AI란 무엇인가?" in content
 
 
-@patch("app.pipeline.stages.s6_publisher.render_all_diagrams", return_value=[])
+@patch("app.pipeline.stages.s6_publisher.render_diagrams", return_value=0)
 async def test_publisher_obsidian_nonexistent_vault(mock_render: MagicMock) -> None:
     stage, _ = _make_stage(vault_path="/nonexistent/path/vault")
     result = await stage.execute(_make_input())
@@ -104,8 +104,8 @@ async def test_publisher_obsidian_nonexistent_vault(mock_render: MagicMock) -> N
 
 
 @patch(
-    "app.pipeline.stages.s6_publisher.render_all_diagrams",
-    return_value=[{"source": "d1.mmd", "output": "d1.png", "success": True}],
+    "app.pipeline.stages.s6_publisher.render_diagrams",
+    return_value=1,
 )
 async def test_publisher_renders_diagrams(mock_render: MagicMock) -> None:
     stage, _ = _make_stage()
@@ -115,7 +115,7 @@ async def test_publisher_renders_diagrams(mock_render: MagicMock) -> None:
     assert result.data["diagrams_rendered"] == 1
 
 
-@patch("app.pipeline.stages.s6_publisher.render_all_diagrams", return_value=[])
+@patch("app.pipeline.stages.s6_publisher.render_diagrams", return_value=0)
 async def test_publisher_generates_html(mock_render: MagicMock) -> None:
     stage, mock_fm = _make_stage()
     result = await stage.execute(_make_input())
