@@ -4,7 +4,8 @@ from app.schemas.article import SavedContent
 from app.services.article_index import ArticleIndex
 from app.services.publish_service import PublishService
 from app.utils.file_manager import CONTENT_FILE, FileManager
-from app.utils.text import count_characters, fingerprint
+from app.utils.markdown import reading_length
+from app.utils.text import fingerprint
 
 
 class ContentService:
@@ -37,7 +38,7 @@ class ContentService:
 
     async def _settle(self, article: Article, content: str) -> int:
         self._publish.refresh_export(article.slug)
-        article.word_count = count_characters(content)
+        article.word_count = reading_length(content)
         await self._repo.update(article)
         await self._index.refresh(article)
         return article.word_count

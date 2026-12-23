@@ -14,6 +14,7 @@ from app.pipeline.stages.section_writer import (
 )
 from app.utils.drafts import Drafts
 from app.utils.file_manager import FileManager
+from app.utils.markdown import reading_length
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,7 @@ async def test_successful_write(drafts: Drafts) -> None:
     assert result.success is True
     assert result.heading == "1. 들어가며"
     assert result.section_number == 1
-    assert result.char_count == len(VALID_SECTION_TEXT)
+    assert result.char_count == reading_length(VALID_SECTION_TEXT)
     assert result.retry_count == 0
     mock_claude.run.assert_called_once()
 

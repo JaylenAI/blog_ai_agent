@@ -28,8 +28,7 @@ from app.utils.file_manager import (
     THUMBNAIL_FILE,
     FileManager,
 )
-from app.utils.markdown import strip_wrapping_code_fence
-from app.utils.text import count_characters
+from app.utils.markdown import reading_length, strip_wrapping_code_fence
 
 EXPORT_FILE = "tistory.html"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -121,7 +120,7 @@ class PublishService:
             thumbnail_url=(
                 f"{base_url}/images/{THUMBNAIL_FILE}" if article.thumbnail_path else None
             ),
-            word_count=count_characters(markdown or ""),
+            word_count=reading_length(markdown or ""),
             status=article.status,
             published_url=article.published_url,
             published_at=article.published_at,

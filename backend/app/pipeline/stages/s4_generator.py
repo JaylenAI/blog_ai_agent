@@ -15,7 +15,7 @@ from app.services.user_settings import UserSettings
 from app.utils.drafts import Drafts
 from app.utils.file_manager import CONTENT_FILE, OUTLINE_FILE, THUMBNAIL_FILE, FileManager
 from app.utils.logger import get_logger
-from app.utils.markdown import strip_wrapping_code_fence
+from app.utils.markdown import reading_length, strip_wrapping_code_fence
 
 logger = get_logger(__name__)
 
@@ -116,7 +116,7 @@ class GeneratorStage(Stage):
         # 다시 만드는 글이면 앞 본문을 버전으로 남긴다.
         self._fm.replace_content(stage_input.slug, content)
 
-        char_count = len(content)
+        char_count = reading_length(content)
         section_count = content.count("## ")
 
         diagrams = find_diagrams(content)

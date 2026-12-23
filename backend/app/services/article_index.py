@@ -1,4 +1,4 @@
-"""글이 바뀔 때마다 검색 색인을 맞추고, 서버가 켜질 때 빠진 것을 채운다."""
+"""글이 바뀔 때마다 검색 색인을 맞추고, 서버가 켜질 때 색인과 분량 가운데 옛것을 고친다."""
 
 import asyncio
 import hashlib
@@ -11,12 +11,13 @@ from app.db.repositories.article_search_repo import ArticleSearchRepository, Ind
 from app.models.article import Article
 from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
+from app.utils.markdown import reading_length
 from app.utils.search_text import to_index_text
 
 logger = get_logger(__name__)
 
-# 색인하는 방법을 바꾸면 올린다. 서버가 켜질 때 모든 글을 다시 색인한다.
-INDEX_VERSION = 1
+# 색인하는 방법이나 분량을 세는 방법을 바꾸면 올린다. 서버가 켜질 때 모든 글을 다시 읽는다.
+INDEX_VERSION = 2
 # 한 번에 저장하는 글 수. 그동안 다른 저장이 기다리므로 작게 잡는다.
 BATCH = 50
 
@@ -31,7 +32,8 @@ class ArticleIndex:
     async def refresh(self, article: Article) -> None:
         """제목 · 태그 · 본문이 색인과 다르면 다시 넣는다."""
         if await self._search.signature_of(article.id) != self._signature(article):
-            await self._search.put([await asyncio.to_thread(self._entry, article)])
+            entry, _ = await asyncio.to_thread(self._read, article)
+            await self._search.put([entry])
 
     async def remove(self, article_id: int) -> None:
         await self._search.remove([article_id])
@@ -60,18 +62,23 @@ class ArticleIndex:
         # 본문을 옛 내용으로 덮지 않고, 지운 글을 되살리지도 않는다.
         await self._search.remove(article_ids)
         articles = await self._articles.find_for_index(article_ids)
-        entries = await asyncio.to_thread(lambda: [self._entry(a) for a in articles])
-        await self._search.put(entries)
+        found = await asyncio.to_thread(lambda: [self._read(a) for a in articles])
+        await self._search.put([entry for entry, _ in found])
+        for entry, word_count in found:
+            if word_count:
+                await self._articles.correct_word_count(entry.article_id, word_count)
         await self._session.commit()
 
-    def _entry(self, article: Article) -> IndexEntry:
+    def _read(self, article: Article) -> tuple[IndexEntry, int]:
+        """색인할 내용과 본문의 분량."""
         signature = self._signature(article)
         body = self._fm.read_text(article.slug, CONTENT_FILE) or ""
-        return IndexEntry(
+        entry = IndexEntry(
             article_id=article.id,
             words=to_index_text(f"{_heading_text(article)}\n{body}"),
             signature=signature,
         )
+        return entry, reading_length(body)
 
     def _signature(self, article: Article) -> str:
         heading = hashlib.sha1(_heading_text(article).encode(), usedforsecurity=False).hexdigest()

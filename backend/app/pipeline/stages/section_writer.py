@@ -7,7 +7,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
 from app.utils.drafts import Drafts
 from app.utils.logger import get_logger
-from app.utils.markdown import code_blocks, strip_wrapping_code_fence
+from app.utils.markdown import code_blocks, reading_length, strip_wrapping_code_fence
 
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec, LengthPlan
@@ -96,7 +96,7 @@ class SectionWriter:
                 heading=heading,
                 content=saved,
                 success=True,
-                char_count=len(saved),
+                char_count=reading_length(saved),
                 reused=True,
             )
 
@@ -148,7 +148,7 @@ class SectionWriter:
                 heading=heading,
                 content=content,
                 success=True,
-                char_count=len(content),
+                char_count=reading_length(content),
                 retry_count=attempt,
             )
 

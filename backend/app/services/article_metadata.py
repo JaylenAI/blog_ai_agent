@@ -12,8 +12,8 @@ from app.utils.file_manager import (
     THUMBNAIL_FILE,
     FileManager,
 )
+from app.utils.markdown import reading_length
 from app.utils.tags import clean_tags
-from app.utils.text import count_characters
 
 MAX_TAGS = 20
 
@@ -26,7 +26,7 @@ def sync_from_files(article: Article, files: FileManager) -> None:
         article.section_count = len(outline)
 
     if content := files.read_text(slug, CONTENT_FILE):
-        article.word_count = count_characters(content)
+        article.word_count = reading_length(content)
 
     article.image_count = len(files.list_images(slug))
     if (files.images_dir(slug) / THUMBNAIL_FILE).exists():
