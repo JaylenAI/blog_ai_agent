@@ -5,7 +5,7 @@ import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { PipelineRun } from "../../types/pipeline";
 import { applyRunEffects, reloadArticle } from "./run-effects";
-import { fromLog, isBusy, waitingGate, withServerRun } from "./run-state";
+import { fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
 import { isFollowing, resumeListening } from "./run-stream";
 
 /** 저장된 진행 기록으로 글의 실행 상태를 되살리고, 아직 도는 중이면 이어 듣는다. */
@@ -18,7 +18,7 @@ async function restoreRun({ id, article_id: articleId }: PipelineRun): Promise<v
   setRun(articleId, state);
   if (!isBusy(state)) return;
 
-  resumeListening(articleId, id, log.events.at(-1)?.id ?? 0, {
+  resumeListening(articleId, id, lastEvent(log.events)?.id ?? 0, {
     onEvent: (event) => {
       addEvent(articleId, event);
       applyRunEffects(articleId, event);

@@ -63,8 +63,12 @@ async def test_new_database_matches_the_models(db: Path) -> None:
     assert not (db.parent / "backups").exists()
 
 
-@pytest.mark.parametrize("revision", OLD_REVISIONS)
-@pytest.mark.parametrize("recorded", [True, False])
+@pytest.mark.parametrize(
+    ("revision", "recorded"),
+    # 리비전을 적지 않던 시절의 DB 는 b0f36a26b832 까지만 있다.
+    [(revision, True) for revision in OLD_REVISIONS]
+    + [(revision, False) for revision in OLD_REVISIONS[:3]],
+)
 async def test_old_database_is_upgraded_with_its_rows(
     db: Path, revision: str, recorded: bool
 ) -> None:
