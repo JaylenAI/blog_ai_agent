@@ -13,6 +13,8 @@ export interface LayoutProblems {
  */
 export function probeLayout(): LayoutProblems {
   const ACTIONS = "button, a[href], input, select, textarea, summary, [role=button], [role=tab]";
+  // 자판으로 옮겨 갔을 때만 나타나는 단추. 화면 밖에 있는 것이 정상이다.
+  const FOCUS_ONLY = ".skip-link";
   const nameOf = (e: Element) =>
     `${e.tagName.toLowerCase()}.${e.classList.value.replace(/\s+/g, ".")}「${(
       e.getAttribute("aria-label") ??
@@ -40,7 +42,7 @@ export function probeLayout(): LayoutProblems {
   const root = dialogs[dialogs.length - 1] ?? document.body;
   const before = scrollers.map((e) => [e, e.scrollTop] as const);
   const unreachable = [...root.querySelectorAll(ACTIONS)]
-    .filter(isShown)
+    .filter((e) => isShown(e) && !e.matches(FOCUS_ONLY))
     .filter((e) => {
       e.scrollIntoView({ block: "center", inline: "nearest" });
       const box = e.getClientRects()[0] ?? e.getBoundingClientRect();
