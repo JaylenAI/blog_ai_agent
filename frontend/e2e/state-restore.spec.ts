@@ -87,6 +87,9 @@ test.describe("페이지 새로고침 상태 복원", () => {
         body: JSON.stringify({ success: true, data: MOCK_ARTICLE }),
       }),
     );
+    await page.route("**/api/v1/articles/1/content", (route) =>
+      route.fulfill({ status: 200, contentType: "text/markdown", body: "## 첫 절" }),
+    );
 
     await page.goto("/?article=1&panel=stages");
     const panel = page.getByRole("dialog", { name: "글 작성 단계" });
