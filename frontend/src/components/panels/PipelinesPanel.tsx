@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
+import { reasonOf } from "../../api/errors";
 import { useAppStore } from "../../stores/app-store";
+import { isStageKey, stageInfo } from "../../constants/pipeline-stages";
 import { retryRun } from "../../services/pipeline/run-actions";
-import type { PipelineRun } from "../../types/pipeline";
+import { RESUMABLE } from "../../services/pipeline/run-state";
+import type { PipelineRun, RunStatus } from "../../types/pipeline";
 import { STATUS_LABELS, formatTime } from "./shared";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { ErrorState } from "../common/ErrorState";
+
+const CANCELLABLE: ReadonlySet<RunStatus> = new Set(["pending", "running", "paused"]);
 
 export function PipelinesPanel() {
   const addToast = useAppStore((s) => s.addToast);
@@ -34,10 +39,10 @@ export function PipelinesPanel() {
     async (runId: number) => {
       try {
         await api.pipeline.cancel(runId);
-        addToast({ type: "success", message: `Run #${runId} 취소 완료` });
+        addToast({ type: "success", message: `실행 #${runId} 을 취소했습니다` });
         fetchRuns();
-      } catch {
-        addToast({ type: "error", message: "취소 실패" });
+      } catch (err) {
+        addToast({ type: "error", message: `취소하지 못했습니다: ${reasonOf(err)}` });
       }
     },
     [addToast, fetchRuns],
@@ -77,10 +82,10 @@ export function PipelinesPanel() {
                   {STATUS_LABELS[r.status] ?? r.status}
                 </span>
               </td>
-              <td>{r.current_stage}</td>
+              <td>{isStageKey(r.current_stage) ? stageInfo(r.current_stage).name : r.current_stage}</td>
               <td>{formatTime(r.started_at)}</td>
               <td>
-                {(r.status === "running" || r.status === "paused") && (
+                {CANCELLABLE.has(r.status) && (
                   <button
                     className="run-cancel-btn"
                     onClick={() => handleCancel(r.id)}
@@ -89,13 +94,13 @@ export function PipelinesPanel() {
                     취소
                   </button>
                 )}
-                {r.status === "failed" && (
+                {RESUMABLE.has(r.status) && r.kind === "article" && (
                   <button
                     className="run-retry-btn"
                     onClick={() => handleRetry(r)}
-                    title="재시도"
+                    title="멈춘 단계부터 이어서 하기"
                   >
-                    재시도
+                    이어서
                   </button>
                 )}
               </td>

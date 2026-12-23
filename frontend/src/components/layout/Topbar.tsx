@@ -5,7 +5,7 @@ import { useAppStore } from "../../stores/app-store";
 import { useProfileStore } from "../../stores/profile-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
-import { isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
+import { canResume, isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
 import { Icons } from "../common/Icons";
 
 export function Topbar({
@@ -33,7 +33,6 @@ export function Topbar({
   const gate = waitingGate(run);
   const articleId = activeArticle?.id;
   const { runId } = run;
-  const canRetry = run.status === "failed" && runId !== null;
   const canCancel = (isBusy(run) || gate !== null) && runId !== null;
 
   const handleSaveObsidian = useCallback(async () => {
@@ -87,9 +86,9 @@ export function Topbar({
             {label.text}
           </button>
         )}
-        {canRetry && articleId !== undefined && (
+        {canResume(run) && runId !== null && articleId !== undefined && (
           <button className="icon-btn retry-btn" onClick={() => void retryRun(articleId, runId)}>
-            <Icons.Sparkle s={13} /> 재시도
+            <Icons.Sparkle s={13} /> {run.status === "failed" ? "재시도" : "이어서 하기"}
           </button>
         )}
         {canCancel && articleId !== undefined && (
