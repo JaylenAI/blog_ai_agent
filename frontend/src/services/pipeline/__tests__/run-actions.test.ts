@@ -32,6 +32,9 @@ function refusal(status: number, error: string): Response {
 const gatePending = (runId: number, stage = "gate_one") =>
   makeEvent({ event_type: "gate_pending", stage, message: "검수 대기", data: { run_id: runId } });
 
+const started = (runId: number) =>
+  makeEvent({ event_type: "stage_start", stage: "router", data: { run_id: runId } });
+
 beforeEach(() => {
   vi.clearAllMocks();
   resetRunStores();
@@ -110,7 +113,7 @@ describe("서버가 거절하면", () => {
 
 describe("cancelRun", () => {
   it("성공했을 때만 취소로 바꾼다", async () => {
-    openArticleWithEvents([makeEvent({ event_type: "stage_start", stage: "router" })], makeArticle({ id: 4 }));
+    openArticleWithEvents([started(8)], makeArticle({ id: 4 }));
     vi.mocked(api.pipeline.cancel).mockResolvedValueOnce({ success: false, error: "이미 끝났습니다" });
     expect(await cancelRun(4, 8)).toBe(false);
     expect(run(4)?.status).toBe("running");
@@ -119,6 +122,13 @@ describe("cancelRun", () => {
     vi.mocked(api.pipeline.cancel).mockResolvedValueOnce({ success: true });
     expect(await cancelRun(4, 8)).toBe(true);
     expect(run(4)?.status).toBe("cancelled");
+  });
+
+  it("그새 새 실행이 시작됐으면 그 실행을 취소로 바꾸지 않는다", async () => {
+    openArticleWithEvents([started(9)], makeArticle({ id: 4 }));
+    vi.mocked(api.pipeline.cancel).mockResolvedValueOnce({ success: true });
+    expect(await cancelRun(4, 8)).toBe(true);
+    expect(run(4)).toMatchObject({ runId: 9, status: "running" });
   });
 });
 
