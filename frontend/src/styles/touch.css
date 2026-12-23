@@ -10,7 +10,7 @@
 }
 
 /* 16px 보다 작은 입력칸을 누르면 iOS 가 화면을 확대한다. */
-[data-touch] :is(.input, .sb-search, .list-search input, .md-editor-textarea) { font-size: var(--fs-xl); }
+[data-touch] :is(.input, .list-search input, .md-editor-textarea) { font-size: var(--fs-xl); }
 
 [data-touch] .segmented { height: auto; }
 [data-touch] .segment { min-width: var(--control-sm); min-height: var(--control-sm); }

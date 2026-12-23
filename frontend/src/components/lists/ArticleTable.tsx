@@ -1,12 +1,13 @@
 import { ARTICLE_STATUS, EDITABLE_STATUSES } from "../../constants/article-status";
 import { changeStatus, showArticle } from "../../services/article-actions";
 import { formatDate } from "../../services/format-time";
+import { articlePlace } from "../../services/place";
 import { articleTitle } from "../../stores/article-store";
 import type { ArticleListItem, ArticleStatus } from "../../types/article";
-import { ArticleLink } from "../common/ArticleLink";
 import { IconButton } from "../common/Button";
 import { Highlight } from "../common/Highlight";
 import { Icons } from "../common/Icons";
+import { PlaceLink } from "../common/PlaceLink";
 import { StatusBadge } from "./StatusBadge";
 
 interface ArticleTableProps {
@@ -63,13 +64,13 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
                 </label>
               </td>
               <td className="col-main">
-                <ArticleLink
-                  articleId={article.id}
+                <PlaceLink
+                  place={articlePlace(article.id)}
                   className="list-link"
                   onOpen={() => showArticle(article)}
                 >
                   <Highlight text={title} query={query} />
-                </ArticleLink>
+                </PlaceLink>
                 {article.excerpt && (
                   <p className="list-excerpt">
                     <Highlight text={article.excerpt} query={query} />

@@ -64,26 +64,20 @@
   padding: 4px 8px 4px;
 }
 .sb-row {
-  display: flex; align-items: center; gap: 6px;
+  display: flex; align-items: center; gap: 6px; width: 100%;
   height: var(--row-h);
   padding: 0 6px 0 8px;
   border-radius: var(--radius-sm);
   color: var(--text-soft);
   font-size: var(--fs-sm);
-  cursor: default;
-  position: relative;
+  text-align: left;
 }
-.sb-row:hover { background: var(--bg-hover); }
+div.sb-row { cursor: default; }
+:where(a, button).sb-row:hover { background: var(--bg-hover); }
 .sb-row.active { background: var(--bg-active); color: var(--text); font-weight: 500; }
 .sb-row.indent-1 { padding-left: 22px; }
 .sb-row.indent-2 { padding-left: 38px; }
-.sb-search {
-  display: block; width: calc(100% - 16px); margin: 2px 8px 6px;
-  height: var(--control-sm); padding: 0 10px; font-size: var(--fs-xs); border-radius: var(--radius);
-  border: 1px solid var(--border); background: var(--bg-elev);
-  color: var(--text); outline: none;
-}
-.sb-search:focus { border-color: var(--accent); }
+.sb-search { display: block; width: calc(100% - 8px); height: var(--control-sm); margin: 4px 4px 6px; }
 .sb-row .ico { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-muted); }
 .sb-row.active .ico { color: var(--text); }
 .sb-row .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -126,24 +120,21 @@
 .sb-foot-sub { font-size: var(--fs-xs); color: var(--text-faint); }
 
 /* ===== Article Row Delete Button ===== */
-.article-row-wrap {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-}
-.article-row-main { flex: 1; min-width: 0; }
+.article-row-wrap { position: relative; }
 .article-row-excerpt {
   margin: 0 24px 6px 60px;
   font-size: var(--fs-xs); line-height: 1.5; color: var(--text-muted);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  overflow: hidden; cursor: pointer;
+  overflow: hidden;
 }
+/* 제목 아래의 태그나 발췌를 눌러도 글이 열린다. */
+.article-row-main > a::after { content: ""; position: absolute; inset: 0; }
 .article-group { transition: opacity var(--t-color); }
 .btn.article-group-more { justify-content: flex-start; width: 100%; padding-left: 38px; font-size: var(--fs-xs); }
 .article-group[aria-busy="true"] {
   opacity: 0.6;
 }
-.article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 0 8px 4px 40px; }
+.article-row-tags { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0 24px 6px 60px; }
 .article-tag-chip { font-size: var(--fs-xs); white-space: nowrap; color: var(--text-faint); }
 .article-tag-chip.more { color: var(--text-muted); }
 .article-delete-btn { position: absolute; right: 8px; top: calc((var(--row-h) - var(--control-xs)) / 2); opacity: 0; }
