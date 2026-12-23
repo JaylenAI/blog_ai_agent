@@ -4,14 +4,19 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
   type SyntheticEvent,
 } from "react";
+import { createPortal } from "react-dom";
+import { cancelExit, playExit } from "../../services/motion";
 import { useDialogStore } from "../../stores/dialog-store";
 import { IconButton } from "./Button";
 import { Icons } from "./Icons";
+import { useLeaving } from "./Presence";
 
 type DialogVariant = "modal" | "sheet" | "drawer-start" | "drawer-end";
 
@@ -27,11 +32,18 @@ interface DialogProps {
   children: ReactNode;
 }
 
-const DialogContext = createContext<{ titleId: string; onClose: () => void } | null>(null);
+interface DialogContextValue {
+  titleId: string;
+  dialog: RefObject<HTMLDialogElement | null>;
+  onClose: () => void;
+}
+
+const DialogContext = createContext<DialogContextValue | null>(null);
 
 /**
  * 화면 위에 뜨는 모든 창의 틀.
  * 브라우저의 <dialog> 가 겹치는 순서, Esc, 포커스 가두기와 되돌리기를 맡는다.
+ * Presence 안에 두면 닫히는 움직임까지 보여 준다.
  */
 export function Dialog({
   variant = "modal",
@@ -46,11 +58,17 @@ export function Dialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const pressedBackdrop = useRef(false);
+  const leave = useLeaving();
+  const shown = open && leave === null;
+  // 연 자리의 스타일에 갇히지 않게 밖에 그린다. 창 안에서 연 창은 그 창에 둔다.
+  const outer = useContext(DialogContext);
+  const [host] = useState(() => outer?.dialog.current ?? document.body);
 
   useLayoutEffect(() => {
     const dialog = ref.current;
-    if (!dialog || !open) return;
+    if (!dialog || !shown) return;
     const { push, remove } = useDialogStore.getState();
+    cancelExit(dialog);
     dialog.showModal();
     // 그냥 두면 닫기 버튼에 초점이 간다. 틀에 두어 Tab 한 번으로 첫 항목부터 돌게 한다.
     panelRef.current?.focus();
@@ -59,12 +77,25 @@ export function Dialog({
       dialog.close();
       remove(dialog);
     };
-  }, [open]);
+  }, [shown]);
+
+  // 닫자마자 뒤 화면을 쓸 수 있다. 여기서는 닫힌 창의 모습만 잠시 더 보여 준다.
+  const wasShown = useRef(false);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!shown && wasShown.current && dialog) {
+      playExit(dialog, () => {
+        delete dialog.dataset.leaving;
+        leave?.();
+      });
+    }
+    wasShown.current = shown;
+  }, [shown, leave]);
 
   const isSelf = (e: SyntheticEvent) => e.target === e.currentTarget;
 
-  return (
-    <DialogContext value={{ titleId, onClose }}>
+  return createPortal(
+    <DialogContext value={{ titleId, dialog: ref, onClose }}>
       <dialog
         ref={ref}
         className={`dialog dialog-${variant} dialog-${size} ${className}`.trim()}
@@ -77,7 +108,7 @@ export function Dialog({
         }}
         onClose={(e) => {
           // 브라우저가 스스로 닫았을 때만 알린다. 우리가 닫은 것은 이미 알고 있다.
-          if (isSelf(e) && open && !e.currentTarget.open) onClose();
+          if (isSelf(e) && shown && !e.currentTarget.open) onClose();
         }}
         onPointerDown={(e: PointerEvent) => {
           pressedBackdrop.current = isSelf(e);
@@ -91,7 +122,8 @@ export function Dialog({
           {children}
         </div>
       </dialog>
-    </DialogContext>
+    </DialogContext>,
+    host,
   );
 }
 

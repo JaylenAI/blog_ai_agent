@@ -5,20 +5,23 @@
   width: 100%; height: 100dvh; max-width: none; max-height: none;
   margin: 0; padding: 24px; border: 0;
   overflow: clip; /* hidden 이면 여는 중에 초점이 옮겨지며 창이 밀려 올라간다 */
+  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
   background: var(--scrim); color: inherit;
+  animation: scrim-in var(--t-color);
 }
 .dialog::backdrop { background: none; }
-.dialog[open] {
-  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;
-  animation: dialog-fade var(--t-color);
-}
+.dialog:not([open], [data-leaving]) { display: none; }
+/* 이미 닫혀 뒤 화면을 쓸 수 있다. 모습만 남아 물러난다. */
+.dialog[data-leaving] { z-index: 1; pointer-events: none; animation: scrim-out var(--t-exit) forwards; }
 .dialog-panel {
   display: flex; flex-direction: column;
   width: 100%; max-width: var(--dialog-w); max-height: 100%; min-height: 0; overflow: clip;
   background: var(--bg-elev); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
-  animation: dialog-rise var(--t-enter);
+  --from: translateY(12px) scale(0.98);
+  animation: enter var(--t-enter);
   outline: none;
 }
+.dialog[data-leaving] .dialog-panel { animation: leave var(--t-exit) forwards; }
 .dialog-sm { --dialog-w: 400px; }
 .dialog-md { --dialog-w: 560px; }
 .dialog-lg { --dialog-w: clamp(680px, 48vw, 920px); }
@@ -46,18 +49,17 @@
 
 /* 옆에서 나오는 창 */
 .dialog-sheet, .dialog-drawer-start, .dialog-drawer-end { padding: 0; }
-.dialog-sheet[open], .dialog-drawer-start[open] { place-items: stretch start; }
-.dialog-drawer-end[open] { place-items: stretch end; }
-.dialog-sheet .dialog-panel, .dialog-drawer-start .dialog-panel, .dialog-drawer-end .dialog-panel { border-radius: 0; animation-name: dialog-from-start; }
-.dialog-drawer-end .dialog-panel { animation-name: dialog-from-end; }
+.dialog-sheet, .dialog-drawer-start { place-items: stretch start; }
+.dialog-drawer-end { place-items: stretch end; }
+.dialog-sheet .dialog-panel, .dialog-drawer-start .dialog-panel, .dialog-drawer-end .dialog-panel { --from: translateX(-100%); --from-opacity: 1; border-radius: 0; }
+.dialog-drawer-end .dialog-panel { --from: translateX(100%); }
 .dialog-sheet { --dialog-w: clamp(440px, 34vw, 620px); }
 .dialog-sheet.beside-sidebar { padding-left: var(--sidebar-w); }
 .dialog-drawer-start { --dialog-w: min(320px, 86vw); }
 .dialog-drawer-end { --dialog-w: min(420px, 92vw); }
 
-[data-layout="narrow"] .dialog-modal { padding: 32px 0 0; }
-[data-layout="narrow"] .dialog-modal[open] { place-items: end stretch; }
-[data-layout="narrow"] .dialog-modal .dialog-panel { max-width: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0; animation-name: dialog-from-below; }
+[data-layout="narrow"] .dialog-modal { padding: 32px 0 0; place-items: end stretch; }
+[data-layout="narrow"] .dialog-modal .dialog-panel { max-width: none; border-radius: var(--radius-xl) var(--radius-xl) 0 0; --from: translateY(100%); --from-opacity: 1; }
 [data-layout="narrow"] .dialog-sheet { --dialog-w: none; }
 [data-layout="narrow"] .dialog-body { padding: 16px; }
 [data-layout="narrow"] .dialog-tabs.sticky { top: -16px; margin: -16px -16px 16px; }
@@ -67,11 +69,8 @@
 [data-layout="narrow"] .dialog-foot-note { flex-basis: 100%; }
 [data-layout="narrow"] .dialog-foot > .btn { flex: 1 1 auto; }
 
-@keyframes dialog-fade { from { background-color: transparent; } }
-@keyframes dialog-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
-@keyframes dialog-from-start { from { transform: translateX(-100%); } }
-@keyframes dialog-from-end { from { transform: translateX(100%); } }
-@keyframes dialog-from-below { from { transform: translateY(100%); } }
+@keyframes scrim-in { from { background-color: transparent; } }
+@keyframes scrim-out { to { background-color: transparent; } }
 
 /* ===== Gate ===== */
 .gate-lead { margin: 0 0 16px; font-size: var(--fs-sm); color: var(--text-muted); }

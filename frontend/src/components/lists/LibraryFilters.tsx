@@ -7,6 +7,7 @@ import type { ArticleSort, ArticleStats } from "../../types/article";
 import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { Icons } from "../common/Icons";
+import { Presence } from "../common/Presence";
 import { PageSizeSelect } from "./ListFrame";
 import { StatusChips } from "./StatusChips";
 
@@ -61,30 +62,32 @@ export function LibraryFilters({ shape, stats, found }: LibraryFiltersProps) {
           {refined > 0 && <span className="chip-count">{refined}</span>}
         </Button>
       )}
-      {sheetOpen && (
-        <Dialog size="sm" onClose={() => setSheetOpen(false)}>
-          <DialogHeader>거르기</DialogHeader>
-          <div className="dialog-body filter-sheet">
-            <h3>상태</h3>
-            {status}
-            <h3>정렬</h3>
-            <SortSelect />
-            <h3>한 쪽에 보여 줄 수</h3>
-            <PageSizeSelect />
-          </div>
-          <div className="dialog-foot">
-            <Button
-              disabled={refined === 0}
-              onClick={() => filterLibrary({ ...EMPTY_LIBRARY_FILTER, q: filter.q })}
-            >
-              처음대로
-            </Button>
-            <Button tone="primary" onClick={() => setSheetOpen(false)}>
-              {found === undefined ? "보기" : `${found.toLocaleString()}편 보기`}
-            </Button>
-          </div>
-        </Dialog>
-      )}
+      <Presence>
+        {sheetOpen && (
+          <Dialog size="sm" onClose={() => setSheetOpen(false)}>
+            <DialogHeader>거르기</DialogHeader>
+            <div className="dialog-body filter-sheet">
+              <h3>상태</h3>
+              {status}
+              <h3>정렬</h3>
+              <SortSelect />
+              <h3>한 쪽에 보여 줄 수</h3>
+              <PageSizeSelect />
+            </div>
+            <div className="dialog-foot">
+              <Button
+                disabled={refined === 0}
+                onClick={() => filterLibrary({ ...EMPTY_LIBRARY_FILTER, q: filter.q })}
+              >
+                처음대로
+              </Button>
+              <Button tone="primary" onClick={() => setSheetOpen(false)}>
+                {found === undefined ? "보기" : `${found.toLocaleString()}편 보기`}
+              </Button>
+            </div>
+          </Dialog>
+        )}
+      </Presence>
     </>
   );
 }

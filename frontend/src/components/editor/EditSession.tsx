@@ -7,6 +7,7 @@ import type { Article } from "../../types/article";
 import { Button } from "../common/Button";
 import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
+import { Presence } from "../common/Presence";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 interface EditSessionProps {
@@ -78,17 +79,19 @@ export function EditSession({ article, saved, draft }: EditSessionProps) {
         onChange={(value) => setEditDraft(article.id, value)}
         articleId={article.id}
       />
-      {confirming && (
-        <ConfirmModal
-          title="편집 취소"
-          message="저장하지 않은 수정 내용이 있습니다. 버리고 편집을 끝낼까요?"
-          confirmLabel="버리기"
-          cancelLabel="계속 편집"
-          variant="danger"
-          onConfirm={close}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
+      <Presence>
+        {confirming && (
+          <ConfirmModal
+            title="편집 취소"
+            message="저장하지 않은 수정 내용이 있습니다. 버리고 편집을 끝낼까요?"
+            confirmLabel="버리기"
+            cancelLabel="계속 편집"
+            variant="danger"
+            onConfirm={close}
+            onCancel={() => setConfirming(false)}
+          />
+        )}
+      </Presence>
     </section>
   );
 }

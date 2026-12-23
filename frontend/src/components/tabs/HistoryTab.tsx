@@ -13,6 +13,7 @@ import { ConfirmModal } from "../common/ConfirmModal";
 import { EmptyState } from "../common/EmptyState";
 import { Icons } from "../common/Icons";
 import { LoadedView } from "../common/LoadedView";
+import { Presence } from "../common/Presence";
 
 const PREVIEW_CHARS = 500;
 
@@ -63,7 +64,7 @@ function Versions({ articleId }: { articleId: number }) {
                   <div className="history-actions">
                     <IconButton
                       label={`${describe(version)} 미리보기`}
-                      title="미리보기"
+                      tip="미리보기"
                       aria-expanded={open}
                       onClick={() => setPreviewId(open ? null : id)}
                     >
@@ -83,18 +84,20 @@ function Versions({ articleId }: { articleId: number }) {
                 </div>
               );
             })}
-            {restoring && (
-              <ConfirmModal
-                title="이전 본문으로 되돌리기"
-                message={`${describe(restoring)} 본문으로 되돌립니다. 지금 본문은 버전으로 남습니다.`}
-                confirmLabel="되돌리기"
-                onConfirm={() => {
-                  void restoreVersion(articleId, restoring.version_id);
-                  setRestoring(null);
-                }}
-                onCancel={() => setRestoring(null)}
-              />
-            )}
+            <Presence>
+              {restoring && (
+                <ConfirmModal
+                  title="이전 본문으로 되돌리기"
+                  message={`${describe(restoring)} 본문으로 되돌립니다. 지금 본문은 버전으로 남습니다.`}
+                  confirmLabel="되돌리기"
+                  onConfirm={() => {
+                    void restoreVersion(articleId, restoring.version_id);
+                    setRestoring(null);
+                  }}
+                  onCancel={() => setRestoring(null)}
+                />
+              )}
+            </Presence>
           </>
         )
       }
