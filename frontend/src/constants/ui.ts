@@ -1,11 +1,5 @@
 export const TOAST = {
   AUTO_DISMISS_MS: 5000,
-  POSITION_BOTTOM: 20,
-  POSITION_RIGHT: 20,
-  Z_INDEX: 9999,
-  MAX_WIDTH: 400,
-  GAP: 10,
-  FONT_SIZE: 13,
 } as const;
 
 export const DEBOUNCE = {
@@ -44,3 +38,6 @@ export const INPUT_LIMITS = {
   MAX_IMAGES_PER_ARTICLE: 10,
   MAX_TAGS: 10,
 } as const;
+
+/** 화면 조각을 받지 못했을 때 다시 받기까지 쉬는 시간. */
+export const PART_RETRY_DELAYS_MS = [300, 1_000, 3_000] as const;

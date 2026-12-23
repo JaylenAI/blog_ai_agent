@@ -1,10 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useToastStore } from "../toast-store";
 import { act } from "@testing-library/react";
-
-vi.stubGlobal("crypto", {
-  randomUUID: () => `toast-${Math.random().toString(36).slice(2, 8)}`,
-});
 
 beforeEach(() => {
   act(() => useToastStore.setState({ toasts: [] }));

@@ -1,9 +1,17 @@
 import { useState } from "react";
 import type { PublishKit } from "../../../types/publish";
 import { Icons } from "../../common/Icons";
+import { Segmented, type SegmentedOption } from "../../common/Segmented";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../../editor/LazyMarkdownRenderer";
 import type { CopyText } from "../copy-text";
 import { EmptyState } from "../EmptyState";
+
+type MarkdownView = "rendered" | "source";
+
+const VIEWS: readonly SegmentedOption<MarkdownView>[] = [
+  { id: "rendered", label: "렌더링" },
+  { id: "source", label: "원본" },
+];
 
 export function MarkdownTab({
   kit,
@@ -14,7 +22,7 @@ export function MarkdownTab({
   articleId: number;
   copyText: CopyText;
 }) {
-  const [view, setView] = useState<"rendered" | "source">("rendered");
+  const [view, setView] = useState<MarkdownView>("rendered");
 
   if (!kit.markdown) {
     return (
@@ -27,21 +35,10 @@ export function MarkdownTab({
   }
 
   return (
-    <div className="pk-content-tab">
+    <>
       <div className="pk-toolbar">
         <div className="pk-toolbar-left">
-          <button
-            className={`pk-view-btn ${view === "rendered" ? "active" : ""}`}
-            onClick={() => setView("rendered")}
-          >
-            렌더링
-          </button>
-          <button
-            className={`pk-view-btn ${view === "source" ? "active" : ""}`}
-            onClick={() => setView("source")}
-          >
-            원본
-          </button>
+          <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
         </div>
         <button
           className="pk-copy-btn"
@@ -59,6 +56,6 @@ export function MarkdownTab({
           <pre className="pk-source">{kit.markdown}</pre>
         )}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,16 +1,16 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { useUIStore } from "../ui-store";
+import type { PanelSide } from "../../constants/layout";
+import { isPanelOpen, useUIStore } from "../ui-store";
 import { act } from "@testing-library/react";
 
 beforeEach(() => {
   act(() => {
     useUIStore.setState({
-      sidebarOpen: true,
-      rightPanelOpen: true,
-      rightPanelTab: "pipeline",
+      layout: "wide",
+      docked: { sidebar: true, run: true },
+      drawer: null,
+      runPanelTab: "pipeline",
       theme: "dark",
-      density: "default",
-      accentHue: 255,
       sidebarPanel: null,
       publishKitOpen: false,
       editDrafts: {},
@@ -18,34 +18,39 @@ beforeEach(() => {
   });
 });
 
+const isOpen = (side: PanelSide) => isPanelOpen(useUIStore.getState(), side);
+
 describe("useUIStore", () => {
-  it("initializes with default values", () => {
-    const state = useUIStore.getState();
-    expect(state.sidebarOpen).toBe(true);
-    expect(state.rightPanelOpen).toBe(true);
-    expect(state.rightPanelTab).toBe("pipeline");
-    expect(state.density).toBe("default");
-    expect(state.accentHue).toBe(255);
-    expect(state.sidebarPanel).toBeNull();
-    expect(state.publishKitOpen).toBe(false);
-    expect(state.editDrafts).toEqual({});
+  it("붙어 있는 칸은 접었다 펴고, 배치를 오가도 그대로다", () => {
+    act(() => useUIStore.getState().togglePanel("run"));
+    expect(isOpen("run")).toBe(false);
+    expect(isOpen("sidebar")).toBe(true);
+    act(() => useUIStore.getState().setLayout("narrow"));
+    act(() => useUIStore.getState().setLayout("wide"));
+    expect(isOpen("run")).toBe(false);
   });
 
-  it("toggleSidebar flips sidebarOpen", () => {
-    act(() => useUIStore.getState().toggleSidebar());
-    expect(useUIStore.getState().sidebarOpen).toBe(false);
-    act(() => useUIStore.getState().toggleSidebar());
-    expect(useUIStore.getState().sidebarOpen).toBe(true);
+  it("좁은 화면의 서랍은 닫힌 채 시작하고 하나만 열린다", () => {
+    act(() => useUIStore.getState().setLayout("narrow"));
+    expect(isOpen("sidebar")).toBe(false);
+    act(() => useUIStore.getState().togglePanel("sidebar"));
+    act(() => useUIStore.getState().togglePanel("run"));
+    expect(isOpen("sidebar")).toBe(false);
+    expect(isOpen("run")).toBe(true);
+    act(() => useUIStore.getState().closeDrawer());
+    expect(isOpen("run")).toBe(false);
   });
 
-  it("toggleRightPanel flips rightPanelOpen", () => {
-    act(() => useUIStore.getState().toggleRightPanel());
-    expect(useUIStore.getState().rightPanelOpen).toBe(false);
+  it("showRunPanel 은 접힌 칸을 펴고 그 탭을 보인다", () => {
+    act(() => useUIStore.getState().togglePanel("run"));
+    act(() => useUIStore.getState().showRunPanel("validation"));
+    expect(isOpen("run")).toBe(true);
+    expect(useUIStore.getState().runPanelTab).toBe("validation");
   });
 
-  it("setRightPanelTab updates tab", () => {
-    act(() => useUIStore.getState().setRightPanelTab("references"));
-    expect(useUIStore.getState().rightPanelTab).toBe("references");
+  it("setRunPanelTab updates tab", () => {
+    act(() => useUIStore.getState().setRunPanelTab("references"));
+    expect(useUIStore.getState().runPanelTab).toBe("references");
   });
 
   it("setTheme updates theme", () => {
@@ -53,29 +58,14 @@ describe("useUIStore", () => {
     expect(useUIStore.getState().theme).toBe("light");
   });
 
-  it("setDensity updates density", () => {
-    act(() => useUIStore.getState().setDensity("compact"));
-    expect(useUIStore.getState().density).toBe("compact");
-    act(() => useUIStore.getState().setDensity("spacious"));
-    expect(useUIStore.getState().density).toBe("spacious");
-  });
-
-  it("setAccentHue updates hue", () => {
-    act(() => useUIStore.getState().setAccentHue(120));
-    expect(useUIStore.getState().accentHue).toBe(120);
-  });
-
-  it("setSidebarPanel toggles panel (same value → null)", () => {
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
-    expect(useUIStore.getState().sidebarPanel).toBe("pipelines");
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
-    expect(useUIStore.getState().sidebarPanel).toBeNull();
-  });
-
-  it("setSidebarPanel switches between panels", () => {
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
+  it("setSidebarPanel 은 창을 바꾸고, 그 창을 연 서랍은 닫는다", () => {
+    act(() => useUIStore.getState().setLayout("narrow"));
+    act(() => useUIStore.getState().togglePanel("sidebar"));
     act(() => useUIStore.getState().setSidebarPanel("settings"));
     expect(useUIStore.getState().sidebarPanel).toBe("settings");
+    expect(isOpen("sidebar")).toBe(false);
+    act(() => useUIStore.getState().setSidebarPanel(null));
+    expect(useUIStore.getState().sidebarPanel).toBeNull();
   });
 
   it("setPublishKitOpen updates state", () => {

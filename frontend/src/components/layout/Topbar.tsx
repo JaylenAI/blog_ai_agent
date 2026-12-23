@@ -1,131 +1,213 @@
-import { useCallback } from "react";
+import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
-import { useAppStore } from "../../stores/app-store";
-import { useProfileStore } from "../../stores/profile-store";
-import { useActiveRun } from "../../stores/pipeline-store";
+import { ARTICLE_STATUS } from "../../constants/article-status";
+import { TOPBAR_MIN_WIDTH } from "../../constants/layout";
+import { useElementWidth } from "../../hooks/use-element-width";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
 import { canResume, isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
+import { articleTitle, useArticleStore } from "../../stores/article-store";
+import { useActiveRun } from "../../stores/pipeline-store";
+import { useProfileStore } from "../../stores/profile-store";
+import { useToastStore } from "../../stores/toast-store";
+import { useUIStore } from "../../stores/ui-store";
 import { Icons } from "../common/Icons";
+import { Menu, type MenuAction } from "../common/Menu";
 
-export function Topbar({
-  hamburger = false,
-  onHamburgerClick,
-}: {
-  hamburger?: boolean;
-  onHamburgerClick?: () => void;
-} = {}) {
-  const {
-    toggleSidebar,
-    toggleRightPanel,
-    activeArticle,
-    openGateModal,
-    gateModal,
-    theme,
-    setTheme,
-    setPublishKitOpen,
-    addToast,
-  } = useAppStore();
+type TopbarSize = "full" | "cozy" | "compact";
 
-  const workspaceName = useProfileStore((s) => s.profile.blog_name);
-  const run = useActiveRun();
-  const label = runLabel(run);
-  const gate = waitingGate(run);
-  const articleId = activeArticle?.id;
-  const { runId } = run;
-  const canCancel = (isBusy(run) || gate !== null) && runId !== null;
+interface TopbarAction extends MenuAction {
+  tone?: "accent" | "danger";
+  /** 이만큼 넓으면 밖에 꺼내 둔다. 그보다 좁으면 「더 보기」 에 들어간다. */
+  shownFrom: Exclude<TopbarSize, "compact">;
+}
 
-  const handleSaveObsidian = useCallback(async () => {
-    if (!activeArticle) return;
-    try {
-      const { data } = await api.articles.saveObsidian(activeArticle.id);
-      addToast({ type: "success", message: `Obsidian에 「${data?.name}」 노트로 저장했습니다` });
-    } catch (e) {
-      addToast({ type: "error", message: `Obsidian에 저장하지 못했습니다: ${reasonOf(e)}` });
-    }
-  }, [activeArticle, addToast]);
+function sizeOf(width: number | null): TopbarSize {
+  if (width === null || width >= TOPBAR_MIN_WIDTH.full) return "full";
+  return width >= TOPBAR_MIN_WIDTH.cozy ? "cozy" : "compact";
+}
 
-  const articleContent = useAppStore((s) => s.articleContent);
-  const hasContent = !!articleContent;
+async function saveObsidian(articleId: number): Promise<void> {
+  const { addToast } = useToastStore.getState();
+  try {
+    const { data } = await api.articles.saveObsidian(articleId);
+    addToast({ type: "success", message: `Obsidian에 「${data?.name}」 노트로 저장했습니다` });
+  } catch (e) {
+    addToast({ type: "error", message: `Obsidian에 저장하지 못했습니다: ${reasonOf(e)}` });
+  }
+}
+
+export function Topbar() {
+  const [ref, width] = useElementWidth();
+  const size = sizeOf(width);
+  const actions = useTopbarActions();
+  const inline = actions.filter(
+    ({ shownFrom }) => size === "full" || (size === "cozy" && shownFrom === "cozy"),
+  );
+  const hidden = actions.filter((action) => !inline.includes(action));
+  const togglePanel = useUIStore((s) => s.togglePanel);
 
   return (
-    <header className="topbar">
-      {hamburger ? (
-        <button className="icon-btn hamburger-btn" title="메뉴" aria-label="메뉴 열기" onClick={onHamburgerClick}>
-          <Icons.Menu />
-        </button>
-      ) : (
-        <button className="icon-btn" title="사이드바" aria-label="사이드바 토글" onClick={toggleSidebar}>
-          <Icons.Sidebar />
-        </button>
-      )}
-      <div className="crumbs">
-        <span className="crumb">{workspaceName}</span>
-        <span className="sep">/</span>
-        <span className="crumb">Drafts</span>
-        <span className="sep">/</span>
-        <span className="crumb last">
-          {activeArticle
-            ? (activeArticle.title ?? activeArticle.topic)
-            : "새 글"}
-        </span>
-      </div>
+    <header ref={ref} className="topbar" data-size={size}>
+      <button
+        type="button"
+        className="icon-btn"
+        title="메뉴"
+        aria-label="메뉴 열고 닫기"
+        onClick={() => togglePanel("sidebar")}
+      >
+        <Icons.Sidebar />
+      </button>
+      <Breadcrumb full={size === "full"} />
 
       <div className="topbar-right">
-        {label && (
+        <RunPill />
+        {inline.map(({ id, label, icon, tone, disabled, onSelect }) => (
           <button
-            className={`pipeline-pill ${label.tone}`}
-            onClick={() => {
-              if (gate && runId !== null && articleId !== undefined && gateModal === null) {
-                openGateModal({ gate, runId, articleId });
-              }
-            }}
-            title={gate ? "검수 창 열기" : ""}
+            key={id}
+            type="button"
+            className={`icon-btn ${tone ?? ""}`.trim()}
+            disabled={disabled}
+            onClick={onSelect}
           >
-            {label.tone === "live" && <span className="pulse" />}
-            {label.text}
+            {icon} {label}
+          </button>
+        ))}
+        {size === "compact" ? (
+          <button
+            type="button"
+            className="icon-btn"
+            title="실행 정보"
+            aria-label="실행 정보"
+            onClick={() => togglePanel("run")}
+          >
+            <Icons.Layers />
+          </button>
+        ) : (
+          <button type="button" className="icon-btn primary" onClick={() => togglePanel("run")}>
+            실행 정보
           </button>
         )}
-        {canResume(run) && runId !== null && articleId !== undefined && (
-          <button className="icon-btn retry-btn" onClick={() => void retryRun(articleId, runId)}>
-            <Icons.Sparkle s={13} /> {run.status === "failed" ? "재시도" : "이어서 하기"}
-          </button>
-        )}
-        {canCancel && articleId !== undefined && (
-          <button className="icon-btn cancel-btn" onClick={() => void cancelRun(articleId, runId)}>
-            <Icons.X s={13} /> 취소
-          </button>
-        )}
-        {hasContent && articleId !== undefined && !isBusy(run) && gate === null && (
-          <>
-            <button className="icon-btn" title="재검증" onClick={() => void revalidate(articleId)}>
-              <Icons.CheckCircle s={13} /> 재검증
-            </button>
-            <button className="icon-btn" title="Obsidian 저장" onClick={handleSaveObsidian}>
-              <Icons.Doc s={13} /> Obsidian
-            </button>
-          </>
-        )}
-        <button
-          className="icon-btn"
-          title="발행 준비"
-          disabled={!activeArticle}
-          onClick={() => setPublishKitOpen(true)}
-        >
-          <Icons.Send s={14} /> 발행 준비
-        </button>
-        <button
-          className="icon-btn ghost"
-          title={theme === "light" ? "다크 모드" : "라이트 모드"}
-          aria-label="테마 전환"
-          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-        >
-          {theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />}
-        </button>
-        <button className="icon-btn primary" aria-label="파이프라인 패널" onClick={toggleRightPanel}>
-          파이프라인
-        </button>
+        {hidden.length > 0 && <Menu label="더 보기" actions={hidden} />}
       </div>
     </header>
   );
+}
+
+function Breadcrumb({ full }: { full: boolean }) {
+  const blogName = useProfileStore((s) => s.profile.blog_name);
+  const article = useArticleStore((s) => s.activeArticle);
+  const parents = full ? [blogName, article && ARTICLE_STATUS[article.status].label].filter(Boolean) : [];
+
+  return (
+    <div className="crumbs">
+      {parents.map((name) => (
+        <span key={name} className="crumb">
+          {name}
+        </span>
+      ))}
+      <span className="crumb last">{article ? articleTitle(article) : "새 글"}</span>
+    </div>
+  );
+}
+
+/** 지금 어느 단계인지. 검수를 기다리면 눌러서 검수 창을 연다. */
+function RunPill() {
+  const run = useActiveRun();
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const openGateModal = useArticleStore((s) => s.openGateModal);
+  const label = runLabel(run);
+  const gate = waitingGate(run);
+  const { runId } = run;
+  if (!label) return null;
+
+  const className = `pipeline-pill ${label.tone}`;
+  const content: ReactNode = (
+    <>
+      {label.tone === "live" && <span className="pulse" />}
+      <span className="pipeline-pill-text">{label.text}</span>
+    </>
+  );
+  if (gate === null || runId === null || articleId === undefined) {
+    return <span className={className}>{content}</span>;
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      title="검수 창 열기"
+      onClick={() => openGateModal({ gate, runId, articleId })}
+    >
+      {content}
+    </button>
+  );
+}
+
+function useTopbarActions(): readonly TopbarAction[] {
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const hasContent = useArticleStore((s) => Boolean(s.articleContent));
+  const theme = useUIStore((s) => s.theme);
+  const setTheme = useUIStore((s) => s.setTheme);
+  const setPublishKitOpen = useUIStore((s) => s.setPublishKitOpen);
+  const run = useActiveRun();
+  const { runId } = run;
+  const waiting = waitingGate(run) !== null;
+
+  const actions: TopbarAction[] = [];
+  if (articleId !== undefined && runId !== null && canResume(run)) {
+    actions.push({
+      id: "retry",
+      label: run.status === "failed" ? "재시도" : "이어서 하기",
+      icon: <Icons.Sparkle s={13} />,
+      tone: "accent",
+      shownFrom: "cozy",
+      onSelect: () => void retryRun(articleId, runId),
+    });
+  }
+  if (articleId !== undefined && runId !== null && (isBusy(run) || waiting)) {
+    actions.push({
+      id: "cancel",
+      label: "취소",
+      icon: <Icons.X s={13} />,
+      tone: "danger",
+      shownFrom: "cozy",
+      onSelect: () => void cancelRun(articleId, runId),
+    });
+  }
+  if (articleId !== undefined && hasContent && !isBusy(run) && !waiting) {
+    actions.push(
+      {
+        id: "revalidate",
+        label: "재검증",
+        icon: <Icons.CheckCircle s={13} />,
+        shownFrom: "full",
+        onSelect: () => void revalidate(articleId),
+      },
+      {
+        id: "obsidian",
+        label: "Obsidian",
+        icon: <Icons.Doc s={13} />,
+        shownFrom: "full",
+        onSelect: () => void saveObsidian(articleId),
+      },
+    );
+  }
+  actions.push(
+    {
+      id: "publish",
+      label: "발행 준비",
+      icon: <Icons.Send s={14} />,
+      shownFrom: "cozy",
+      disabled: articleId === undefined,
+      onSelect: () => setPublishKitOpen(true),
+    },
+    {
+      id: "theme",
+      label: theme === "light" ? "어둡게" : "밝게",
+      icon: theme === "light" ? <Icons.Moon s={14} /> : <Icons.Sun s={14} />,
+      shownFrom: "full",
+      onSelect: () => setTheme(theme === "light" ? "dark" : "light"),
+    },
+  );
+  return actions;
 }

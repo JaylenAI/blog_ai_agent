@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Dialog } from "../common/Dialog";
 import { ToastContainer } from "../common/ToastContainer";
 import { useToastStore } from "../../stores/toast-store";
 
@@ -10,8 +11,8 @@ describe("ToastContainer", () => {
   });
 
   it("renders nothing when no toasts", () => {
-    const { container } = render(<ToastContainer />);
-    expect(container.firstChild).toBeNull();
+    render(<ToastContainer />);
+    expect(screen.queryByRole("region", { name: "알림" })).toBeNull();
   });
 
   it("renders toast messages", () => {
@@ -48,10 +49,22 @@ describe("ToastContainer", () => {
     render(<ToastContainer />);
     expect(screen.getByText("닫기 테스트")).toBeTruthy();
 
-    const buttons = screen.getAllByRole("button");
-    await userEvent.click(buttons[0]);
+    await userEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
 
     expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
+
+  it("창이 떠 있으면 그 안에 그려 가려지지 않는다", () => {
+    render(
+      <>
+        <Dialog label="창" onClose={() => {}}>
+          내용
+        </Dialog>
+        <ToastContainer />
+      </>,
+    );
+    act(() => useToastStore.getState().addToast({ type: "error", message: "복사 실패" }));
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByRole("alert"));
   });
 
   it("auto-dismisses after timeout", () => {

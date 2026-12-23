@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { SidebarPanel } from "../layout/SidebarPanel";
 import { useUIStore } from "../../stores/ui-store";
+import { clickBackdrop, pressEscape } from "../../test/dialog";
 
 vi.mock("../panels", () => ({
   DashboardPanel: () => <div data-testid="panel-dashboard" />,
@@ -12,16 +13,8 @@ vi.mock("../panels", () => ({
   SubagentsPanel: () => <div data-testid="panel-subagents" />,
   SkillsPanel: () => <div data-testid="panel-skills" />,
   EvalPanel: () => <div data-testid="panel-eval" />,
+  NotificationsPanel: () => <div data-testid="panel-notifications" />,
   McpPanel: () => <div data-testid="panel-mcp" />,
-}));
-
-vi.mock("../common/Icons", () => ({
-  Icons: {
-    X: ({ s: _s }: { s?: number }) => <span data-testid="icon-x" />,
-    Beaker: ({ s: _s, w: _w }: { s?: number; w?: number }) => (
-      <span data-testid="icon-beaker" />
-    ),
-  },
 }));
 
 describe("SidebarPanel", () => {
@@ -63,7 +56,7 @@ describe("SidebarPanel", () => {
     useUIStore.setState({ sidebarPanel: "style-guide" });
 
     render(<SidebarPanel />);
-    expect(screen.getByText("STYLE.md")).toBeInTheDocument();
+    expect(screen.getByText("글쓰기 규칙")).toBeInTheDocument();
     expect(screen.getByTestId("panel-style-guide")).toBeInTheDocument();
   });
 
@@ -83,19 +76,17 @@ describe("SidebarPanel", () => {
 
     render(<SidebarPanel />);
 
-    const overlay = document.querySelector(".sb-panel-overlay")!;
-    fireEvent.click(overlay);
+    clickBackdrop(screen.getByRole("dialog"));
 
     expect(useUIStore.getState().sidebarPanel).toBeNull();
   });
 
-  it("패널 본문 클릭 시 닫히지 않는다 (stopPropagation)", () => {
+  it("패널 본문 클릭 시 닫히지 않는다", () => {
     useUIStore.setState({ sidebarPanel: "skills" });
 
     render(<SidebarPanel />);
 
-    const panelBody = document.querySelector(".sb-panel")!;
-    fireEvent.click(panelBody);
+    fireEvent.click(screen.getByTestId("panel-skills"));
 
     expect(useUIStore.getState().sidebarPanel).not.toBeNull();
   });
@@ -104,9 +95,9 @@ describe("SidebarPanel", () => {
     useUIStore.setState({ sidebarPanel: "eval" });
 
     render(<SidebarPanel />);
-    expect(screen.getByText("Eval Harness")).toBeInTheDocument();
+    expect(screen.getByText("자동 검증 항목")).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: "Escape" });
+    pressEscape(screen.getByRole("dialog"));
 
     expect(useUIStore.getState().sidebarPanel).toBeNull();
   });

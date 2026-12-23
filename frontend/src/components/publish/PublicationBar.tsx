@@ -87,7 +87,7 @@ export function PublicationBar({ articleId, kit, onChange }: PublicationBarProps
         aria-invalid={failure !== null}
         aria-describedby={failure ? "pk-publication-failure" : undefined}
       />
-      <button className="pk-action-btn" type="submit" disabled={saving || !url.trim()}>
+      <button className="btn subtle" type="submit" disabled={saving || !url.trim()}>
         {saving ? "적는 중..." : "발행 완료로 적기"}
       </button>
       {editing && (

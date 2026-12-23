@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Icons } from "../common/Icons";
 import { api } from "../../api/client";
-import { useAppStore } from "../../stores/app-store";
+import { useToastStore } from "../../stores/toast-store";
 import type { StartOptions } from "../../services/pipeline/run-actions";
 import type { ArticleLength } from "../../types/article";
 import type { BlogFormat, FormatSuggestion } from "../../types/format";
@@ -46,7 +46,7 @@ export function Launcher({ onStart }: LauncherProps) {
   const [selectedFormat, setSelectedFormat] = useState<string>("auto");
   const [suggestion, setSuggestion] = useState<FormatSuggestion | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const addToast = useAppStore((s) => s.addToast);
+  const addToast = useToastStore((s) => s.addToast);
 
   useEffect(() => {
     api.formats

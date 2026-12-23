@@ -6,8 +6,13 @@ import { RewriteNote } from "../validation/RewriteNote";
 import { ValidationRow } from "../validation/ValidationRow";
 import { ValidationStats } from "../validation/ValidationStats";
 
-/** 최종 검수에서 사람이 먼저 볼 것 — 통과하지 못한 항목과 그 이유. */
-export function GateValidation({ articleId }: { articleId: number }) {
+interface GateValidationProps {
+  articleId: number;
+  /** 통과한 항목을 볼지, 사람이 확인해야 할 항목을 볼지. */
+  passed: boolean;
+}
+
+export function GateValidation({ articleId, passed }: GateValidationProps) {
   const state = useValidation(articleId);
 
   if (state?.status === "failed") {
@@ -26,17 +31,21 @@ export function GateValidation({ articleId }: { articleId: number }) {
     );
   }
 
-  const failed = state.report.validations.filter((v) => !v.passed);
+  const items = state.report.validations.filter((v) => v.passed === passed);
   return (
-    <section className="vl-section" aria-label="검증 결과">
-      <ValidationStats summary={state.report.summary} />
-      <RewriteNote rewrite={state.report.rewrite} />
-      {failed.length > 0 && (
-        <div className="vl-section-title">
-          확인이 필요한 항목 <span className="pill">{failed.length}건</span>
+    <section aria-label={passed ? "통과한 항목" : "확인이 필요한 항목"}>
+      {!passed && (
+        <>
+          <ValidationStats summary={state.report.summary} />
+          <RewriteNote rewrite={state.report.rewrite} />
+        </>
+      )}
+      {items.length === 0 && (
+        <div className="empty">
+          {passed ? "통과한 항목이 없습니다" : "확인이 필요한 항목이 없습니다"}
         </div>
       )}
-      {failed.map((v, i) => (
+      {items.map((v, i) => (
         <ValidationRow key={`${v.item}-${i}`} item={v} />
       ))}
     </section>

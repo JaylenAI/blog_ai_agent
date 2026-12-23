@@ -22,7 +22,7 @@ export const ARTICLE_STATUS: Record<ArticleStatus, StatusDisplay> = {
 
 export const ARTICLE_STATUSES: readonly ArticleStatus[] = ArticleStatusSchema.options;
 
-/** 사이드바의 「Drafts」 에 모으는 상태. */
+/** 사이드바의 「미발행」 에 모으는 상태. */
 export const UNPUBLISHED: readonly ArticleStatus[] = ARTICLE_STATUSES.filter(
   (status) => status !== "published",
 );

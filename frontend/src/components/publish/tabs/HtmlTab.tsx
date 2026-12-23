@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import { api } from "../../../api/client";
 import type { ImageMode } from "../../../types/publish";
+import { HtmlFrame } from "../../common/HtmlFrame";
 import { Icons } from "../../common/Icons";
+import { LoadingSpinner } from "../../common/LoadingSpinner";
+import { Segmented, type SegmentedOption } from "../../common/Segmented";
 import type { CopyText } from "../copy-text";
 import { EmptyState } from "../EmptyState";
 
-const IMAGE_MODES: { id: ImageMode; label: string; hint: string }[] = [
+type HtmlView = "source" | "preview";
+
+const VIEWS: readonly SegmentedOption<HtmlView>[] = [
+  { id: "source", label: "코드" },
+  { id: "preview", label: "미리보기" },
+];
+
+const IMAGE_MODES: readonly (SegmentedOption<ImageMode> & { hint: string })[] = [
   {
     id: "embed",
     label: "그림 포함",
@@ -43,7 +53,7 @@ export function HtmlTab({
   failedDrawings,
   copyText,
 }: Props) {
-  const [view, setView] = useState<"source" | "preview">("source");
+  const [view, setView] = useState<HtmlView>("source");
   const [mode, setMode] = useState<ImageMode>("embed");
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,21 +87,11 @@ export function HtmlTab({
   }
 
   return (
-    <div className="pk-content-tab">
+    <>
       <div className="pk-toolbar">
         <div className="pk-toolbar-left">
-          <ViewButton active={view === "source"} onClick={() => setView("source")}>
-            코드
-          </ViewButton>
-          <ViewButton active={view === "preview"} onClick={() => setView("preview")}>
-            미리보기
-          </ViewButton>
-          <span className="pk-toolbar-divider" />
-          {IMAGE_MODES.map(({ id, label }) => (
-            <ViewButton key={id} active={mode === id} onClick={() => setMode(id)}>
-              {label}
-            </ViewButton>
-          ))}
+          <Segmented label="보기" options={VIEWS} value={view} onChange={setView} />
+          <Segmented label="그림 넣는 방법" options={IMAGE_MODES} value={mode} onChange={setMode} />
         </div>
         <button
           className="pk-copy-btn"
@@ -109,39 +109,19 @@ export function HtmlTab({
       )}
       <div className="pk-scroll">
         {error ? (
-          <div className="pk-empty" role="alert">
+          <div className="empty" role="alert">
             HTML 을 만들지 못했습니다. {error}
           </div>
         ) : html === null ? (
-          <div className="pk-empty">
-            {drawingsReady ? "HTML 을 만드는 중..." : "다이어그램을 그림으로 바꾸는 중..."}
-          </div>
+          <LoadingSpinner
+            message={drawingsReady ? "HTML 을 만드는 중..." : "다이어그램을 그림으로 바꾸는 중..."}
+          />
         ) : view === "source" ? (
           <pre className="pk-source">{shortenDataUris(html)}</pre>
         ) : (
-          <iframe className="pk-html-preview" srcDoc={html} title="HTML 미리보기" sandbox="" />
+          <HtmlFrame html={html} title="HTML 미리보기" />
         )}
       </div>
-    </div>
-  );
-}
-
-function ViewButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      className={`pk-view-btn ${active ? "active" : ""}`}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      {children}
-    </button>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 /* ===== Base resets ===== */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
+body { overflow: hidden; } /* 스크롤은 각 칸이 맡는다. Mermaid 가 그리는 동안 문서 끝에 붙이는 임시 칸도 가린다 */
 body {
   font-family: var(--font-sans);
   color: var(--text);
@@ -12,6 +13,7 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 #root { height: 100%; }
+[hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: transparent; padding: 0; }
 input, textarea, select { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -22,10 +24,6 @@ a { color: inherit; text-decoration: none; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
 ::-webkit-scrollbar-track { background: transparent; }
-
-/* ===== Modal animations ===== */
-@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

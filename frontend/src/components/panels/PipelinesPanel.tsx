@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
-import { useAppStore } from "../../stores/app-store";
+import { useToastStore } from "../../stores/toast-store";
+import { useUIStore } from "../../stores/ui-store";
 import { isStageKey, stageInfo } from "../../constants/pipeline-stages";
 import { formatDateTime } from "../../services/format-time";
 import { retryRun } from "../../services/pipeline/run-actions";
@@ -14,8 +15,8 @@ import { ErrorState } from "../common/ErrorState";
 const CANCELLABLE: ReadonlySet<RunStatus> = new Set(["pending", "running", "paused"]);
 
 export function PipelinesPanel() {
-  const addToast = useAppStore((s) => s.addToast);
-  const setSidebarPanel = useAppStore((s) => s.setSidebarPanel);
+  const addToast = useToastStore((s) => s.addToast);
+  const setSidebarPanel = useUIStore((s) => s.setSidebarPanel);
   const [runs, setRuns] = useState<PipelineRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);

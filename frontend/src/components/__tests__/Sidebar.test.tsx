@@ -31,7 +31,7 @@ describe("Sidebar", () => {
     resetRunStores();
     useToastStore.setState({ toasts: [] });
     useNotificationStore.setState({ notifications: [] });
-    useUIStore.setState({ sidebarPanel: null, rightPanelOpen: true, rightPanelTab: "pipeline" });
+    useUIStore.setState({ sidebarPanel: null, runPanelTab: "pipeline" });
     serverHas([]);
   });
 
@@ -51,12 +51,12 @@ describe("Sidebar", () => {
     expect(useUIStore.getState().sidebarPanel).toBe("dashboard");
   });
 
-  it("Published 는 펼쳐야 보인다", async () => {
+  it("발행 완료 묶음은 펼쳐야 보인다", async () => {
     serverHas([], [makeListItem({ id: 2, title: "발행된 글", status: "published" })]);
     render(<Sidebar />);
     await screen.findByText("아직 글이 없습니다");
     expect(screen.queryByText("발행된 글")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Published"));
+    fireEvent.click(screen.getByText("발행 완료"));
     expect(await screen.findByText("발행된 글")).toBeInTheDocument();
   });
 
@@ -105,24 +105,11 @@ describe("Sidebar", () => {
     expect(useArticleStore.getState().activeArticle).toBeNull();
   });
 
-  it("목록에 없는 글도 알림에서 연다", async () => {
-    vi.mocked(api.articles.get).mockResolvedValue({ success: true, data: makeArticle({ id: 77 }) });
-    useNotificationStore.setState({
-      notifications: [
-        { id: "n1", type: "info", title: "검수", message: "대기", timestamp: 0, read: true, articleId: 77 },
-      ],
-    });
-    render(<Sidebar />);
-    fireEvent.click(screen.getByText("알림"));
-    fireEvent.click(screen.getByRole("button", { name: /검수/ }));
-    await waitFor(() => expect(useArticleStore.getState().activeArticle?.id).toBe(77));
-  });
-
   it("unread 알림이 있을 때 배지를 표시한다", () => {
     useNotificationStore.setState({
       notifications: [
         {
-          id: "n1",
+          id: 1,
           type: "info",
           title: "테스트 알림",
           message: "테스트",
@@ -130,7 +117,7 @@ describe("Sidebar", () => {
           read: false,
         },
         {
-          id: "n2",
+          id: 2,
           type: "complete",
           title: "완료",
           message: "완료됨",

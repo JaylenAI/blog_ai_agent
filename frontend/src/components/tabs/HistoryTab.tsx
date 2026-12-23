@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { formatDateTime } from "../../services/format-time";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
+import { useToastStore } from "../../stores/toast-store";
 import { Icons } from "../common/Icons";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { ErrorState } from "../common/ErrorState";
@@ -14,9 +15,9 @@ interface VersionEntry {
 }
 
 export function HistoryTab() {
-  const activeArticle = useAppStore((s) => s.activeArticle);
-  const setArticleContent = useAppStore((s) => s.setArticleContent);
-  const addToast = useAppStore((s) => s.addToast);
+  const activeArticle = useArticleStore((s) => s.activeArticle);
+  const setArticleContent = useArticleStore((s) => s.setArticleContent);
+  const addToast = useToastStore((s) => s.addToast);
   const [versions, setVersions] = useState<VersionEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState(false);

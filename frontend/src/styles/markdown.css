@@ -17,10 +17,13 @@
 
 .markdown-body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: clamp(15px, 1.5cqi, 17px);
+  overflow-wrap: break-word;
   line-height: 1.8;
   color: var(--text);
 }
+
+.markdown-body > :first-child { margin-top: 0; }
 
 .markdown-body h1,
 .markdown-body h2,

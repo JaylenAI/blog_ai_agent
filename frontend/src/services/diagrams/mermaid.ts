@@ -1,4 +1,5 @@
 import type { MermaidConfig } from "mermaid";
+import { loadPart } from "../lazy-part";
 
 let queue: Promise<unknown> = Promise.resolve();
 let serial = 0;
@@ -10,7 +11,7 @@ let serial = 0;
  */
 export function renderMermaid(code: string, config: MermaidConfig): Promise<string> {
   const run = queue.then(async () => {
-    const { default: mermaid } = await import("mermaid");
+    const { default: mermaid } = await loadPart(() => import("mermaid"));
     mermaid.initialize({ startOnLoad: false, suppressErrorRendering: true, ...config });
     serial += 1;
     const { svg } = await mermaid.render(`mermaid-${serial}`, code);

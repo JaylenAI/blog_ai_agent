@@ -1,5 +1,5 @@
 /* ===== Launcher ===== */
-.launcher { max-width: 720px; margin: 8vh auto 0; padding: 0 64px 80px; text-align: center; }
+.launcher { width: 100%; max-width: clamp(720px, 56cqi, 960px); margin: 8vh auto 0; padding: 0 clamp(16px, 5cqi, 64px) 80px; text-align: center; }
 .launcher-mark {
   width: 56px; height: 56px; margin: 0 auto 22px;
   border-radius: 14px; background: var(--text); color: var(--bg);
@@ -7,7 +7,7 @@
   font-family: var(--font-serif); font-style: italic; font-size: 32px;
   font-weight: 500; box-shadow: var(--shadow);
 }
-.launcher h1 { font-family: var(--font-serif); font-weight: 500; font-size: 38px; letter-spacing: -0.015em; margin: 0 0 10px; line-height: 1.15; }
+.launcher h1 { font-family: var(--font-serif); font-weight: 500; font-size: clamp(24px, 5cqi, 38px); letter-spacing: -0.015em; margin: 0 0 10px; word-break: keep-all; line-height: 1.15; }
 .launcher .sub { font-size: 15px; color: var(--text-muted); margin-bottom: 32px; }
 .composer {
   border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
@@ -83,3 +83,7 @@
 .sug-cat { font-family: var(--font-mono); font-size: 10px; color: var(--accent-strong); letter-spacing: 0.06em; margin-bottom: 4px; text-transform: uppercase; }
 .sug-title { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.4; }
 .sug-meta { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
+@container main (max-width: 560px) {
+  .launcher { margin-top: 4vh; padding-bottom: 48px; }
+  .suggestion-grid { grid-template-columns: 1fr; }
+}

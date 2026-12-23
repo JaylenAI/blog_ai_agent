@@ -32,8 +32,8 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  --sidebar-w: 260px;
-  --right-w: 360px;
+  --sidebar-w: clamp(240px, 16vw, 320px);
+  --run-w: clamp(340px, 22vw, 480px);
   --top-h: 44px;
 
   --shadow-sm: 0 1px 0 rgba(15, 15, 15, 0.04), 0 1px 2px rgba(15, 15, 15, 0.06);
@@ -41,5 +41,5 @@
   --shadow-lg: 0 12px 32px rgba(15, 15, 15, 0.12), 0 4px 12px rgba(15, 15, 15, 0.06);
 
   --row-h: 28px;
-  --gap: 8px;
+  --scrim: rgba(20, 18, 14, 0.36);
 }

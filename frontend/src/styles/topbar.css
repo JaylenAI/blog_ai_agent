@@ -1,21 +1,25 @@
 /* ===== Topbar ===== */
 .topbar {
   grid-area: top;
+  min-width: 0;
   border-bottom: 1px solid var(--border);
   display: flex; align-items: center;
   padding: 0 14px;
   gap: 12px;
   background: var(--bg);
 }
-.crumbs { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.crumbs .crumb { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
-.crumbs .crumb.last { color: var(--text); font-weight: 500; max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
-.crumbs .sep { color: var(--text-faint); font-size: 12px; }
-.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.topbar[data-size="compact"] { padding: 0 8px; gap: 6px; }
+.crumbs { flex: 1 1 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.crumb { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.crumb.last { flex: 0 1 auto; min-width: 0; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+.crumb + .crumb::before { content: "/"; margin-right: 6px; color: var(--text-faint); font-weight: 400; }
+.topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.topbar[data-size="compact"] .topbar-right { gap: 2px; }
+.topbar-right > .icon-btn { flex-shrink: 0; white-space: nowrap; }
 
 .pipeline-pill {
   display: inline-flex; align-items: center; gap: 6px;
-  height: 28px; padding: 0 10px;
+  min-width: 0; height: 28px; padding: 0 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
@@ -23,10 +27,12 @@
   color: var(--text-soft);
   white-space: nowrap;
 }
+.topbar[data-size="compact"] .pipeline-pill { max-width: 38vw; }
+.pipeline-pill-text { overflow: hidden; text-overflow: ellipsis; }
 .pipeline-pill.live { background: var(--accent-soft); color: var(--accent-strong); }
 .pipeline-pill.done { background: var(--success-soft); color: var(--success); }
 .pipeline-pill .pulse {
-  width: 7px; height: 7px; border-radius: 50%;
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
   background: currentColor;
   position: relative;
 }
@@ -39,31 +45,4 @@
 @keyframes pulse-ring {
   0% { transform: scale(0.6); opacity: 0.8; }
   100% { transform: scale(2); opacity: 0; }
-}
-
-.icon-btn {
-  height: 28px; min-width: 28px; padding: 0 6px;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 12.5px;
-}
-.icon-btn:hover { background: var(--bg-hover); color: var(--text); }
-.icon-btn.primary {
-  background: var(--text);
-  color: var(--bg);
-  padding: 0 12px;
-  font-weight: 500;
-}
-.icon-btn.primary:hover { background: var(--text-soft); }
-
-.kbd {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  padding: 1px 5px;
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  color: var(--text-muted);
-  background: var(--bg-elev);
 }

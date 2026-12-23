@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { api } from "../../api/client";
 import type { ReferenceItem } from "../../types/publish";
@@ -17,7 +17,7 @@ function safeHostname(url: string): string {
 }
 
 export function ReferencesTab() {
-  const selectedArticleId = useAppStore((s) => s.activeArticle?.id);
+  const selectedArticleId = useArticleStore((s) => s.activeArticle?.id);
   const { events } = useActiveRun();
   const [savedReferences, setSavedReferences] = useState<readonly ReferenceItem[]>(NO_REFERENCES);
   const [loading, setLoading] = useState(false);
@@ -75,23 +75,9 @@ export function ReferencesTab() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          marginBottom: 10,
-          fontSize: 12,
-          color: "var(--text-muted)",
-        }}
-      >
-        <span>
-          총{" "}
-          <strong style={{ color: "var(--text)" }}>
-            {references.length}건
-          </strong>{" "}
-          확보 · 최소 기준 8건 충족
-        </span>
-      </div>
+      <p className="ref-summary">
+        모은 자료 <strong>{references.length}건</strong>
+      </p>
       {references.map((r, i) => (
         <a
           key={i}
@@ -99,11 +85,6 @@ export function ReferencesTab() {
           href={r.url}
           target="_blank"
           rel="noopener noreferrer"
-          style={{
-            textDecoration: "none",
-            color: "inherit",
-            display: "flex",
-          }}
         >
           <div
             className={`ref-rel ${getRelevanceClass(r.relevance_score)}`}

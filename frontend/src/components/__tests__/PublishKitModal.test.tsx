@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { clickBackdrop, pressEscape } from "../../test/dialog";
 import { PublishKitModal } from "../publish/PublishKitModal";
 import { shortenDataUris } from "../publish/tabs/HtmlTab";
 
@@ -174,29 +175,25 @@ describe("PublishKitModal", () => {
 
   it("calls onClose on Escape key", async () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
-    fireEvent.keyDown(window, { key: "Escape" });
+    pressEscape(screen.getByRole("dialog"));
     expect(mockOnClose).toHaveBeenCalled();
   });
 
   it("calls onClose when clicking overlay", async () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
-    const overlay = document.querySelector(".pk-overlay")!;
-    fireEvent.click(overlay);
+    clickBackdrop(screen.getByRole("dialog"));
     expect(mockOnClose).toHaveBeenCalled();
   });
 
   it("does not call onClose when clicking modal body", async () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
-    const modal = document.querySelector(".pk-modal")!;
-    fireEvent.click(modal);
+    fireEvent.click(screen.getByRole("tab", { name: "HTML" }));
     expect(mockOnClose).not.toHaveBeenCalled();
   });
 
   it("has proper ARIA attributes", async () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "pk-modal-title");
+    expect(screen.getByRole("dialog", { name: "발행 준비" })).toBeInTheDocument();
   });
 
   it("shows loading state initially", () => {

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ARTICLE_LIST } from "../../../constants/ui";
 import { useArticleList } from "../../../hooks/use-article-list";
+import { showArticle } from "../../../services/article-actions";
 import { useArticleStore } from "../../../stores/article-store";
 import { useUIStore } from "../../../stores/ui-store";
 import type { Article, ArticleStatus } from "../../../types/article";
@@ -21,7 +22,6 @@ interface ArticleGroupProps {
 export function ArticleGroup({ label, icon, statuses, query, defaultOpen, onDelete }: ArticleGroupProps) {
   const [open, setOpen] = useState(defaultOpen);
   const activeId = useArticleStore((s) => s.activeArticle?.id);
-  const setActiveArticle = useArticleStore((s) => s.setActiveArticle);
   const setSidebarPanel = useUIStore((s) => s.setSidebarPanel);
   const list = useArticleList({ q: query, status: statuses, limit: ARTICLE_LIST.SIDEBAR_LIMIT });
 
@@ -54,7 +54,7 @@ export function ArticleGroup({ label, icon, statuses, query, defaultOpen, onDele
               article={article}
               query={query}
               active={article.id === activeId}
-              onOpen={() => setActiveArticle(article)}
+              onOpen={() => showArticle(article)}
               onDelete={() => onDelete(article)}
             />
           ))}

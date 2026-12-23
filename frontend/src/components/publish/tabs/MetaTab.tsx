@@ -33,7 +33,7 @@ export function MetaTab({
   const tagsText = localTags.join(", ");
 
   return (
-    <div className="pk-meta-tab">
+    <div className="pk-scroll">
       <MetaRow label="제목" value={kit.title} onCopy={() => copyText(kit.title, "제목")} />
       <MetaRow
         label="카테고리"
