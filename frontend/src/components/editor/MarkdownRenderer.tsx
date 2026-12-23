@@ -1,9 +1,10 @@
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import type { Components, Options } from "react-markdown";
+import { jumpToSection } from "../../services/sections";
 import { BLOCKED_ELEMENTS, rehypeDropHandlers, remarkUnknownTags } from "./markdown-safety";
 import { MarkdownImage } from "./MarkdownImage";
 import { MermaidBlock } from "./MermaidBlock";
@@ -23,6 +24,8 @@ const REHYPE_PLUGINS: Options["rehypePlugins"] = [rehypeRaw, rehypeDropHandlers,
 interface MarkdownRendererProps {
   content: string;
   articleId?: number;
+  /** 본문이 그려지면 옮겨 갈 섹션의 번호(1부터). */
+  section?: number;
 }
 
 function buildComponents(articleId?: number): Partial<Components> {
@@ -64,13 +67,19 @@ function buildComponents(articleId?: number): Partial<Components> {
 export const MarkdownRenderer = memo(function MarkdownRenderer({
   content,
   articleId,
+  section,
 }: MarkdownRendererProps) {
   const components = useMemo(() => buildComponents(articleId), [articleId]);
   // 이미 ```markdown 으로 감싸여 저장된 글도 정상 렌더링되도록 방어한다.
   const cleaned = useMemo(() => stripWrappingCodeFence(content), [content]);
 
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (section !== undefined) jumpToSection(root.current, section);
+  }, [section]);
+
   return (
-    <div className="markdown-body">
+    <div ref={root} className="markdown-body">
       <ReactMarkdown
         remarkPlugins={REMARK_PLUGINS}
         disallowedElements={BLOCKED_ELEMENTS}

@@ -10,6 +10,8 @@ const MarkdownRenderer = lazyPart(
 interface Props {
   content: string;
   articleId?: number;
+  /** 본문이 그려지면 옮겨 갈 섹션의 번호(1부터). */
+  section?: number;
 }
 
 export function LazyMarkdownRenderer(props: Props) {
