@@ -64,22 +64,22 @@ class _StageTask:
 
 
 class PipelineOrchestrator:
-    def __init__(self, stages: list[Stage]) -> None:
+    def __init__(self, stages: list[Stage], *, stage_timeout: float | None = None) -> None:
+        """stage_timeout 은 화면에서 정한 기준 시간이다. 모든 스테이지가 같은 비율로 늘고 준다."""
         self._stages = stages
+        self._time_scale = (stage_timeout or settings.stage_timeout) / settings.stage_timeout
 
-    def _get_timeout(self, stage_name: str) -> int:
-        attr = STAGE_TIMEOUTS.get(stage_name)
-        if attr:
-            return getattr(settings, attr, settings.stage_timeout)
-        return settings.stage_timeout
+    def _get_timeout(self, stage_name: str) -> float:
+        base: float = settings.stage_timeout
+        if attr := STAGE_TIMEOUTS.get(stage_name):
+            base = getattr(settings, attr)
+        return base * self._time_scale
 
     async def execute(
         self,
         pipeline_run: PipelineRun,
-        topic: str,
-        slug: str,
+        stage_input: StageInput,
         *,
-        format_id: str = "concept",
         session: AsyncSession,
     ) -> AsyncGenerator[PipelineEvent, None]:
         """스테이지를 차례로 실행하고 이벤트를 흘린다.
@@ -91,7 +91,7 @@ class PipelineOrchestrator:
             "run_id": pipeline_run.id,
             "article_id": pipeline_run.article_id,
         }
-        inner = self._execute(pipeline_run, topic, slug, format_id=format_id, session=session)
+        inner = self._execute(pipeline_run, stage_input, session=session)
         async with contextlib.aclosing(inner) as events:
             async for event in events:
                 yield replace(event, data={**event.data, **run_ref})
@@ -99,22 +99,13 @@ class PipelineOrchestrator:
     async def _execute(
         self,
         pipeline_run: PipelineRun,
-        topic: str,
-        slug: str,
+        stage_input: StageInput,
         *,
-        format_id: str = "concept",
         session: AsyncSession,
     ) -> AsyncGenerator[PipelineEvent, None]:
         pipeline_run.status = PipelineStatus.RUNNING
         pipeline_run.started_at = datetime.now(UTC)
         await session.commit()
-
-        stage_input = StageInput(
-            article_id=pipeline_run.article_id,
-            slug=slug,
-            topic=topic,
-            format_id=format_id,
-        )
 
         durations: dict[str, float] = dict(pipeline_run.stage_durations or {})
         for stage in self._stages:
@@ -139,22 +130,23 @@ class PipelineOrchestrator:
                 elapsed = (datetime.now(UTC) - stage_start).total_seconds()
                 durations[stage.name] = elapsed
                 pipeline_run.stage_durations = durations
-                logger.error("Stage %s 실패: %s", stage.name, e, exc_info=True)
+                reason = str(e) or type(e).__name__
+                logger.error("Stage %s 실패: %s", stage.name, reason, exc_info=True)
                 pipeline_run.status = PipelineStatus.FAILED
-                pipeline_run.error_message = str(e)
+                pipeline_run.error_message = reason
                 await session.commit()
 
                 error_event = PipelineEvent(
                     event_type="stage_error",
                     stage=stage.name,
-                    message=str(e),
+                    message=reason,
                 )
                 yield error_event
                 await dispatch_webhook("pipeline_error", {
                     "run_id": pipeline_run.id,
                     "article_id": pipeline_run.article_id,
                     "stage": stage.name,
-                    "error": str(e),
+                    "error": reason,
                 })
                 return
 
@@ -192,13 +184,7 @@ class PipelineOrchestrator:
                 })
                 return
 
-            stage_input = StageInput(
-                article_id=pipeline_run.article_id,
-                slug=slug,
-                topic=topic,
-                format_id=format_id,
-                data=output.data,
-            )
+            stage_input = replace(stage_input, data=output.data)
 
             yield PipelineEvent(
                 event_type="stage_complete",

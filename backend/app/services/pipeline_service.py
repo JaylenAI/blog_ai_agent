@@ -11,10 +11,12 @@ from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.validation_repo import ValidationRepository
 from app.exceptions import InvalidStateError, NotFoundError
-from app.models.article import Article, ArticleStatus
+from app.formats import get_format_registry
+from app.formats.registry import DEFAULT_FORMAT
+from app.models.article import Article, ArticleLength, ArticleStatus
 from app.models.pipeline_run import PipelineRun, PipelineStage, PipelineStatus
 from app.models.validation import Validation, ValidationCategory
-from app.pipeline.base import PipelineEvent, Stage
+from app.pipeline.base import PipelineEvent, Stage, StageInput
 from app.pipeline.gates.gate_one import GateOneStage
 from app.pipeline.gates.gate_two import GateTwoStage
 from app.pipeline.orchestrator import PipelineOrchestrator
@@ -24,6 +26,7 @@ from app.pipeline.stages.s3_outliner import OutlinerStage
 from app.pipeline.stages.s4_generator import GeneratorStage
 from app.pipeline.stages.s5_validator import ValidatorStage
 from app.pipeline.stages.s6_publisher import PublisherStage
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.text import count_characters
@@ -40,8 +43,10 @@ class PipelineService:
         session: AsyncSession,
         claude: ClaudeClient,
         file_manager: FileManager,
+        user_settings: UserSettings | None = None,
     ) -> None:
         self._session = session
+        self._user_settings = user_settings or UserSettings()
         self._claude = claude
         self._fm = file_manager
         self._article_repo = ArticleRepository(session)
@@ -54,6 +59,7 @@ class PipelineService:
         *,
         auto_gate_one: bool = False,
         format_id: str | None = None,
+        length: ArticleLength | None = None,
     ) -> AsyncGenerator[PipelineEvent, None]:
         article = await self._article_repo.find_by_id(article_id)
         if not article:
@@ -64,15 +70,20 @@ class PipelineService:
             )
             return
 
-        resolved_format = format_id or article.format_id
+        # 검수 뒤에 이어 갈 때와 다시 시도할 때도 같은 조건으로 써야 하므로 글에 남긴다.
+        format_selected = format_id is not None or article.format_id != DEFAULT_FORMAT
+        article.format_id = format_id or article.format_id
+        article.length = length or article.length
 
-        pipeline_run = PipelineRun(article_id=article.id)
+        pipeline_run = PipelineRun(
+            article_id=article.id,
+            auto_gate_one=auto_gate_one,
+            format_selected=format_selected,
+        )
         pipeline_run = await self._pipeline_repo.create(pipeline_run)
 
         stages = self._build_all_stages(auto_gate_one=auto_gate_one)
-        async for event in self._run_stages(
-            stages, pipeline_run, article, format_id=resolved_format
-        ):
+        async for event in self._run_stages(stages, pipeline_run, article):
             yield event
 
     async def resume_pipeline(
@@ -239,10 +250,13 @@ class PipelineService:
         new_run = PipelineRun(
             article_id=article.id,
             retry_count=previous_retries + 1,
+            auto_gate_one=run.auto_gate_one,
+            format_selected=run.format_selected,
         )
         new_run = await self._pipeline_repo.create(new_run)
 
-        async for event in self._run_stages(self._build_all_stages(), new_run, article):
+        stages = self._build_all_stages(auto_gate_one=new_run.auto_gate_one)
+        async for event in self._run_stages(stages, new_run, article):
             yield event
 
     async def validate_only(
@@ -269,21 +283,23 @@ class PipelineService:
         stages: list[Stage],
         run: PipelineRun,
         article: Article,
-        *,
-        format_id: str | None = None,
     ) -> AsyncGenerator[PipelineEvent, None]:
         """스테이지를 실행하면서 결과를 DB 에 반영한다.
 
         이벤트를 내보내기 «전에» 저장한다. 화면은 이벤트를 받자마자 다시 조회한다.
         """
-        orchestrator = PipelineOrchestrator(stages)
-        execution = orchestrator.execute(
-            pipeline_run=run,
-            topic=article.topic,
-            slug=article.slug,
-            format_id=format_id or article.format_id,
-            session=self._session,
+        orchestrator = PipelineOrchestrator(
+            stages, stage_timeout=self._user_settings.general.stage_timeout
         )
+        stage_input = StageInput(
+            article_id=article.id,
+            slug=article.slug,
+            topic=article.topic,
+            format_id=article.format_id,
+            format_selected=run.format_selected,
+            length=article.length,
+        )
+        execution = orchestrator.execute(run, stage_input, session=self._session)
         async with aclosing(execution) as events:
             async for event in events:
                 if event.event_type == "stage_complete" and event.stage == PipelineStage.VALIDATOR:
@@ -308,30 +324,22 @@ class PipelineService:
             ResearcherStage(self._claude, self._fm),
             OutlinerStage(self._claude, self._fm),
             GateOneStage(auto_approve=auto_gate_one),
-            GeneratorStage(self._claude, self._fm),
+            *self._stages_after_outline(),
+        ]
+
+    def _stages_after_outline(self) -> list[Stage]:
+        return [
+            GeneratorStage(self._claude, self._fm, self._user_settings),
             ValidatorStage(self._claude, self._fm),
             GateTwoStage(),
-            PublisherStage(
-                self._fm, obsidian_vault_path=settings.obsidian_vault_path
-            ),
+            PublisherStage(self._fm, self._user_settings),
         ]
 
     def _get_remaining_stages(self, current_stage: PipelineStage) -> list[Stage]:
         if current_stage == PipelineStage.GATE_ONE:
-            return [
-                GeneratorStage(self._claude, self._fm),
-                ValidatorStage(self._claude, self._fm),
-                GateTwoStage(),
-                PublisherStage(
-                    self._fm, obsidian_vault_path=settings.obsidian_vault_path
-                ),
-            ]
+            return self._stages_after_outline()
         if current_stage == PipelineStage.GATE_TWO:
-            return [
-                PublisherStage(
-                    self._fm, obsidian_vault_path=settings.obsidian_vault_path
-                ),
-            ]
+            return [PublisherStage(self._fm, self._user_settings)]
         return []
 
     async def _persist_metadata(self, article: Article) -> None:
@@ -345,6 +353,8 @@ class PipelineService:
             category = meta.get("category", "")
             if category and not article.category:
                 article.category = category
+            if meta.get("format_id") in get_format_registry().format_ids:
+                article.format_id = meta["format_id"]
             title = meta.get("title", "")
             if title and article.title == article.topic:
                 article.title = title

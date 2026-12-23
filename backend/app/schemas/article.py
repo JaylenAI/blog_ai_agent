@@ -33,6 +33,7 @@ class ArticleResponse(BaseModel):
     topic: str
     category: str
     format_id: str
+    length: str
     status: ArticleStatus
     content_path: str
     word_count: int

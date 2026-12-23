@@ -25,6 +25,11 @@ class ArticleStatus(enum.StrEnum):
     FAILED = "failed"
 
 
+class ArticleLength(enum.StrEnum):
+    STANDARD = "standard"
+    LONG = "long"
+
+
 class Article(TimestampMixin, Base):
     __tablename__ = "articles"
     __table_args__ = (
@@ -41,6 +46,7 @@ class Article(TimestampMixin, Base):
         Enum(ArticleStatus), default=ArticleStatus.DRAFT
     )
     format_id: Mapped[str] = mapped_column(String(50), default="concept")
+    length: Mapped[str] = mapped_column(String(20), default=ArticleLength.STANDARD)
     content_path: Mapped[str] = mapped_column(String(500), default="")
     word_count: Mapped[int] = mapped_column(default=0)
     image_count: Mapped[int] = mapped_column(default=0)

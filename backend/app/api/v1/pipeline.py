@@ -59,6 +59,7 @@ async def start_pipeline(
         data.article_id,
         auto_gate_one=data.auto_gate_one,
         format_id=data.format_id,
+        length=data.length,
     ):
         if run_id is None and event.data.get("run_id") is not None:
             run_id = event.data["run_id"]
@@ -222,20 +223,19 @@ async def get_run(
 
 async def _run_pipeline_in_background(
     queue: asyncio.Queue,
-    article_id: int,
+    data: PipelineStartRequest,
     *,
     run_id_holder: list[int],
-    auto_gate_one: bool = False,
-    format_id: str | None = None,
 ) -> None:
     try:
         async with async_session_factory() as session:
             try:
                 service = create_pipeline_service(session)
                 async for event in service.start_pipeline(
-                    article_id,
-                    auto_gate_one=auto_gate_one,
-                    format_id=format_id,
+                    data.article_id,
+                    auto_gate_one=data.auto_gate_one,
+                    format_id=data.format_id,
+                    length=data.length,
                 ):
                     evt = _event_to_dict(event)
                     if evt.get("data", {}).get("run_id") and not run_id_holder:
@@ -313,11 +313,7 @@ async def start_pipeline_stream(
 
     task = asyncio.create_task(
         _run_pipeline_in_background(
-            queue,
-            data.article_id,
-            run_id_holder=run_id_holder,
-            auto_gate_one=data.auto_gate_one,
-            format_id=data.format_id,
+            queue, data, run_id_holder=run_id_holder
         )
     )
     _background_tasks.add(task)

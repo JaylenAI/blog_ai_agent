@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.models.article import ArticleLength
 from app.models.pipeline_run import PipelineStage, PipelineStatus
 
 
@@ -24,3 +25,4 @@ class PipelineStartRequest(BaseModel):
     article_id: int
     auto_gate_one: bool = False
     format_id: str | None = None
+    length: ArticleLength | None = None
