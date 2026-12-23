@@ -1,5 +1,4 @@
-from app.claude.prompts.base import PromptTemplate
-from app.claude.prompts.researcher import BlogKrLibrarianPrompt
+from app.claude.prompts.researcher import BlogKrLibrarianPrompt, LibrarianPrompt
 from app.pipeline.subagents.base import LibrarianSubagent
 
 
@@ -12,5 +11,5 @@ class BlogKrLibrarian(LibrarianSubagent):
     def source_type(self) -> str:
         return "blog_kr"
 
-    def _get_prompt(self) -> PromptTemplate:
+    def _get_prompt(self) -> LibrarianPrompt:
         return BlogKrLibrarianPrompt()

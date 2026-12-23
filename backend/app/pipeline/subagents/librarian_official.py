@@ -1,5 +1,4 @@
-from app.claude.prompts.base import PromptTemplate
-from app.claude.prompts.researcher import OfficialLibrarianPrompt
+from app.claude.prompts.researcher import LibrarianPrompt, OfficialLibrarianPrompt
 from app.pipeline.subagents.base import LibrarianSubagent
 
 
@@ -12,5 +11,5 @@ class OfficialLibrarian(LibrarianSubagent):
     def source_type(self) -> str:
         return "official"
 
-    def _get_prompt(self) -> PromptTemplate:
+    def _get_prompt(self) -> LibrarianPrompt:
         return OfficialLibrarianPrompt()
