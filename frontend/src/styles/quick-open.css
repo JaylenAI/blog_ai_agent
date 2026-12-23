@@ -1,0 +1,27 @@
+/* ===== 빠른 이동 =====
+   입력 칸이 움직이지 않게 위쪽에 붙이고 목록만 아래로 늘어난다. */
+.dialog.quick-open {
+  --t-enter: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --t-exit: 140ms ease-in;
+  padding-top: clamp(24px, 14dvh, 140px); place-items: start center;
+}
+.quick-open .dialog-panel { --from: translateY(-8px) scale(0.98); max-height: min(100%, 560px); }
+.quick-head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; padding: 4px 8px 4px 18px; border-bottom: 1px solid var(--border); color: var(--text-muted); }
+.quick-input { flex: 1; min-width: 0; height: 44px; border: 0; outline: none; background: none; font-size: var(--fs-lg); color: var(--text); }
+.quick-input::placeholder { color: var(--text-muted); }
+.quick-body { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; scroll-padding: 32px 6px; }
+.quick-body [data-stale] { opacity: 0.6; }
+.quick-title { padding: 8px 12px 4px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.quick-option { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 12px; border-radius: var(--radius-sm); font-size: var(--fs-sm); line-height: 1.5; cursor: pointer; }
+.quick-option[aria-selected="true"] { background: var(--bg-active); }
+.quick-option .ico { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); }
+.quick-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-excerpt { display: block; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-xs); color: var(--text-muted); }
+.quick-note { flex-shrink: 0; font-size: var(--fs-xs); color: var(--text-muted); }
+.quick-foot { display: flex; gap: 16px; flex-shrink: 0; padding: 8px 18px; border-top: 1px solid var(--border); background: var(--bg-sub); font-size: var(--fs-xs); color: var(--text-muted); }
+
+/* 화면 자판이 아래를 덮으므로 좁은 화면에서도 위에 붙인다. */
+[data-layout="narrow"] .dialog.quick-open { padding: 0; place-items: start stretch; }
+[data-layout="narrow"] .quick-open .dialog-panel { --from: translateY(-100%); border-radius: 0 0 var(--radius-xl) var(--radius-xl); max-height: 70dvh; }
+[data-touch] .quick-option { min-height: 44px; }
+[data-touch] .quick-foot { display: none; }

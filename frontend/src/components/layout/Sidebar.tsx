@@ -1,24 +1,22 @@
 import { useState } from "react";
 import { PUBLISHED, UNPUBLISHED } from "../../constants/article-status";
-import { LIST_VIEWS } from "../../constants/views";
+import { QUICK_OPEN } from "../../constants/ui";
 import { useSearchText } from "../../hooks/use-search-text";
-import { showArticle } from "../../services/article-actions";
-import { openLibrary, openRuns } from "../../services/lists";
 import { foundReferences } from "../../services/pipeline/run-state";
-import { articlePlace } from "../../services/place";
+import { MOD_KEY } from "../../services/shortcut";
 import { useArticleStore } from "../../stores/article-store";
-import { EMPTY_LIBRARY_FILTER, EMPTY_RUN_FILTER } from "../../stores/list-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { initialsOf, useProfileStore } from "../../stores/profile-store";
 import { useUIStore } from "../../stores/ui-store";
 import { DialogClose } from "../common/Dialog";
 import { Icons } from "../common/Icons";
+import { NEW_ARTICLE, NOTIFICATIONS, SECTIONS } from "./destinations";
 import { ArticleGroup } from "./sidebar/ArticleGroup";
 import { SbRow } from "./sidebar/SbRow";
 
 export function Sidebar() {
-  const openPanel = useUIStore((s) => s.setSidebarPanel);
+  const setQuickOpen = useUIStore((s) => s.setQuickOpen);
   const showRunPanel = useUIStore((s) => s.showRunPanel);
   const profile = useProfileStore((s) => s.profile);
   const view = useArticleStore((s) => s.view);
@@ -47,6 +45,12 @@ export function Sidebar() {
 
       <div className="sidebar-scroll">
         <div className="sb-section">
+          <SbRow
+            icon={<Icons.Bolt />}
+            label="빠른 이동"
+            keys={`${MOD_KEY} ${QUICK_OPEN.KEY.toUpperCase()}`}
+            onClick={() => setQuickOpen(true)}
+          />
           <SbRow icon={<Icons.Search />} label="검색" onClick={toggleSearch} />
           {showSearch && (
             <input
@@ -58,17 +62,17 @@ export function Sidebar() {
             />
           )}
           <SbRow
-            icon={<Icons.Inbox />}
-            label="알림"
+            icon={NOTIFICATIONS.icon}
+            label={NOTIFICATIONS.label}
             count={unread > 0 ? unread : undefined}
             bump
-            onClick={() => openPanel("notifications")}
+            onClick={NOTIFICATIONS.open}
           />
           <SbRow
-            icon={<Icons.Plus />}
-            label="새 글 만들기"
-            place={articlePlace(null)}
-            onClick={() => showArticle(null)}
+            icon={NEW_ARTICLE.icon}
+            label={NEW_ARTICLE.label}
+            place={NEW_ARTICLE.place}
+            onClick={NEW_ARTICLE.open}
           />
         </div>
 
@@ -104,38 +108,21 @@ export function Sidebar() {
           )}
         </div>
 
-        <div className="sb-section">
-          <div className="sb-section-title">관리</div>
-          <SbRow
-            icon={<Icons.Folder />}
-            label={LIST_VIEWS.library}
-            active={view === "library"}
-            place={{ view: "library", filter: EMPTY_LIBRARY_FILTER, panel: null }}
-            onClick={() => openLibrary()}
-          />
-          <SbRow
-            icon={<Icons.Layers />}
-            label={LIST_VIEWS.runs}
-            active={view === "runs"}
-            place={{ view: "runs", filter: EMPTY_RUN_FILTER, panel: null }}
-            onClick={() => openRuns()}
-          />
-        </div>
-
-        <div className="sb-section">
-          <div className="sb-section-title">자동화</div>
-          <SbRow icon={<Icons.Bot />} label="자료 조사원" onClick={() => openPanel("librarians")} />
-          <SbRow icon={<Icons.Sparkle />} label="글 작성 단계" onClick={() => openPanel("stages")} />
-          <SbRow icon={<Icons.Beaker />} label="자동 검증 항목" onClick={() => openPanel("checks")} />
-        </div>
-
-        <div className="sb-section">
-          <div className="sb-section-title">설정</div>
-          <SbRow icon={<Icons.Hash />} label="글쓰기 규칙" onClick={() => openPanel("style-guide")} />
-          <SbRow icon={<Icons.Globe />} label="Tistory 연결" onClick={() => openPanel("tistory")} />
-          <SbRow icon={<Icons.CheckCircle />} label="시스템 상태" onClick={() => openPanel("health")} />
-          <SbRow icon={<Icons.Cog />} label="종합 설정" onClick={() => openPanel("settings")} />
-        </div>
+        {SECTIONS.map(({ title, items }) => (
+          <div key={title} className="sb-section">
+            <div className="sb-section-title">{title}</div>
+            {items.map(({ id, icon, label, place, open }) => (
+              <SbRow
+                key={id}
+                icon={icon}
+                label={label}
+                active={view === id}
+                place={place}
+                onClick={open}
+              />
+            ))}
+          </div>
+        ))}
       </div>
 
       <div className="sb-foot">
