@@ -59,7 +59,7 @@ export function makeServerRun(overrides: Partial<PipelineRun> = {}): PipelineRun
 export function makeEvent(
   overrides: Partial<PipelineEvent> & Pick<PipelineEvent, "event_type" | "stage">,
 ): PipelineEvent {
-  return { message: "", data: {}, ...overrides };
+  return { message: "", data: {}, created_at: "2026-01-01T00:00:00Z", ...overrides };
 }
 
 /** 서버가 보내는 SSE 응답. 이벤트 하나를 두 조각으로 잘라 보내 이어 붙이는지도 본다. */

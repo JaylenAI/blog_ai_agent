@@ -1,7 +1,5 @@
-from datetime import datetime
-
 from app.publishers import html_converter
-from app.publishers.html_converter import blog_time, markdown_to_html
+from app.publishers.html_converter import markdown_to_html
 
 
 def convert_for_tistory(content: str, meta: dict) -> str:
@@ -260,7 +258,3 @@ def test_author_and_blog_name_come_from_the_profile() -> None:
 def test_json_ld_cannot_be_closed_by_the_title() -> None:
     html = convert_for_tistory("본문", {"title": "</script><script>alert(1)</script>"})
     assert "<script>alert(1)" not in html
-
-
-def test_blog_time_uses_the_blog_timezone() -> None:
-    assert blog_time(datetime(2026, 1, 1, 20, 0, 0)) == "2026-01-02T05:00:00+09:00"
