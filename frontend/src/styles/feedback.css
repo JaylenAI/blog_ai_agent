@@ -1,0 +1,74 @@
+/* Error banner */
+.error-banner { padding: 8px 16px; font-size: 13px; background: var(--danger-soft); color: var(--danger); }
+
+/* Empty */
+.empty { text-align: center; padding: 32px 16px; color: var(--text-faint); font-size: 12.5px; }
+
+/* ===== Error Boundary ===== */
+.error-boundary {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 200px; padding: 32px; text-align: center;
+}
+.error-boundary-title {
+  font-size: 18px; font-weight: 600; color: var(--danger);
+  margin: 0 0 8px;
+}
+.error-boundary-msg {
+  font-size: 14px; color: var(--text-muted); margin: 0 0 16px;
+}
+.error-boundary-btn {
+  padding: 8px 16px; font-size: 14px;
+  background: var(--accent); color: #fff;
+  border-radius: var(--radius-sm);
+  transition: filter 120ms;
+}
+.error-boundary-btn:hover { filter: brightness(1.1); }
+
+/* ===== LoadingSpinner ===== */
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== ErrorState ===== */
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.error-state-msg {
+  color: oklch(65% 0.18 25);
+}
+.error-state-retry {
+  padding: 5px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-sub);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-soft);
+  transition: background 0.15s;
+}
+.error-state-retry:hover {
+  background: var(--bg-hover);
+}

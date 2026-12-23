@@ -1,0 +1,107 @@
+/* ===== Responsive: Hamburger button ===== */
+.hamburger-btn {
+  display: none;
+}
+
+/* ===== Responsive: Tablet landscape (max-width: 1024px) ===== */
+@media (max-width: 1024px) {
+  .app {
+    grid-template-columns: var(--sidebar-w) 1fr;
+  }
+  .app[data-sidebar="collapsed"] {
+    grid-template-columns: 0 1fr;
+  }
+  .right-panel {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 360px;
+    z-index: 100;
+    transform: translateX(100%);
+    transition: transform 200ms ease;
+    box-shadow: -4px 0 20px rgba(0,0,0,.15);
+  }
+  .right-panel.open {
+    transform: translateX(0);
+  }
+}
+
+/* ===== Responsive: Tablet portrait (max-width: 768px) ===== */
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "top"
+      "main";
+  }
+  .app[data-sidebar="collapsed"],
+  .app[data-right="hidden"],
+  .app[data-sidebar="collapsed"][data-right="hidden"] {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    z-index: 200;
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+    box-shadow: 4px 0 20px rgba(0,0,0,.15);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .app[data-sidebar="collapsed"] .sidebar {
+    display: flex;
+  }
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.4);
+    z-index: 199;
+  }
+  .topbar {
+    padding-left: 12px;
+    grid-area: top;
+  }
+  .main {
+    grid-area: main;
+  }
+  .hamburger-btn {
+    display: inline-flex;
+  }
+}
+
+/* ===== Responsive: Mobile (max-width: 480px) ===== */
+@media (max-width: 480px) {
+  .launcher {
+    padding: 0 16px 80px;
+  }
+  .launcher h1 {
+    font-size: 1.4rem;
+  }
+  .editor {
+    padding: 32px 16px 120px;
+  }
+  .cover {
+    margin: -32px -16px 24px;
+  }
+  .format-bar {
+    flex-wrap: wrap;
+  }
+  .sb-row {
+    min-height: 44px;
+  }
+  .suggestion-grid {
+    grid-template-columns: 1fr;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  .crumbs .crumb.last {
+    max-width: 140px;
+  }
+}

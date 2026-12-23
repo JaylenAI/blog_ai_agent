@@ -1,0 +1,103 @@
+/* ===== Dashboard Panel ===== */
+.dashboard { display: flex; flex-direction: column; gap: 16px; }
+.dash-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.dash-stat {
+  text-align: center; padding: 10px; border-radius: 8px;
+  background: var(--bg-sub); border: 1px solid var(--border);
+}
+.dash-stat-value { font-size: 20px; font-weight: 700; color: var(--text); }
+.dash-stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.dash-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.dash-search {
+  flex: 1 1 100%; min-width: 0; padding: 6px 10px; font-size: 12px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); outline: none;
+}
+.dash-search:focus { border-color: var(--accent); }
+.dash-select {
+  flex: 1; min-width: 0;
+  padding: 6px 8px; font-size: 11px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); color: var(--text); cursor: pointer;
+}
+.dash-list { display: flex; flex-direction: column; gap: 0; }
+.dash-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.dash-item:hover { background: var(--bg-hover); margin: 0 -16px; padding: 10px 16px; border-radius: 6px; }
+.dash-item-main { flex: 1; min-width: 0; text-align: left; }
+.dash-item-excerpt {
+  margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--text-soft);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dash-foot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-size: 12px; color: var(--text-muted);
+}
+.dash-item-title { display: block; font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-item-meta { display: flex; gap: 8px; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.dash-status {
+  padding: 1px 6px; border-radius: 8px; font-size: 10px; font-weight: 500;
+}
+.dash-status.draft { background: var(--bg-sub); color: var(--text-muted); }
+.dash-status.active { background: oklch(70% 0.15 200 / 0.15); color: oklch(50% 0.15 200); }
+.dash-status.review { background: oklch(70% 0.1 60 / 0.15); color: oklch(55% 0.1 60); }
+.dash-status.ready { background: var(--accent-soft); color: var(--accent); }
+.dash-status.done { background: oklch(70% 0.15 145 / 0.15); color: oklch(45% 0.15 145); }
+.dash-status.failed { background: oklch(55% 0.2 25 / 0.15); color: oklch(55% 0.2 25); }
+.dash-status-select {
+  padding: 4px 6px; font-size: 10px; border: 1px solid var(--border);
+  border-radius: 4px; background: var(--bg); color: var(--text-muted);
+  cursor: pointer; flex-shrink: 0;
+}
+
+/* ===== Lists ===== */
+mark { background: var(--accent-soft); color: inherit; border-radius: 2px; }
+.list-note {
+  margin: 0; padding: 12px 8px; text-align: center;
+  font-size: 12px; line-height: 1.5; color: var(--text-muted);
+}
+.link-btn { font-size: 12px; color: var(--accent); }
+.link-btn:hover { text-decoration: underline; }
+.pager { display: flex; align-items: center; gap: 2px; }
+.pager-btn {
+  min-width: 28px; height: 28px; padding: 0 6px; border-radius: var(--radius-sm);
+  font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-soft);
+  transition: background 150ms ease, color 150ms ease;
+}
+.pager-btn:hover:not(:disabled) { background: var(--bg-hover); }
+.pager-btn:disabled { opacity: 0.35; cursor: default; }
+.pager-btn[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* ===== Batch Edit Panel ===== */
+.batch-select-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.batch-select-header label {
+  font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;
+}
+.batch-select-header span {
+  font-size: 11px; color: var(--text-faint);
+}
+.batch-list {
+  display: flex; flex-direction: column; gap: 0;
+  max-height: 220px; overflow-y: auto;
+  margin-bottom: 16px;
+}
+.batch-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 0; border-bottom: 1px solid var(--border);
+  font-size: 12px; color: var(--text-soft);
+}
+.batch-item input[type="checkbox"] {
+  width: 14px; height: 14px; accent-color: var(--accent);
+}
+.batch-fields {
+  display: flex; flex-direction: column; gap: 14px;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
