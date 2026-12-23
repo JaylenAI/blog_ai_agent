@@ -37,9 +37,14 @@ def strip_wrapping_code_fence(text: str) -> str:
     return strip_wrapping_code_fence(inner)
 
 
+_CODE = re.compile(r"```[\s\S]*?```")
 _FENCED_BLOCK = re.compile(r"^```.*?^```[ \t]*$", re.DOTALL | re.MULTILINE)
 _SECTION_START = re.compile(r"^## ", re.MULTILINE)
 _IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+
+
+def without_code(content: str) -> str:
+    return _CODE.sub("", content)
 
 
 def split_sections(content: str) -> list[str]:
