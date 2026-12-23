@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from app.models.article import ArticleLength
 from app.models.pipeline_run import PipelineStage, PipelineStatus, RunKind
 from app.schemas.article import FormatId
+from app.schemas.common import PageQuery
 
 
 class PipelineRunResponse(BaseModel):
@@ -21,6 +22,20 @@ class PipelineRunResponse(BaseModel):
     retry_count: int = 0
     duration_seconds: float | None = None
     stage_durations: dict = {}
+
+
+class PipelineRunQuery(PageQuery):
+    """실행 기록을 거르는 조건. 비운 조건은 가리지 않는다."""
+
+    article_id: int | None = None
+    kind: RunKind | None = None
+    status: list[PipelineStatus] = []
+
+
+class PipelineRunListItem(PipelineRunResponse):
+    article_title: str
+    # 멈춘 단계부터 이어 갈 수 있는지. 같은 글을 더 최근에 돌렸으면 이어 가지 못한다.
+    resumable: bool
 
 
 class PipelineEventResponse(BaseModel):

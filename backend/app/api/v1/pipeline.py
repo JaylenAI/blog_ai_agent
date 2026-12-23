@@ -8,10 +8,12 @@ from app.config import settings
 from app.dependencies import get_pipeline_service, get_run_manager, get_start_limiter
 from app.exceptions import ConflictError
 from app.models.pipeline_run import PipelineRun
-from app.schemas.common import ApiResponse
+from app.schemas.common import ApiResponse, Page
 from app.schemas.pipeline import (
     PipelineEventResponse,
+    PipelineRunListItem,
     PipelineRunLog,
+    PipelineRunQuery,
     PipelineRunResponse,
     PipelineStartRequest,
     ReviseRequest,
@@ -113,16 +115,10 @@ async def validate_only_stream(
 
 @router.get("/runs")
 async def list_runs(
-    service: Service,
-    article_id: int | None = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
-) -> ApiResponse[list[PipelineRunResponse]]:
-    if article_id is not None:
-        runs = await service.get_runs_for_article(article_id)
-    else:
-        runs = await service.get_all_runs(limit=limit, offset=offset)
-    return ApiResponse(success=True, data=[PipelineRunResponse.model_validate(r) for r in runs])
+    query: Annotated[PipelineRunQuery, Query()], service: Service
+) -> ApiResponse[Page[PipelineRunListItem]]:
+    """실행 기록을 거르고 한 쪽씩 돌려준다. 최근 것부터."""
+    return ApiResponse(success=True, data=await service.search_runs(query))
 
 
 @router.get("/runs/active")

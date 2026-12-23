@@ -13,6 +13,7 @@ from app.schemas.article import (
     ArticleListResponse,
     ArticleQuery,
     ArticleStats,
+    ArticleStatsQuery,
     ArticleUpdate,
 )
 from app.schemas.settings import BatchUpdateRequest, BatchUpdateResult
@@ -85,10 +86,12 @@ class ArticleService:
 
     def _add_excerpts(self, items: list[ArticleListItem], query: str) -> None:
         for item in items:
-            # 제목만 보고는 왜 찾혔는지 알 수 없을 때만 본문을 보여 준다.
-            words = missing_words(item.title, query)
-            if words and (body := self._fm.read_text(item.slug, CONTENT_FILE)):
-                item.excerpt = excerpt(body, words)
+            # 제목만 보고는 왜 찾혔는지 알 수 없을 때만 찾은 자리를 보여 준다.
+            if words := missing_words(item.title, query):
+                body = self._fm.read_text(item.slug, CONTENT_FILE) or ""
+                tags = " ".join(f"#{tag}" for tag in item.tags)
+                places = (excerpt(text, words) for text in (body, item.topic, tags, item.category))
+                item.excerpt = next(filter(None, places), None)
 
     async def update(self, article: Article, data: ArticleUpdate) -> Article:
         """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다."""
@@ -117,8 +120,8 @@ class ArticleService:
         if await self._repo.being_written([article.id]):
             raise ConflictError(BEING_WRITTEN)
 
-    async def stats(self) -> ArticleStats:
-        counted = await self._repo.count_by_status()
+    async def stats(self, query: ArticleStatsQuery) -> ArticleStats:
+        counted = await self._repo.count_by_status(query.q)
         return ArticleStats(
             total=sum(count for count, _ in counted.values()),
             total_words=sum(words for _, words in counted.values()),
