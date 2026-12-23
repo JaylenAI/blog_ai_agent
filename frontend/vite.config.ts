@@ -11,17 +11,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     define: { __APP_VERSION__: JSON.stringify(version) },
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks: {
-            mermaid: ["mermaid"],
-            highlight: ["rehype-highlight"],
-            markdown: ["react-markdown", "remark-gfm", "rehype-raw"],
-          },
-        },
-      },
-    },
     server: {
       port: 5173,
       proxy: {
