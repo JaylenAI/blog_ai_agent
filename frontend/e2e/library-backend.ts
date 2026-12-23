@@ -49,7 +49,10 @@ function pageOf(items: readonly object[], url: URL) {
 function answer(url: URL): unknown {
   const path = url.pathname.replace("/api/v1", "");
   if (path === "/articles") return pageOf(ARTICLES, url);
-  if (path === "/pipeline/runs") return pageOf(RUNS, url);
+  if (path === "/pipeline/runs") {
+    const wanted = url.searchParams.getAll("status");
+    return pageOf(RUNS.filter(({ status }) => wanted.length === 0 || wanted.includes(status)), url);
+  }
   if (path === "/pipeline/runs/active") return [];
   if (path === "/pipeline/guide") {
     return { sources: [], min_references: 8, checks: [], publish_checklist: [] };

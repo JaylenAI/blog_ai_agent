@@ -7,7 +7,7 @@ import { followAddress, isFreshVisit } from "./address";
 import { openArticle } from "./article-actions";
 import { watchLayout } from "./layout-mode";
 import { recallPageSize } from "./lists";
-import { openWaitingGate, restoreActiveRuns } from "./pipeline/restore";
+import { announceStoppedRuns, openWaitingGate, restoreActiveRuns } from "./pipeline/restore";
 import { watchTheme } from "./theme";
 
 function warn(what: string): (err: unknown) => void {
@@ -31,6 +31,16 @@ async function resumeWork(fresh: boolean, opened: Promise<void>): Promise<void> 
   }
 }
 
+/** 지난번에 쓰다 멈춘 글이 있다고 말한다. 새로고침할 때마다 말하지는 않는다. */
+async function recallStopped(fresh: boolean): Promise<void> {
+  const count = await announceStoppedRuns();
+  if (!fresh || count === 0) return;
+  useToastStore.getState().addToast({
+    type: "info",
+    message: `쓰다가 멈춘 글이 ${count}편 있습니다. 「알림」에서 열어 이어서 할 수 있습니다`,
+  });
+}
+
 /** 화면을 그리기 전에 한 번 부른다. */
 export function startApp(): void {
   watchTheme();
@@ -38,5 +48,6 @@ export function startApp(): void {
   recallPageSize();
   const fresh = isFreshVisit();
   resumeWork(fresh, followAddress()).catch(warn("진행 상황을 불러오지 못했습니다"));
+  recallStopped(fresh).catch(warn("멈춘 글을 확인하지 못했습니다"));
   useProfileStore.getState().load().catch(warn("프로필을 불러오지 못했습니다"));
 }
