@@ -250,6 +250,18 @@ export const Icons = {
       }
     />
   ),
+  Info: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <circle cx="8" cy="8" r="6" />
+          <line x1="8" y1="7.5" x2="8" y2="11" />
+          <line x1="8" y1="5" x2="8" y2="5.01" />
+        </>
+      }
+    />
+  ),
   CheckCircle: (p: IconProps) => (
     <Ic
       {...p}

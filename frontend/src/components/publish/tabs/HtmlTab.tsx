@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../../api/client";
+import { dataOf } from "../../../api/response";
+import { useLoaded } from "../../../hooks/use-loaded";
 import type { ImageMode } from "../../../types/publish";
+import { ErrorState } from "../../common/ErrorState";
 import { HtmlFrame } from "../../common/HtmlFrame";
 import { Icons } from "../../common/Icons";
 import { LoadingSpinner } from "../../common/LoadingSpinner";
@@ -55,26 +58,14 @@ export function HtmlTab({
 }: Props) {
   const [view, setView] = useState<HtmlView>("source");
   const [mode, setMode] = useState<ImageMode>("embed");
-  const [html, setHtml] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!hasContent || !drawingsReady) return;
-    let current = true;
-    setHtml(null);
-    setError(null);
-    api.articles
-      .getHtml(articleId, mode)
-      .then((response) => {
-        if (current) setHtml(response.data ?? "");
-      })
-      .catch((reason: unknown) => {
-        if (current) setError(reason instanceof Error ? reason.message : String(reason));
-      });
-    return () => {
-      current = false;
-    };
-  }, [articleId, hasContent, drawingsReady, mode]);
+  const ready = hasContent && drawingsReady;
+  const load = useMemo(
+    () => (ready ? () => dataOf(api.articles.getHtml(articleId, mode)) : null),
+    [ready, articleId, mode],
+  );
+  const { data, loading, failure, reload } = useLoaded(load);
+  // 다시 만드는 동안에는 앞 방식으로 만든 것을 복사하지 못하게 한다.
+  const html = loading ? null : data;
 
   if (!hasContent) {
     return (
@@ -108,10 +99,8 @@ export function HtmlTab({
         </p>
       )}
       <div className="pk-scroll">
-        {error ? (
-          <div className="empty" role="alert">
-            HTML 을 만들지 못했습니다. {error}
-          </div>
+        {failure !== null && !loading ? (
+          <ErrorState message={`HTML 을 만들지 못했습니다: ${failure}`} onRetry={reload} />
         ) : html === null ? (
           <LoadingSpinner
             message={drawingsReady ? "HTML 을 만드는 중..." : "다이어그램을 그림으로 바꾸는 중..."}

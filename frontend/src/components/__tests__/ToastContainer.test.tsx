@@ -18,11 +18,11 @@ describe("ToastContainer", () => {
   it("renders toast messages", () => {
     useToastStore.getState().addToast({
       type: "success",
-      message: "저장 완료",
+      message: "저장했습니다",
     });
 
     render(<ToastContainer />);
-    expect(screen.getByText("저장 완료")).toBeTruthy();
+    expect(screen.getByRole("status")).toHaveTextContent("저장했습니다");
   });
 
   it("renders multiple toasts", () => {

@@ -221,6 +221,10 @@ describe("PublishKitModal", () => {
     mockGet.mockRejectedValue(new Error("서버가 응답하지 않습니다"));
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("서버가 응답하지 않습니다");
+
+    mockGet.mockResolvedValue({ success: true, data: mockKit });
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("렌더링")).toBeInTheDocument();
   });
 
   describe("HTML tab", () => {

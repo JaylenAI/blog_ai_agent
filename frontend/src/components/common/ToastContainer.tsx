@@ -1,9 +1,15 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TOAST } from "../../constants/ui";
 import { useDialogStore } from "../../stores/dialog-store";
-import { useToastStore } from "../../stores/toast-store";
+import { useToastStore, type Toast } from "../../stores/toast-store";
 import { Icons } from "./Icons";
+
+const ICONS: Record<Toast["type"], ReactNode> = {
+  success: <Icons.Check s={14} w={2} />,
+  error: <Icons.X s={14} w={2} />,
+  info: <Icons.Info s={14} />,
+};
 
 export function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
@@ -25,10 +31,8 @@ export function ToastContainer() {
   return createPortal(
     <div className="toasts" role="region" aria-label="알림">
       {toasts.map((toast) => (
-        <div key={toast.id} role="alert" className={`toast ${toast.type}`}>
-          <span className="toast-icon">
-            {toast.type === "error" ? <Icons.X s={14} w={2} /> : <Icons.Check s={14} w={2} />}
-          </span>
+        <div key={toast.id} role={toast.type === "error" ? "alert" : "status"} className={`toast ${toast.type}`}>
+          <span className="toast-icon">{ICONS[toast.type]}</span>
           <span className="toast-message">{toast.message}</span>
           <button
             type="button"

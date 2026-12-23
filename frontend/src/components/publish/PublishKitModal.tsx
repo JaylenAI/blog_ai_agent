@@ -1,8 +1,10 @@
 import { useCallback, useState } from "react";
 import { usePublishKit } from "../../hooks/use-publish-kit";
+import { toastError } from "../../services/article-actions";
 import { useToastStore } from "../../stores/toast-store";
 import type { PublishKit } from "../../types/publish";
 import { Dialog, DialogHeader } from "../common/Dialog";
+import { ErrorState } from "../common/ErrorState";
 import { Icons } from "../common/Icons";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { tabPanelProps, Tabs, type TabItem } from "../common/Tabs";
@@ -42,7 +44,7 @@ interface Props {
 }
 
 export function PublishKitModal({ articleId, onClose }: Props) {
-  const { kit, error, drawingsReady, failedDrawings, applyArticle } = usePublishKit(articleId);
+  const { kit, error, drawingsReady, failedDrawings, applyArticle, reload } = usePublishKit(articleId);
   const [tab, setTab] = useState<Tab>("markdown");
   const addToast = useToastStore((s) => s.addToast);
 
@@ -51,8 +53,8 @@ export function PublishKitModal({ articleId, onClose }: Props) {
       try {
         await navigator.clipboard.writeText(text);
         addToast({ type: "success", message: `${label} 복사 완료` });
-      } catch {
-        addToast({ type: "error", message: "클립보드 복사 실패" });
+      } catch (err) {
+        toastError(`${label} 복사 실패`, err);
       }
     },
     [addToast],
@@ -98,9 +100,7 @@ export function PublishKitModal({ articleId, onClose }: Props) {
         {kit ? (
           renderTab(kit)
         ) : error ? (
-          <div className="empty" role="alert">
-            발행에 쓸 내용을 읽지 못했습니다. {error}
-          </div>
+          <ErrorState message={`발행에 쓸 내용을 불러오지 못했습니다: ${error}`} onRetry={reload} />
         ) : (
           <LoadingSpinner message="발행에 쓸 내용을 불러오는 중..." />
         )}
