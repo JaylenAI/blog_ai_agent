@@ -27,12 +27,9 @@ class RouterStage(Stage):
     ) -> StageOutput:
         registry = get_format_registry()
 
-        user_selected = stage_input.format_id != "concept" or stage_input.data.get(
-            "user_selected_format"
-        )
-
-        format_spec = registry.get(stage_input.format_id) if user_selected else None
-        all_formats = None if user_selected else registry.list_all()
+        selected = stage_input.format_selected
+        format_spec = registry.get(stage_input.format_id) if selected else None
+        all_formats = None if selected else registry.list_all()
 
         prompt_text = self._prompt.render(
             topic=stage_input.topic,
@@ -59,7 +56,7 @@ class RouterStage(Stage):
             )
 
         recommended = result.get("recommended_format", stage_input.format_id)
-        if recommended not in registry.format_ids:
+        if selected or recommended not in registry.format_ids:
             recommended = stage_input.format_id
 
         meta = {

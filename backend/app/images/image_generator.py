@@ -54,19 +54,17 @@ class ImageGenerator:
         self._planner = ImagePlannerPrompt()
         self._gen_prompt = ImageGeneratorPrompt()
         self._timeout = settings.image_generation_timeout
-        self._max_images = settings.max_images_per_article
         self._allowed_tools = settings.image_allowed_tools.split(",")
 
     async def plan_images(
-        self, slug: str, content: str, topic: str
+        self, slug: str, content: str, topic: str, *, max_images: int
     ) -> list[dict]:
         response = await self._claude.run_json(
             self._planner.render(content=content, topic=topic),
             timeout=self._timeout,
             list_key="images",
         )
-        plan = response.get("images", [])
-        plan = plan[: self._max_images]
+        plan = response.get("images", [])[:max_images]
         self._fm.write_json(slug, "image_plan.json", plan)
         logger.info("이미지 계획 수립: %d장 (%s)", len(plan), slug)
         return plan
@@ -118,9 +116,9 @@ class ImageGenerator:
         }
 
     async def generate_all(
-        self, slug: str, content: str, topic: str
+        self, slug: str, content: str, topic: str, *, max_images: int
     ) -> list[dict]:
-        plan = await self.plan_images(slug, content, topic)
+        plan = await self.plan_images(slug, content, topic, max_images=max_images)
         if not plan:
             logger.info("이미지 계획 없음 — 건너뜀")
             return []

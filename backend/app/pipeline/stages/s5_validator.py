@@ -6,13 +6,20 @@ from app.claude.prompts.oracle import OraclePrompt
 from app.claude.prompts.validator import ValidatorPrompt
 from app.config import settings
 from app.formats import get_format_registry
-from app.formats.schema import FormatSpec
+from app.formats.schema import FormatSpec, LengthPlan
+from app.models.article import ArticleLength
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.validation_items import normalize_model_items, not_evaluated, summarize
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+# 표와 코드가 많은 글은 글자 수가 늘어난다. 조금 넘친 것까지 다시 쓰게 하지는 않는다.
+CHARS_TOLERANCE = 2000
+SECTIONS_TOLERANCE = 3
+
+_SECTION_HEADING = re.compile(r"^## ", re.MULTILINE)
 
 
 class ValidatorStage(Stage):
@@ -45,7 +52,7 @@ class ValidatorStage(Stage):
         registry = get_format_registry()
         format_spec = registry.get(format_id)
 
-        rule_results = _run_rule_checks(content, meta, format_spec)
+        rule_results = _run_rule_checks(content, meta, format_spec, stage_input.length)
 
         seo_keywords = ", ".join(meta.get("seo_keywords", [])) or "키워드 없음"
         all_validations = rule_results + await self._evaluate(
@@ -101,11 +108,12 @@ class ValidatorStage(Stage):
 
 
 def _run_rule_checks(
-    content: str, meta: dict, format_spec: FormatSpec
+    content: str, meta: dict, format_spec: FormatSpec, length: str = ArticleLength.STANDARD
 ) -> list[dict]:
+    plan = format_spec.plan(length)
     return [
-        _check_char_count(content, format_spec),
-        _check_section_count(content, format_spec),
+        _check_char_count(content, plan),
+        _check_section_count(content, plan),
         _check_intro_section(content, format_spec),
         _check_conclusion_section(content, format_spec),
         _check_no_faq(content),
@@ -129,30 +137,34 @@ def _run_rule_checks(
     ]
 
 
-def _check_char_count(content: str, spec: FormatSpec) -> dict:
+def _check_char_count(content: str, plan: LengthPlan) -> dict:
     count = len(content)
-    min_chars = spec.structure.char_count.standard[0]
-    max_chars = spec.structure.char_count.long[1]
+    min_chars = plan.chars[0]
+    max_chars = plan.chars[1] + CHARS_TOLERANCE
     passed = min_chars <= count <= max_chars
     return {
         "category": "style",
         "item": f"분량 검증 ({min_chars:,}~{max_chars:,}자)",
         "passed": passed,
         "score": 1.0 if passed else 0.0,
-        "message": f"{count:,}자" + ("" if passed else " — 범위 초과"),
+        "message": f"공백 포함 {count:,}자" + ("" if passed else _outside(count, min_chars)),
     }
 
 
-def _check_section_count(content: str, spec: FormatSpec) -> dict:
-    count = content.count("## ")
-    sc = spec.structure.section_count
-    passed = sc.min <= count <= sc.max + 3
+def _outside(count: int, minimum: int) -> str:
+    return " — 모자랍니다" if count < minimum else " — 넘었습니다"
+
+
+def _check_section_count(content: str, plan: LengthPlan) -> dict:
+    count = len(_SECTION_HEADING.findall(content))
+    low, high = plan.sections.min, plan.sections.max + SECTIONS_TOLERANCE
+    passed = low <= count <= high
     return {
         "category": "style",
-        "item": f"섹션 수 검증 ({sc.min}~{sc.max + 3}개)",
+        "item": f"섹션 수 검증 ({low}~{high}개)",
         "passed": passed,
         "score": 1.0 if passed else 0.0,
-        "message": f"{count}개 섹션" + ("" if passed else " — 범위 초과"),
+        "message": f"{count}개 섹션" + ("" if passed else _outside(count, low)),
     }
 
 

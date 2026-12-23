@@ -2,6 +2,7 @@ from app.images.mermaid_renderer import render_diagrams
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.services.obsidian_service import ObsidianService
 from app.services.publish_service import CONTENT_FILE, EXPORT_FILE, PublishService
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 
@@ -12,12 +13,11 @@ class PublisherStage(Stage):
     def __init__(
         self,
         file_manager: FileManager,
-        *,
-        obsidian_vault_path: str = "",
+        user_settings: UserSettings | None = None,
     ) -> None:
         self._fm = file_manager
-        self._obsidian = ObsidianService(file_manager, obsidian_vault_path)
-        self._publish = PublishService(file_manager)
+        self._user_settings = user_settings or UserSettings()
+        self._publish = PublishService(file_manager, self._user_settings)
 
     @property
     def name(self) -> str:
@@ -60,9 +60,11 @@ class PublisherStage(Stage):
             )
 
         obsidian_saved = False
+        obsidian = self._user_settings.obsidian
         try:
-            result = self._obsidian.save_article(stage_input.slug)
-            obsidian_saved = result.get("success", False)
+            if obsidian.auto_save:
+                result = ObsidianService(self._fm, obsidian).save_article(stage_input.slug)
+                obsidian_saved = result.get("success", False)
         except Exception as e:
             logger.error("Obsidian 저장 실패: %s", e)
             return StageOutput(

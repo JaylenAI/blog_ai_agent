@@ -198,10 +198,10 @@ async def render_thumbnail(
     output_path: Path,
     *,
     title: str,
+    author: str,
+    blog_name: str,
     category: str = "Tech Blog",
     subtitle: str = "",
-    author: str = "Jaylen H.",
-    blog_name: str = "AI의 정석",
     theme: str = "dark",
 ) -> bool:
     colors = DARK_THEME if theme == "dark" else LIGHT_THEME

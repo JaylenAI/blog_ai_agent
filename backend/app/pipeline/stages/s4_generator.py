@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from app.claude.client import ClaudeClient
 from app.claude.prompts.generator import GeneratorPrompt
-from app.config import settings
 from app.formats import get_format_registry
 from app.images.image_generator import ImageGenerator
 from app.images.playwright_renderer import render_thumbnail
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
 from app.pipeline.stages.section_writer import SectionWriter
 from app.publishers.drawings import find_diagrams
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
@@ -17,16 +17,16 @@ logger = get_logger(__name__)
 
 
 class GeneratorStage(Stage):
-    def __init__(self, claude: ClaudeClient, file_manager: FileManager) -> None:
-        self._claude = claude
+    def __init__(
+        self,
+        claude: ClaudeClient,
+        file_manager: FileManager,
+        user_settings: UserSettings | None = None,
+    ) -> None:
         self._fm = file_manager
-        self._prompt = GeneratorPrompt()
-        self._writer = SectionWriter(claude, self._prompt)
-        self._image_gen = (
-            ImageGenerator(claude, file_manager)
-            if settings.image_generation_enabled
-            else None
-        )
+        self._user_settings = user_settings or UserSettings()
+        self._writer = SectionWriter(claude, GeneratorPrompt())
+        self._image_gen = ImageGenerator(claude, file_manager)
 
     @property
     def name(self) -> str:
@@ -65,6 +65,9 @@ class GeneratorStage(Stage):
         registry = get_format_registry()
         format_spec = registry.get(format_id)
         total = len(outline)
+        options = self._user_settings.general
+        profile = self._user_settings.profile
+        persona = self._user_settings.persona
 
         self._emit(on_progress, f"본문 작성 시작 (총 {total}개 섹션)", {
             "total_sections": total, "completed_sections": 0,
@@ -92,6 +95,8 @@ class GeneratorStage(Stage):
                 seo_keywords=seo_keywords or "키워드 없음",
                 format_spec=format_spec,
                 full_outline=outline_text,
+                plan=format_spec.plan(stage_input.length),
+                persona=persona,
             )
 
             if not result.success:
@@ -119,13 +124,16 @@ class GeneratorStage(Stage):
         diagrams = find_diagrams(content)
 
         image_results: list[dict] = []
-        if self._image_gen:
+        if options.image_generation_enabled and options.max_images_per_article > 0:
             self._emit(on_progress, "이미지 생성 중...", {
                 "total_sections": total, "completed_sections": total,
             })
             try:
                 image_results = await self._image_gen.generate_all(
-                    stage_input.slug, content, stage_input.topic
+                    stage_input.slug,
+                    content,
+                    stage_input.topic,
+                    max_images=options.max_images_per_article,
                 )
                 successful = [r for r in image_results if r.get("success")]
                 if successful:
@@ -147,6 +155,8 @@ class GeneratorStage(Stage):
                 title=title,
                 category=category,
                 subtitle=subtitle,
+                author=profile.author,
+                blog_name=profile.blog_name,
             )
             if ok:
                 thumbnail_path = f"{stage_input.slug}/images/thumbnail.png"
