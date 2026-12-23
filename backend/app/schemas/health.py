@@ -26,6 +26,7 @@ class HealthChecks(BaseModel):
     database: HealthCheck
     claude_cli: HealthCheck
     mermaid_cli: HealthCheck
+    browser: HealthCheck
     obsidian_vault: HealthCheck
     tistory: HealthCheck
 

@@ -176,6 +176,7 @@ export const HealthReportSchema = z.object({
     database: HealthCheckSchema,
     claude_cli: HealthCheckSchema,
     mermaid_cli: HealthCheckSchema,
+    browser: HealthCheckSchema,
     obsidian_vault: HealthCheckSchema,
     tistory: HealthCheckSchema,
   }),
