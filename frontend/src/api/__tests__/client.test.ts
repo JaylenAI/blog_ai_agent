@@ -11,6 +11,19 @@ beforeEach(() => {
   mockFetch.mockReset();
 });
 
+interface SentOptions {
+  method: string;
+  headers: Record<string, string>;
+  body: string;
+}
+
+/** 마지막으로 보낸 요청의 주소와 옵션. */
+function lastRequest(): [url: string, options: SentOptions] {
+  const call = mockFetch.mock.lastCall;
+  if (!call) throw new Error("요청을 보내지 않았습니다");
+  return [String(call[0]), call[1]];
+}
+
 function jsonResponse(data: unknown, status = 200): Response {
   return {
     ok: status >= 200 && status < 300,
@@ -54,7 +67,7 @@ describe("api.articles", () => {
       limit: undefined,
     });
     expect(res.data).toEqual(emptyPage);
-    const url = new URL(String(mockFetch.mock.calls[0]?.[0]), "http://test");
+    const url = new URL(lastRequest()[0], "http://test");
     expect(url.pathname).toMatch(/\/articles$/);
     expect([...url.searchParams]).toEqual([
       ["q", "C# 입문"],
@@ -89,7 +102,7 @@ describe("api.articles", () => {
       jsonResponse({ success: true, data: { id: 1, topic: "MCP" } }),
     );
     await api.articles.create("MCP", "제목", "concept");
-    const [, opts] = mockFetch.mock.lastCall ?? [];
+    const [, opts] = lastRequest();
     expect(opts.method).toBe("POST");
     const body = JSON.parse(opts.body);
     expect(body.topic).toBe("MCP");
@@ -102,7 +115,7 @@ describe("api.articles", () => {
       jsonResponse({ success: true, data: { deleted: true } }),
     );
     await api.articles.delete(5);
-    const [url, opts] = mockFetch.mock.calls[0];
+    const [url, opts] = lastRequest();
     expect(url).toContain("/articles/5");
     expect(opts.method).toBe("DELETE");
   });
@@ -112,7 +125,7 @@ describe("api.articles", () => {
       jsonResponse({ success: true, data: { word_count: 100 } }),
     );
     await api.articles.updateContent(1, "새 내용");
-    const [, opts] = mockFetch.mock.calls[0];
+    const [, opts] = lastRequest();
     expect(opts.method).toBe("PUT");
     expect(JSON.parse(opts.body).content).toBe("새 내용");
   });
@@ -133,7 +146,7 @@ describe("api.articles", () => {
   it("getHtml asks for the image mode and unwraps the HTML", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: "<h1>test</h1>" }));
     const result = await api.articles.getHtml(1, "placeholder");
-    expect(mockFetch.mock.lastCall?.[0]).toContain("/articles/1/html?images=placeholder");
+    expect(lastRequest()[0]).toContain("/articles/1/html?images=placeholder");
     expect(result.data).toBe("<h1>test</h1>");
   });
 
@@ -141,7 +154,7 @@ describe("api.articles", () => {
     mockFetch.mockResolvedValueOnce(jsonResponse({ success: true, data: { url: "/x" } }));
     const png = new Blob(["png"], { type: "image/png" });
     await api.publishKit.saveDrawing(3, "abc", png);
-    const [url, opts] = mockFetch.mock.calls[0];
+    const [url, opts] = lastRequest();
     expect(url).toContain("/articles/3/drawings/abc");
     expect(opts.method).toBe("PUT");
     expect(opts.headers["Content-Type"]).toBe("image/png");
@@ -171,7 +184,7 @@ describe("api.articles", () => {
       jsonResponse({ success: true, data: { id: 1, title: "변경됨" } }),
     );
     await api.articles.update(1, { title: "변경됨" });
-    const [, opts] = mockFetch.mock.calls[0];
+    const [, opts] = lastRequest();
     expect(opts.method).toBe("PATCH");
   });
 });
@@ -203,14 +216,14 @@ describe("api.pipeline", () => {
       jsonResponse({ success: true, data: { status: "cancelled" } }),
     );
     await api.pipeline.cancel(10);
-    const [url] = mockFetch.mock.calls[0];
+    const [url] = lastRequest();
     expect(url).toContain("/pipeline/runs/10/cancel");
   });
 
   it("listRuns 는 조건을 주소에 담고 비운 조건은 뺀다", async () => {
     mockFetch.mockResolvedValueOnce(jsonResponse(runPageOf([])));
     await api.pipeline.listRuns({ status: ["failed", "interrupted"], page: 2, limit: 10 });
-    const [url] = mockFetch.mock.calls[0];
+    const [url] = lastRequest();
     expect(url).toContain("/pipeline/runs?page=2&limit=10&status=failed&status=interrupted");
     expect(url).not.toContain("article_id");
   });
@@ -232,7 +245,7 @@ describe("api.settings", () => {
       frontmatter_tags: [],
       auto_save: false,
     });
-    const [, opts] = mockFetch.mock.calls[0];
+    const [, opts] = lastRequest();
     expect(opts.method).toBe("PUT");
   });
 
@@ -241,7 +254,7 @@ describe("api.settings", () => {
       jsonResponse({ success: true, data: { updated: 3 } }),
     );
     await api.settings.batchUpdate({ article_ids: [1, 2, 3], category: "AI" });
-    const [, opts] = mockFetch.mock.calls[0];
+    const [, opts] = lastRequest();
     expect(opts.method).toBe("POST");
   });
 });
