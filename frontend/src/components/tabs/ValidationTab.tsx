@@ -3,6 +3,8 @@ import { loadValidations } from "../../services/pipeline/validations";
 import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun, useValidation } from "../../stores/pipeline-store";
 import { isBusy } from "../../services/pipeline/run-state";
+import { Badge } from "../common/Badge";
+import { EmptyState } from "../common/EmptyState";
 import { ErrorState } from "../common/ErrorState";
 import { LoadingSpinner } from "../common/LoadingSpinner";
 import { RewriteNote } from "../validation/RewriteNote";
@@ -16,7 +18,7 @@ export function ValidationTab() {
   const run = useActiveRun();
 
   if (articleId === undefined) {
-    return <div className="empty">글을 열면 검증 결과가 보입니다</div>;
+    return <EmptyState>글을 열면 검증 결과가 보입니다</EmptyState>;
   }
   if (isBusy(run) && run.stage === "validator") {
     return (
@@ -34,7 +36,7 @@ export function ValidationTab() {
   );
   if (!report) {
     if (failure) return failure;
-    if (state?.status === "ready") return <div className="empty">아직 검증하지 않은 글입니다</div>;
+    if (state?.status === "ready") return <EmptyState>아직 검증하지 않은 글입니다</EmptyState>;
     return <LoadingSpinner message="검증 결과를 불러오는 중..." />;
   }
 
@@ -50,7 +52,7 @@ export function ValidationTab() {
         return (
           <div key={key} className="vl-section">
             <div className="vl-section-title">
-              {title} <span className="pill">{note}</span>
+              {title} <Badge>{note}</Badge>
               <span className="vl-count">
                 {passed}/{items.length}
               </span>

@@ -1,5 +1,6 @@
 import { useActiveRun, useValidation } from "../../stores/pipeline-store";
 import { useArticleStore } from "../../stores/article-store";
+import { Button } from "../common/Button";
 import { Icons } from "../common/Icons";
 import { ProgressLine } from "../common/ProgressLine";
 import { RewriteProgressLine } from "../validation/RewriteProgressLine";
@@ -105,8 +106,7 @@ export function PipelineTab() {
   };
 
   return (
-    <div>
-      <div style={{ marginBottom: 16 }}>
+    <div className="pl-stages">
         {PIPELINE_STAGES.map((p, index) => {
           const state = stageState(p.key, index);
           const cls = [
@@ -128,9 +128,7 @@ export function PipelineTab() {
                 ) : p.gate ? (
                   <Icons.Lock s={10} w={2} />
                 ) : (
-                  <span style={{ fontSize: 10, fontWeight: 700 }}>
-                    {p.num ?? "·"}
-                  </span>
+                  <span className="pl-num">{p.num ?? "·"}</span>
                 )}
               </span>
               <div className="pl-title">
@@ -144,71 +142,45 @@ export function PipelineTab() {
               </div>
 
               {pendingGate && isPending && runId !== null && articleId !== undefined && (
-                <div
-                  className="pl-detail"
-                  style={{ display: "block" }}
-                >
-                  <button
-                    className="btn primary"
-                    style={{
-                      width: "100%",
-                      justifyContent: "center",
-                    }}
-                    onClick={() =>
-                      openGateModal({ gate: pendingGate, runId, articleId })
-                    }
+                <div className="pl-detail">
+                  <Button
+                    tone="primary"
+                    icon={<Icons.Eye s={13} />}
+                    onClick={() => openGateModal({ gate: pendingGate, runId, articleId })}
                     disabled={gateModal !== null}
                   >
-                    <Icons.Eye s={13} />{" "}
-                    {p.key === "gate_one"
-                      ? "아웃라인 검수 열기"
-                      : "최종 검수 열기"}
-                  </button>
+                    {p.key === "gate_one" ? "아웃라인 검수 열기" : "최종 검수 열기"}
+                  </Button>
                 </div>
               )}
 
               {state === "active" && p.key === "researcher" && (
-                <div
-                  className="pl-detail"
-                  style={{ display: "block" }}
-                >
+                <div className="pl-detail">
                   <LibrarianCards />
                   <EventLog />
                 </div>
               )}
 
               {state === "active" && p.key === "generator" && (
-                <div
-                  className="pl-detail"
-                  style={{ display: "block" }}
-                >
+                <div className="pl-detail">
                   <GenerateProgress />
                 </div>
               )}
 
               {state === "active" && p.key === "validator" && run.rewrite && (
-                <div className="pl-detail" style={{ display: "block" }}>
+                <div className="pl-detail">
                   <RewriteProgressLine rewrite={run.rewrite} />
                 </div>
               )}
 
-              {(state === "active" || state === "done") &&
-                p.key === "validator" &&
-                report && (
-                  <div
-                    className="pl-detail"
-                    style={{
-                      display:
-                        state === "active" ? "block" : undefined,
-                    }}
-                  >
-                    <ValidationStats summary={report.summary} compact />
-                  </div>
-                )}
+              {state === "active" && p.key === "validator" && report && (
+                <div className="pl-detail">
+                  <ValidationStats summary={report.summary} compact />
+                </div>
+              )}
             </div>
           );
         })}
-      </div>
     </div>
   );
 }

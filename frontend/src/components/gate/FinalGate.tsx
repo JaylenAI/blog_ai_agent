@@ -4,6 +4,8 @@ import { usePublishChecklist } from "../../hooks/use-publish-checklist";
 import { approveGate, rejectGate } from "../../services/pipeline/run-actions";
 import { isBusy } from "../../services/pipeline/run-state";
 import { useActiveRun, useValidation } from "../../stores/pipeline-store";
+import { Badge } from "../common/Badge";
+import { Button } from "../common/Button";
 import { Dialog, DialogHeader } from "../common/Dialog";
 import { Icons } from "../common/Icons";
 import { tabPanelProps, Tabs, type TabItem } from "../common/Tabs";
@@ -33,7 +35,7 @@ export function FinalGate({ runId, articleId, onClose }: GateProps) {
 
   return (
     <Dialog size="lg" className="dialog-tall" onClose={onClose}>
-      <DialogHeader lead={<span className="gate-badge">GATE 2</span>}>
+      <DialogHeader lead={<Badge tone="warn">GATE 2</Badge>}>
         최종 검수 — Tistory 게시 전
       </DialogHeader>
       <div className="dialog-tabs">
@@ -52,31 +54,29 @@ export function FinalGate({ runId, articleId, onClose }: GateProps) {
           ) : tab === "checklist" ? (
             "모두 확인하면 발행 준비로 넘어갈 수 있습니다"
           ) : (
-            <button type="button" className="link-btn" onClick={() => setTab("checklist")}>
+            <Button tone="link" onClick={() => setTab("checklist")}>
               발행 확인 {progress} — 마저 확인하기
-            </button>
+            </Button>
           )}
         </span>
-        <button
-          type="button"
-          className="btn ghost"
+        <Button
+          tone="ghost"
           onClick={() => void rejectGate(articleId, runId)}
           disabled={running}
         >
           수정 요청
-        </button>
-        <button type="button" className="btn subtle" onClick={onClose} disabled={running}>
+        </Button>
+        <Button onClick={onClose} disabled={running}>
           나중에
-        </button>
-        <button
-          type="button"
-          className="btn primary"
+        </Button>
+        <Button
+          tone="primary"
+          icon={<Icons.Check s={13} w={2.5} />}
           onClick={() => void approveGate(articleId, runId)}
           disabled={running || !checklist.complete}
         >
-          <Icons.Check s={13} w={2.5} />
           {running ? "처리 중..." : "Tistory에 발행 준비"}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );
