@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Article } from "../../types/article";
 import { api } from "../../api/client";
-import { useAppStore } from "../../stores/app-store";
+import { useAppStore, useArticleStore } from "../../stores/app-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "./LazyMarkdownRenderer";
+import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
 
 interface EditorProps {
@@ -29,21 +30,22 @@ interface OutlineSection {
 export function Editor({ article }: EditorProps) {
   const pipelineMode = useAppStore((s) => s.pipelineMode);
   const articleContent = useAppStore((s) => s.articleContent);
-  const editorMode = useAppStore((s) => s.editorMode);
-  const editDraft = useAppStore((s) => s.editDraft);
-  const setEditorMode = useAppStore((s) => s.setEditorMode);
+  const editDraft = useAppStore((s) => s.editDrafts[article.id]);
   const setEditDraft = useAppStore((s) => s.setEditDraft);
+  const discardEditDraft = useAppStore((s) => s.discardEditDraft);
   const setArticleContent = useAppStore((s) => s.setArticleContent);
   const addToast = useAppStore((s) => s.addToast);
   const events = usePipelineStore((s) => s.events);
   const sectionProgress = usePipelineStore((s) => s.sectionProgress);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const modeLabel = MODE_LABELS[pipelineMode];
   const isEarlyStage =
     pipelineMode === "research" || pipelineMode === "outline";
   const hasContent = Boolean(articleContent);
-  const isEditing = editorMode === "edit";
+  const isEditing = editDraft !== undefined;
+  const isDirty = isEditing && editDraft !== (articleContent ?? "");
 
   const outlineEvent = events.find(
     (e) => e.event_type === "gate_pending" && e.stage === "gate_one",
@@ -64,30 +66,38 @@ export function Editor({ article }: EditorProps) {
     : undefined;
 
   const handleEdit = useCallback(() => {
-    setEditDraft(articleContent ?? "");
-    setEditorMode("edit");
-  }, [articleContent, setEditDraft, setEditorMode]);
+    setEditDraft(article.id, articleContent ?? "");
+  }, [article.id, articleContent, setEditDraft]);
+
+  const closeEditor = useCallback(() => {
+    setConfirmDiscard(false);
+    discardEditDraft(article.id);
+  }, [article.id, discardEditDraft]);
 
   const handleCancel = useCallback(() => {
-    setEditorMode("view");
-  }, [setEditorMode]);
+    if (isDirty) setConfirmDiscard(true);
+    else closeEditor();
+  }, [isDirty, closeEditor]);
 
   const handleSave = useCallback(async () => {
-    if (editDraft == null) return;
+    if (editDraft === undefined || saving) return;
     setSaving(true);
     try {
       const res = await api.articles.updateContent(article.id, editDraft);
-      if (res.success) {
+      if (!res.success) throw new Error(res.error ?? "서버가 저장을 거부했습니다");
+      // 저장하는 동안 다른 글로 옮겼으면 그 글의 본문을 덮지 않는다.
+      if (useArticleStore.getState().activeArticle?.id === article.id) {
         setArticleContent(editDraft);
-        setEditorMode("view");
-        addToast({ type: "success", message: "저장 완료" });
       }
-    } catch {
-      addToast({ type: "error", message: "저장 실패" });
+      closeEditor();
+      addToast({ type: "success", message: "저장 완료" });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      addToast({ type: "error", message: `저장 실패: ${reason}` });
     } finally {
       setSaving(false);
     }
-  }, [editDraft, article.id, setArticleContent, setEditorMode, addToast]);
+  }, [editDraft, saving, article.id, setArticleContent, closeEditor, addToast]);
 
   useEffect(() => {
     if (!isEditing) return;
@@ -96,11 +106,11 @@ export function Editor({ article }: EditorProps) {
         e.preventDefault();
         void handleSave();
       }
-      if (e.key === "Escape") handleCancel();
+      if (e.key === "Escape" && !confirmDiscard) handleCancel();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [isEditing, handleSave, handleCancel]);
+  }, [isEditing, confirmDiscard, handleSave, handleCancel]);
 
   return (
     <div className="editor">
@@ -185,10 +195,10 @@ export function Editor({ article }: EditorProps) {
         </div>
       )}
 
-      {isEditing && editDraft != null ? (
+      {isEditing ? (
         <MarkdownEditor
           value={editDraft}
-          onChange={setEditDraft}
+          onChange={(value) => setEditDraft(article.id, value)}
           articleId={article.id}
         />
       ) : hasContent ? (
@@ -200,6 +210,18 @@ export function Editor({ article }: EditorProps) {
           outline={outline}
           completedSections={completedSections}
           activeSectionNum={activeSectionNum}
+        />
+      )}
+
+      {confirmDiscard && (
+        <ConfirmModal
+          title="편집 취소"
+          message="저장하지 않은 수정 내용이 있습니다. 버리고 편집을 끝낼까요?"
+          confirmLabel="버리기"
+          cancelLabel="계속 편집"
+          variant="danger"
+          onConfirm={closeEditor}
+          onCancel={() => setConfirmDiscard(false)}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SidebarPanel, EditorMode } from "./app-store";
+import type { SidebarPanel } from "./app-store";
 
 type Theme = "light" | "dark";
 type Density = "compact" | "default" | "spacious";
@@ -20,8 +20,8 @@ interface UIState {
   accentHue: number;
   sidebarPanel: SidebarPanel;
   publishKitOpen: boolean;
-  editorMode: EditorMode;
-  editDraft: string | null;
+  /** 편집 중인 초안. 키는 글 id — 글을 옮겨 다녀도 초안이 다른 글에 섞이지 않는다. */
+  editDrafts: Readonly<Record<number, string>>;
   userProfile: UserProfile;
 
   toggleSidebar: () => void;
@@ -32,8 +32,8 @@ interface UIState {
   setAccentHue: (hue: number) => void;
   setSidebarPanel: (panel: SidebarPanel) => void;
   setPublishKitOpen: (open: boolean) => void;
-  setEditorMode: (mode: EditorMode) => void;
-  setEditDraft: (draft: string | null) => void;
+  setEditDraft: (articleId: number, draft: string) => void;
+  discardEditDraft: (articleId: number) => void;
   setUserProfile: (profile: Partial<UserProfile>) => void;
 }
 
@@ -46,8 +46,7 @@ export const useUIStore = create<UIState>((set) => ({
   accentHue: 255,
   sidebarPanel: null,
   publishKitOpen: false,
-  editorMode: "view" as EditorMode,
-  editDraft: null as string | null,
+  editDrafts: {},
   userProfile: {
     displayName: "Jaylen H.",
     blogUrl: "jaylenhan.tistory.com",
@@ -64,8 +63,14 @@ export const useUIStore = create<UIState>((set) => ({
   setSidebarPanel: (panel) =>
     set((s) => ({ sidebarPanel: s.sidebarPanel === panel ? null : panel })),
   setPublishKitOpen: (open) => set({ publishKitOpen: open }),
-  setEditorMode: (mode) => set({ editorMode: mode, editDraft: mode === "view" ? null : undefined }),
-  setEditDraft: (draft) => set({ editDraft: draft }),
+  setEditDraft: (articleId, draft) =>
+    set((s) => ({ editDrafts: { ...s.editDrafts, [articleId]: draft } })),
+  discardEditDraft: (articleId) =>
+    set((s) => {
+      const rest = { ...s.editDrafts };
+      delete rest[articleId];
+      return { editDrafts: rest };
+    }),
   setUserProfile: (profile) =>
     set((s) => ({ userProfile: { ...s.userProfile, ...profile } })),
 }));
