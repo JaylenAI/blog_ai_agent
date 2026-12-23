@@ -8,6 +8,8 @@ def mock_file_manager() -> MagicMock:
     mock = MagicMock(spec=FileManager)
     mock.has_article.return_value = False
     mock.read_text.return_value = None
+    mock.read_object.return_value = {}
+    mock.read_rows.return_value = []
     mock.stamp.return_value = ""
     return mock
 

@@ -155,9 +155,9 @@ cd blog_ai_agent
 
 # 백엔드
 cd backend
-cp ../.env.example .env          # 환경변수 편집 (OBSIDIAN_VAULT_PATH 등)
+cp .env.example .env             # 바꿀 값이 있을 때만 (OBSIDIAN_VAULT_PATH 등)
 uv sync                          # 의존성 설치
-uv run uvicorn app.main:app --reload
+uv run python -m app             # 코드를 고치는 동안에는 --reload 를 붙인다
 
 # 프론트엔드 (새 터미널)
 cd frontend

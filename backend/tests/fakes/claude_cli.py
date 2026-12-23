@@ -23,6 +23,7 @@ mode  : ok         정상 JSON·본문
         few_refs   librarian 만: 참고자료 1개
         big        section 만: 응답을 bytes(기본 50,000,000)만큼 부풀림
 옵션  : delay 초 · match 프롬프트에 이 문자열이 있을 때만 mode 적용
+        logged_out true  default 만: 로그인하지 않은 CLI 처럼 답한다
         times N  이 stage 에서 처음 N 번만 mode 적용(그 뒤 ok)
         sections 아웃라인 섹션 수(기본 6) · chars 섹션당 글자 수(기본 1300)
         child true  오래 도는 자식 프로세스를 하나 띄운다
@@ -55,6 +56,14 @@ MARKS = [
     ("router", "Router 에이전트"),
     ("librarian", "Librarian"),
 ]
+
+
+def control():
+    try:
+        with open(CONTROL, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def log(stage, mode, what):
@@ -168,16 +177,16 @@ def body(stage, prompt, o):
 
 def main():
     a = sys.argv[1:]
+    if a[:2] == ["auth", "status"]:
+        logged_in = not control().get("default", {}).get("logged_out")
+        print(json.dumps({"loggedIn": logged_in}))
+        sys.exit(0 if logged_in else 1)
     if "--version" in a:
         stage, prompt = "version", ""
     else:
         prompt = sys.stdin.read()
         stage = next((s for s, m in MARKS if m in prompt[:1500]), "other")
-    try:
-        with open(CONTROL, encoding="utf-8") as f:
-            c = json.load(f)
-    except (OSError, ValueError):
-        c = {}
+    c = control()
     o = {**c.get("default", {}), **c.get("stages", {}).get(stage, {})}
     mode = o.get("mode", "ok")
     if o.get("match") and o["match"] not in re.split(SECTION_MARK, prompt)[-1][:200]:

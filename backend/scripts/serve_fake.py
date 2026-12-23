@@ -11,21 +11,21 @@ CLI 가 느리거나 실패하는 상황을 만들 수 있다(tests/fakes/claude
 import argparse
 import os
 import shutil
+import sys
 from pathlib import Path
-
-import uvicorn
 
 BACKEND = Path(__file__).resolve().parents[1]
 FAKE_CLI = BACKEND / "tests" / "fakes" / "claude_cli.py"
-HOST = "127.0.0.1"
 
 
-def _isolate(store: Path) -> None:
-    """설정을 읽기 전에 불러야 한다. 환경변수가 .env 보다 앞선다."""
+def _isolate(store: Path, port: int) -> None:
+    """환경변수는 .env 보다 앞선다."""
     shutil.rmtree(store, ignore_errors=True)
     vault = store / "vault"
     vault.mkdir(parents=True)
     os.environ.update(
+        BACKEND_HOST="127.0.0.1",
+        BACKEND_PORT=str(port),
         DATABASE_URL=f"sqlite+aiosqlite:///{store / 'blog.db'}",
         DATA_DIR=str(store / "data"),
         SISYPHUS_DIR=str(store / "articles"),
@@ -40,8 +40,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="가짜 CLI 로 백엔드를 띄운다")
     parser.add_argument("--port", type=int, required=True)
     port = parser.parse_args().port
-    _isolate(BACKEND / "data" / f"fake-{port}")
-    uvicorn.run("app.main:app", app_dir=str(BACKEND), host=HOST, port=port)
+    _isolate(BACKEND / "data" / f"fake-{port}", port)
+
+    # 앱은 불러오는 순간 설정을 읽는다. 환경을 바꾼 뒤에 불러온다.
+    sys.path.insert(0, str(BACKEND))
+    from app.server import serve
+
+    serve()
 
 
 if __name__ == "__main__":
