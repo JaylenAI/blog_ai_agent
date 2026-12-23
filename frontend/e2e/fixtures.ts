@@ -84,7 +84,15 @@ export async function mockRunsAPI(page: Page, runs: object[] = []) {
     contentType: "application/json",
     body: JSON.stringify({ success: true, data }),
   });
-  await page.route("**/api/v1/pipeline/runs?*", (route) => route.fulfill(reply(runs)));
+  const items = runs.map((run) => ({
+    article_title: MOCK_ARTICLE.title,
+    duration_seconds: null,
+    resumable: false,
+    ...run,
+  }));
+  await page.route("**/api/v1/pipeline/runs?*", (route) =>
+    route.fulfill(reply({ items, total: items.length, page: 1, limit: 20 })),
+  );
   await page.route("**/api/v1/pipeline/runs/active", (route) => route.fulfill(reply(runs)));
   await page.route("**/api/v1/pipeline/runs/*/log", (route) =>
     route.fulfill(reply({ run: runs[0], events: [] })),
