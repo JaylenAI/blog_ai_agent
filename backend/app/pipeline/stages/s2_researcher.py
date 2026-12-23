@@ -3,6 +3,7 @@ import asyncio
 from app.claude.client import ClaudeClient
 from app.config import settings
 from app.pipeline.base import PipelineEvent, ProgressCallback, Stage, StageInput, StageOutput
+from app.pipeline.sources import RESEARCH_SOURCES, source_label
 from app.pipeline.subagents.base import LibrarianSubagent, Reference
 from app.pipeline.subagents.librarian_blog_en import BlogEnLibrarian
 from app.pipeline.subagents.librarian_blog_kr import BlogKrLibrarian
@@ -14,12 +15,6 @@ from app.utils.tasks import gather_within
 
 logger = get_logger(__name__)
 
-SOURCE_LABELS = {
-    "official": "공식 문서",
-    "github": "GitHub",
-    "blog_en": "영문 블로그",
-    "blog_kr": "국내 블로그",
-}
 # 늦은 갈래를 접고 모은 자료를 저장할 시간을 남긴다.
 SEARCH_TIME_SHARE = 0.9
 
@@ -64,8 +59,11 @@ class ResearcherStage(Stage):
         failed: dict[str, str] = {}
         for librarian, result in zip(self._librarians, results, strict=True):
             if isinstance(result, BaseException):
-                failed[librarian.source_type] = _reason(result)
-                logger.warning("%s 실패: %s", librarian.name, _reason(result))
+                reason = _reason(result)
+                failed[librarian.source_type] = reason
+                logger.warning("%s 실패: %s", librarian.name, reason)
+                if isinstance(result, asyncio.CancelledError):
+                    self._report(on_progress, librarian.source_type, error=reason)
             else:
                 found.extend(result)
 
@@ -89,7 +87,8 @@ class ResearcherStage(Stage):
             )
 
         by_source = {
-            source: sum(r.source_type == source for r in references) for source in SOURCE_LABELS
+            source.id: sum(r.source_type == source.id for r in references)
+            for source in RESEARCH_SOURCES
         }
         logger.info("Researcher 완료: 총 %d건 %s", len(references), by_source)
         return StageOutput(
@@ -110,18 +109,34 @@ class ResearcherStage(Stage):
         queries: list[str],
         on_progress: ProgressCallback | None,
     ) -> list[Reference]:
-        references = await librarian.search(topic, queries)
-        if on_progress:
-            source = librarian.source_type
-            on_progress(
-                PipelineEvent(
-                    event_type="stage_progress",
-                    stage=self.name,
-                    message=f"{SOURCE_LABELS.get(source, source)} {len(references)}건",
-                    data={"source": source, "count": len(references)},
-                )
-            )
+        try:
+            references = await librarian.search(topic, queries)
+        except Exception as e:
+            self._report(on_progress, librarian.source_type, error=_reason(e))
+            raise
+        self._report(on_progress, librarian.source_type, count=len(references))
         return references
+
+    def _report(
+        self,
+        on_progress: ProgressCallback | None,
+        source: str,
+        *,
+        count: int = 0,
+        error: str = "",
+    ) -> None:
+        """갈래 하나가 끝났다. 하나도 못 찾은 것과 찾는 데 실패한 것을 구분해 알린다."""
+        if not on_progress:
+            return
+        result = f"실패: {error}" if error else f"{count}건"
+        on_progress(
+            PipelineEvent(
+                event_type="stage_progress",
+                stage=self.name,
+                message=f"{source_label(source)} {result}",
+                data={"source": source, "count": count, "error": error},
+            )
+        )
 
     def _saved_queries(self, slug: str) -> list[str]:
         """이 스테이지부터 이어서 할 때는 앞 스테이지의 결과가 파일에만 있다."""
@@ -139,7 +154,7 @@ def _shortage(count: int, failed: dict[str, str]) -> str:
     message = f"참고자료가 {count}건으로 최소 기준({settings.min_references}건)에 모자랍니다"
     by_reason: dict[str, list[str]] = {}
     for source, why in failed.items():
-        by_reason.setdefault(why, []).append(str(SOURCE_LABELS.get(source, source)))
+        by_reason.setdefault(why, []).append(source_label(source))
     reasons = [f"{', '.join(sources)}: {why}" for why, sources in by_reason.items()]
     return " / ".join([message, *reasons])
 

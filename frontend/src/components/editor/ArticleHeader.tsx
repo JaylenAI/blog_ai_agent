@@ -1,4 +1,4 @@
-import { runLabel } from "../../services/pipeline/run-state";
+import { runLabel } from "../../services/pipeline/run-text";
 import { articleTitle, useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useUIStore } from "../../stores/ui-store";

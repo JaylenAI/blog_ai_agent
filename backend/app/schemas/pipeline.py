@@ -1,9 +1,11 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.models.article import ArticleLength
 from app.models.pipeline_run import PipelineStage, PipelineStatus, RunKind
+from app.models.validation import ValidationCategory
 from app.schemas.article import FormatId
 from app.schemas.common import PageQuery
 
@@ -21,7 +23,8 @@ class PipelineRunResponse(BaseModel):
     error_message: str
     retry_count: int = 0
     duration_seconds: float | None = None
-    stage_durations: dict = {}
+    # 단계마다 실제로 일한 시간(초)
+    stage_durations: dict[str, float] = {}
 
 
 class PipelineRunQuery(PageQuery):
@@ -67,3 +70,26 @@ class ReviseRequest(BaseModel):
 
 class ValidateOnlyRequest(BaseModel):
     article_id: int
+
+
+class ResearchSourceInfo(BaseModel):
+    model_config = {"from_attributes": True}
+
+    id: str
+    label: str
+    description: str
+
+
+class CheckItem(BaseModel):
+    category: ValidationCategory
+    item: str
+    # 규칙으로 재는지, 모델에게 묻는지
+    by: Literal["rule", "model"]
+
+
+class PipelineGuide(BaseModel):
+    """글이 어떤 자료와 기준으로 만들어지는지."""
+
+    sources: list[ResearchSourceInfo]
+    min_references: int
+    checks: list[CheckItem]

@@ -364,9 +364,9 @@ def test_every_rule_reports_once() -> None:
 @pytest.mark.parametrize(
     ("item", "bad", "sections"),
     [
-        ("AI Tell-word 감지", "알아보겠습니다. " * 5, [1]),
+        ("AI가 자주 쓰는 표현", "알아보겠습니다. " * 5, [1]),
         ("HTML 표 사용", "| a | b |\n|---|---|\n| 1 | 2 |", [1]),
-        ("이미지 alt 텍스트", "![](images/a.png)", [1]),
+        ("이미지 설명(alt)", "![](images/a.png)", [1]),
     ],
 )
 def test_failed_rule_points_at_the_section_to_fix(

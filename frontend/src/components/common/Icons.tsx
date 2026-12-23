@@ -165,7 +165,7 @@ export const Icons = {
     />
   ),
   Check: (p: IconProps) => (
-    <Ic {...p} d={<polyline points="3 8 7 12 13 4" />} />
+    <Ic {...p} d={<polyline points="3 8 7 12 13 4" pathLength={1} />} />
   ),
   X: (p: IconProps) => (
     <Ic

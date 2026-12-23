@@ -36,6 +36,13 @@ a { color: inherit; text-decoration: none; }
 @keyframes enter { from { opacity: var(--from-opacity, 0); transform: var(--from, translateY(8px)); } }
 @keyframes leave { to { opacity: var(--from-opacity, 0); transform: var(--from, translateY(8px)); } }
 
+/* 끝났다는 체크. 방금 끝난 것만 선이 그려진다. */
+.done-mark { display: inline-flex; }
+.done-mark[data-just] { animation: pop var(--t-done); }
+.done-mark[data-just] polyline { stroke-dasharray: 1; animation: draw var(--t-done); }
+@keyframes pop { from { transform: scale(0.6); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
 /* 테마는 누른 자리에서 퍼진다. 그동안에도 화면을 쓸 수 있다. */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }

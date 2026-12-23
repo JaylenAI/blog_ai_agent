@@ -1,16 +1,10 @@
+import { useSourceLabel } from "../../../hooks/use-pipeline-guide";
 import type { ReferenceItem } from "../../../types/publish";
 import { Badge } from "../../common/Badge";
 import { Button } from "../../common/Button";
 import { EmptyState } from "../../common/EmptyState";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
-
-const SOURCE_LABELS: Record<string, string> = {
-  official: "공식",
-  github: "GitHub",
-  blog_en: "영문 블로그",
-  blog_kr: "한국어 블로그",
-};
 
 export function ReferencesTab({
   references,
@@ -19,6 +13,7 @@ export function ReferencesTab({
   references: ReferenceItem[];
   copyText: CopyText;
 }) {
+  const sourceLabel = useSourceLabel();
   if (references.length === 0) {
     return (
       <EmptyState
@@ -31,7 +26,7 @@ export function ReferencesTab({
   }
 
   const grouped = references.reduce<Record<string, ReferenceItem[]>>((acc, ref) => {
-    const key = ref.source_type || "other";
+    const key = ref.source_type;
     return { ...acc, [key]: [...(acc[key] ?? []), ref] };
   }, {});
 
@@ -55,7 +50,7 @@ export function ReferencesTab({
       {Object.entries(grouped).map(([type, refs]) => (
         <div key={type} className="pk-ref-group">
           <div className="pk-ref-group-title">
-            {SOURCE_LABELS[type] ?? type}
+            {sourceLabel(type)}
             <Badge>{refs.length}</Badge>
           </div>
           {refs.map((ref, i) => (

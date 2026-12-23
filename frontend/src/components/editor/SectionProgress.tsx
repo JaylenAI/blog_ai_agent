@@ -1,5 +1,9 @@
+import { useJustDone } from "../../hooks/use-just-done";
 import type { OutlineSection, SectionProgress } from "../../services/pipeline/run-state";
+import { sectionText } from "../../services/pipeline/run-text";
+import { DoneMark } from "../common/DoneMark";
 import { Icons } from "../common/Icons";
+import { ProgressLine } from "../common/ProgressLine";
 
 type SectionState = "done" | "writing" | "queued";
 
@@ -20,13 +24,17 @@ function sectionsOf(outline: readonly OutlineSection[]): readonly SectionHead[] 
 }
 
 function SectionSkeleton({ section, state }: { section: SectionHead; state: SectionState }) {
+  const justDone = useJustDone(state === "done");
   return (
     <section className="section">
       <h2 className="section-head">
         <span className="num">{section.section_number}.</span>
         <span>{section.heading}</span>
         <span className={`status ${state}`}>
-          <span className="d" /> {STATE_LABELS[state]}
+          {state === "done" && <DoneMark s={12} just={justDone} />}
+          {state === "writing" && <span className="btn-spin" />}
+          {state === "queued" && <span className="d" />}
+          {STATE_LABELS[state]}
         </span>
       </h2>
       <div className={`skel ${state}`}>
@@ -67,11 +75,24 @@ export function GeneratingSections({ outline, progress, running }: GeneratingSec
     const writing = running && progress.status === "writing" && section === progress.currentSection;
     return writing ? "writing" : "queued";
   };
-  return sectionsOf(outline).map((section) => (
-    <SectionSkeleton
-      key={section.section_number}
-      section={section}
-      state={stateOf(section.section_number)}
-    />
-  ));
+  return (
+    <>
+      {running && progress && progress.totalSections > 0 && (
+        <div className="section-tally">
+          <ProgressLine
+            text={sectionText(progress)}
+            done={progress.completedSections}
+            total={progress.totalSections}
+          />
+        </div>
+      )}
+      {sectionsOf(outline).map((section) => (
+        <SectionSkeleton
+          key={section.section_number}
+          section={section}
+          state={stateOf(section.section_number)}
+        />
+      ))}
+    </>
+  );
 }

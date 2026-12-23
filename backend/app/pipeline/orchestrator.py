@@ -128,7 +128,7 @@ class PipelineOrchestrator:
                         yield progress
                 output = running.result()
             except Exception as e:
-                self._add_time(pipeline_run, stage.name, stage_start)
+                spent = self._add_time(pipeline_run, stage.name, stage_start)
                 reason = str(e) or type(e).__name__
                 logger.error("Stage %s 실패: %s", stage.name, reason, exc_info=True)
                 pipeline_run.status = PipelineStatus.FAILED
@@ -139,10 +139,11 @@ class PipelineOrchestrator:
                     event_type="stage_error",
                     stage=stage.name,
                     message=reason,
+                    data=spent,
                 )
                 return
 
-            self._add_time(pipeline_run, stage.name, stage_start)
+            spent = self._add_time(pipeline_run, stage.name, stage_start)
 
             if not output.success:
                 pipeline_run.status = PipelineStatus.FAILED
@@ -153,6 +154,7 @@ class PipelineOrchestrator:
                     event_type="stage_error",
                     stage=stage.name,
                     message=output.error,
+                    data=spent,
                 )
                 return
 
@@ -174,7 +176,7 @@ class PipelineOrchestrator:
                 event_type="stage_complete",
                 stage=stage.name,
                 message=f"{stage.name} 스테이지 완료",
-                data=output.data,
+                data={**output.data, **spent},
             )
 
         pipeline_run.status = PipelineStatus.COMPLETED
@@ -188,9 +190,13 @@ class PipelineOrchestrator:
         )
 
     @staticmethod
-    def _add_time(run: PipelineRun, stage: str, started: float) -> None:
-        """실제로 일한 시간을 더한다. 검수를 기다린 시간은 세지 않고, 다시 한 단계는 합친다."""
+    def _add_time(run: PipelineRun, stage: str, started: float) -> dict[str, float]:
+        """실제로 일한 시간을 더하고, 이벤트에 실을 모양으로 돌려준다.
+
+        검수를 기다린 시간은 세지 않고, 다시 한 단계는 합친다.
+        """
         spent = dict(run.stage_durations or {})
         spent[stage] = round(spent.get(stage, 0.0) + time.monotonic() - started, 2)
         run.stage_durations = spent
         run.duration_seconds = round(sum(spent.values()), 2)
+        return {"stage_seconds": spent[stage]}

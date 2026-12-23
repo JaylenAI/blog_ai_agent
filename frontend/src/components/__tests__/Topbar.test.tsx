@@ -81,10 +81,10 @@ describe("Topbar", () => {
     expect(screen.getByRole("button", { name: "밝게" })).toBeInTheDocument();
   });
 
-  it("자료수집 중이면 상태를 표시한다", () => {
+  it("자료를 찾는 중이면 상태를 표시한다", () => {
     openArticleWithEvents([makeEvent({ event_type: "stage_start", stage: "researcher" })]);
     render(<Topbar />);
-    expect(screen.getByText("Researcher · 자료수집 중")).toBeInTheDocument();
+    expect(screen.getByText("자료 조사 중")).toBeInTheDocument();
   });
 
   it("다른 글이 도는 동안에는 상태도 취소 버튼도 표시하지 않는다", () => {
@@ -94,7 +94,7 @@ describe("Topbar", () => {
     );
     useArticleStore.setState({ activeArticle: makeArticle({ id: 2, title: "다른 글" }) });
     render(<Topbar />);
-    expect(screen.queryByText("Researcher · 자료수집 중")).not.toBeInTheDocument();
+    expect(screen.queryByText("자료 조사 중")).not.toBeInTheDocument();
     expect(screen.queryByText("취소")).not.toBeInTheDocument();
   });
 
@@ -114,7 +114,7 @@ describe("Topbar", () => {
       makeArticle({ id: 7 }),
     );
     render(<Topbar />);
-    expect(screen.getByText("Generator · 멈춤")).toBeInTheDocument();
+    expect(screen.getByText("본문 작성 · 멈춤")).toBeInTheDocument();
     fireEvent.click(screen.getByText("재시도"));
     expect(retryRun).toHaveBeenCalledWith(7, 5);
   });
@@ -135,7 +135,7 @@ describe("Topbar", () => {
       makeArticle({ id: 7 }),
     );
     render(<Topbar />);
-    fireEvent.click(screen.getByText("Gate 2 · 최종 검수 대기"));
+    fireEvent.click(screen.getByText("최종 검수 대기"));
     expect(useArticleStore.getState().gateModal).toEqual({
       gate: "gate_two",
       runId: 9,

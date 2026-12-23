@@ -106,6 +106,7 @@ describe("PipelineRunSchema", () => {
     status: "running",
     started_at: "2026-01-01T00:00:00",
     completed_at: null,
+    stage_durations: { router: 12.5 },
   };
 
   it("서버가 보내는 상태를 모두 받는다", () => {

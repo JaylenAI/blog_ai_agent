@@ -8,10 +8,12 @@ import {
   canResume,
   fromLog,
   isBusy,
+  foundReferences,
   outlineOf,
-  runLabel,
   waitingGate,
 } from "../run-state";
+import { eventText, runLabel } from "../run-text";
+import { stageProgress } from "../stage-rows";
 
 const play = (...events: PipelineEvent[]) => events.reduce(applyEvent, EMPTY_RUN);
 const start = (stage: string) => makeEvent({ event_type: "stage_start", stage });
@@ -80,7 +82,7 @@ describe("applyEvent", () => {
       completedSections: 1,
       heading: "구조",
     });
-    expect(runLabel(run)?.text).toBe("Validator · 고쳐 쓰는 중 1/2");
+    expect(runLabel(run)?.text).toBe("고쳐 쓰는 중 1/2");
     expect(applyEvent(run, start("gate_two")).rewrite).toBeNull();
   });
 
@@ -92,6 +94,36 @@ describe("applyEvent", () => {
     expect(failed).toMatchObject({ status: "failed", error: "응답 없음" });
     const run = applyEvent(failed, start("generator"));
     expect(run).toMatchObject({ status: "running", error: null, sectionProgress: null });
+  });
+
+  it("자료를 찾는 곳마다 찾은 수와 실패한 이유를 따로 담는다", () => {
+    const found = (data: Record<string, unknown>) =>
+      makeEvent({ event_type: "stage_progress", stage: "researcher", data });
+    const run = play(
+      start("researcher"),
+      found({ source: "official", count: 4, error: "" }),
+      found({ source: "github", count: 0, error: "한도에 도달했습니다" }),
+    );
+    expect(run.research).toEqual({
+      official: { count: 4, error: "" },
+      github: { count: 0, error: "한도에 도달했습니다" },
+    });
+    expect(applyEvent(run, start("outliner")).research).toEqual(run.research);
+    expect(applyEvent(run, start("researcher")).research).toEqual({});
+  });
+
+  it("단계마다 걸린 시간과 모은 자료 수를 읽는다", () => {
+    const run = play(
+      start("researcher"),
+      makeEvent({
+        event_type: "stage_complete",
+        stage: "researcher",
+        data: { stage_seconds: 2.4, total_count: 12 },
+      }),
+    );
+    expect(run.stageSeconds).toEqual({ researcher: 2.4 });
+    expect(foundReferences(run)).toBe(12);
+    expect(foundReferences(EMPTY_RUN)).toBeUndefined();
   });
 
   it("전체 오류는 멈춘 단계를 남긴다", () => {
@@ -110,16 +142,16 @@ describe("applyEvent", () => {
 
 describe("runLabel", () => {
   it.each([
-    [play(start("researcher")), "Researcher · 자료수집 중", "live"],
-    [play(makeEvent({ event_type: "stage_error", stage: "outliner" })), "Outliner · 멈춤", "failed"],
+    [play(start("researcher")), "자료 조사 중", "live"],
+    [play(makeEvent({ event_type: "stage_error", stage: "outliner" })), "아웃라인 작성 · 멈춤", "failed"],
     [
       play(start("generator"), makeEvent({ event_type: "pipeline_interrupted", stage: "generator" })),
-      "Generator · 멈춤",
+      "본문 작성 · 멈춤",
       "failed",
     ],
     [
       play(start("router"), makeEvent({ event_type: "pipeline_cancelled", stage: "router" })),
-      "Router · 취소함",
+      "주제 분석 · 취소함",
       "failed",
     ],
     [
@@ -142,6 +174,46 @@ describe("runLabel", () => {
   });
 });
 
+describe("eventText", () => {
+  it.each([
+    [start("router"), "주제 분석 시작"],
+    [start("gate_one"), null],
+    [
+      makeEvent({ event_type: "stage_complete", stage: "outliner", data: { stage_seconds: 0.4 } }),
+      "아웃라인 작성 끝 · 1초 미만",
+    ],
+    [makeEvent({ event_type: "gate_pending", stage: "gate_two" }), "최종 검수 대기"],
+    [
+      makeEvent({ event_type: "stage_error", stage: "generator", message: "응답 없음" }),
+      "본문 작성 실패: 응답 없음",
+    ],
+  ])("진행 기록에 내부 이름을 쓰지 않는다 (%#)", (event, text) => {
+    expect(eventText(event)).toBe(text);
+  });
+});
+
+describe("stageProgress", () => {
+  const states = (run: Parameters<typeof stageProgress>[0]) =>
+    stageProgress(run).map(({ state }) => state);
+
+  it("지나온 단계는 끝남, 지금 단계는 하는 중이다", () => {
+    const run = play(
+      start("router"),
+      makeEvent({ event_type: "stage_complete", stage: "router" }),
+      start("researcher"),
+    );
+    expect(states(run).slice(0, 3)).toEqual(["done", "active", "queued"]);
+  });
+
+  it("끝난 실행은 모든 단계가 끝난 것이다", () => {
+    const run = play(
+      start("publisher"),
+      makeEvent({ event_type: "pipeline_complete", stage: "publisher" }),
+    );
+    expect(new Set(states(run))).toEqual(new Set(["done"]));
+  });
+});
+
 describe("canResume", () => {
   it("실패했거나 멈췄거나 취소한 실행만 이어 갈 수 있다", () => {
     const run = play(makeEvent({ event_type: "stage_start", stage: "router", data: { run_id: 3 } }));
@@ -161,6 +233,7 @@ describe("fromLog", () => {
         current_stage: "generator",
         status: "failed",
         error_message: "시간 초과",
+        stage_durations: { router: 3 },
       }),
       events: [
         start("generator"),
@@ -172,6 +245,7 @@ describe("fromLog", () => {
       ],
     });
     expect(run).toMatchObject({ runId: 9, stage: "generator", status: "failed", error: "시간 초과" });
+    expect(run.stageSeconds).toEqual({ router: 3 });
     expect(run.sectionProgress?.completedSections).toBe(2);
   });
 });

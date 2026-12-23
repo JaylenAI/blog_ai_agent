@@ -2,11 +2,16 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ReferencesTab } from "../tabs/ReferencesTab";
 import { useArticleStore } from "../../stores/article-store";
-import { makeArticle, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
+import {
+  makeArticle,
+  makeGuide,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../test/run-fixtures";
 import type { PipelineEvent } from "../../types/pipeline";
 
 vi.mock("../../api/client", () => ({
-  api: { articles: { getReferences: vi.fn() } },
+  api: { articles: { getReferences: vi.fn() }, pipeline: { guide: vi.fn() } },
 }));
 import { api } from "../../api/client";
 import { ApiError } from "../../api/errors";
@@ -56,6 +61,7 @@ describe("ReferencesTab", () => {
   beforeEach(() => {
     resetRunStores();
     vi.mocked(api.articles.getReferences).mockResolvedValue({ success: true, data: [] });
+    vi.mocked(api.pipeline.guide).mockResolvedValue({ success: true, data: makeGuide() });
   });
 
   it("연 글이 없으면 무엇을 하면 되는지 말한다", () => {
@@ -117,13 +123,13 @@ describe("ReferencesTab", () => {
     expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("renders source type labels", () => {
+  it("자료를 찾은 곳을 서버가 정한 이름으로 보여 준다", async () => {
     openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
-    expect(screen.getByText("blog")).toBeInTheDocument();
-    expect(screen.getByText("official")).toBeInTheDocument();
-    expect(screen.getByText("github")).toBeInTheDocument();
+    expect(await screen.findByText("영문 블로그")).toBeInTheDocument();
+    expect(screen.getByText("공식 문서")).toBeInTheDocument();
+    expect(screen.getByText("GitHub")).toBeInTheDocument();
   });
 
   it("renders hostname from URL", () => {

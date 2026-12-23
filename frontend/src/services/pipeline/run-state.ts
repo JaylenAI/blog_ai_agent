@@ -1,4 +1,4 @@
-import { isGateKey, isStageKey, stageInfo } from "../../constants/pipeline-stages";
+import { isGateKey, isStageKey } from "../../constants/pipeline-stages";
 import type { GateKey, StageKey } from "../../constants/pipeline-stages";
 import { PIPELINE } from "../../constants/ui";
 import type { PipelineEvent, PipelineRun, PipelineRunLog, RunStatus } from "../../types/pipeline";
@@ -8,7 +8,15 @@ export interface SectionProgress {
   completedSections: number;
   currentSection: number;
   currentHeading: string;
-  status: "writing" | "done";
+  /** drawing 은 섹션을 다 쓰고 그림을 그리는 중 */
+  status: "writing" | "drawing" | "done";
+}
+
+/** 자료를 찾는 곳 한 군데의 결과 */
+export interface SourceResult {
+  count: number;
+  /** 찾는 데 실패한 이유. 찾았으면 빈 글자 — 0건과 구분한다. */
+  error: string;
 }
 
 /** 검증 기준에 못 미쳐 걸린 섹션을 고쳐 쓰는 중 */
@@ -26,7 +34,13 @@ export interface ArticleRun {
   runId: number | null;
   stage: StageKey | null;
   status: RunStatus | null;
+  /** 지금 단계를 시작한 시각 */
+  stageStartedAt: string | null;
+  /** 단계마다 실제로 일한 시간(초) */
+  stageSeconds: Readonly<Record<string, number>>;
   events: readonly PipelineEvent[];
+  /** 자료를 찾는 곳 → 결과. 아직 찾는 중인 곳은 없다. */
+  research: Readonly<Record<string, SourceResult>>;
   sectionProgress: SectionProgress | null;
   rewrite: RewriteProgress | null;
   error: string | null;
@@ -38,7 +52,10 @@ export const EMPTY_RUN: ArticleRun = {
   runId: null,
   stage: null,
   status: null,
+  stageStartedAt: null,
+  stageSeconds: {},
   events: [],
+  research: {},
   sectionProgress: null,
   rewrite: null,
   error: null,
@@ -73,7 +90,7 @@ function sectionProgressOf(event: PipelineEvent): SectionProgress {
     completedSections: completed,
     currentSection: Number(data.current_section ?? completed),
     currentHeading: String(data.section_heading ?? ""),
-    status: data.status === "writing" ? "writing" : "done",
+    status: data.status === "writing" || data.status === "drawing" ? data.status : "done",
   };
 }
 
@@ -87,11 +104,23 @@ function rewriteProgressOf({ data }: PipelineEvent): RewriteProgress {
   };
 }
 
+function withSource(run: ArticleRun, { data }: PipelineEvent): ArticleRun["research"] {
+  if (typeof data.source !== "string") return run.research;
+  const result = { count: Number(data.count ?? 0), error: String(data.error ?? "") };
+  return { ...run.research, [data.source]: result };
+}
+
+function withStageTime(run: ArticleRun, { stage, data }: PipelineEvent): ArticleRun["stageSeconds"] {
+  const seconds = data?.stage_seconds;
+  return typeof seconds === "number" ? { ...run.stageSeconds, [stage]: seconds } : run.stageSeconds;
+}
+
 /** 서버 이벤트 하나를 실행 상태에 반영한다. 실시간 수신과 다시 불러오기가 함께 쓴다. */
 export function applyEvent(run: ArticleRun, event: PipelineEvent): ArticleRun {
   const next: ArticleRun = {
     ...run,
     runId: runIdOf(event) ?? run.runId,
+    stageSeconds: withStageTime(run, event),
     events: [...run.events, event].slice(-PIPELINE.MAX_EVENTS),
   };
   const stage = isStageKey(event.stage) ? event.stage : run.stage;
@@ -102,11 +131,14 @@ export function applyEvent(run: ArticleRun, event: PipelineEvent): ArticleRun {
         ...next,
         stage,
         status: "running",
+        stageStartedAt: event.created_at,
+        research: stage === "researcher" ? {} : run.research,
         sectionProgress: null,
         rewrite: null,
         error: null,
       };
     case "stage_progress":
+      if (event.stage === "researcher") return { ...next, research: withSource(run, event) };
       if (event.stage === "generator") return { ...next, sectionProgress: sectionProgressOf(event) };
       if (event.stage === "validator") return { ...next, rewrite: rewriteProgressOf(event) };
       return next;
@@ -136,6 +168,7 @@ export function withServerRun(run: PipelineRun): Partial<ArticleRun> {
     runId: run.id,
     stage: isStageKey(run.current_stage) ? run.current_stage : null,
     status: run.status,
+    stageSeconds: run.stage_durations,
     error: stopped ? run.error_message || null : null,
     reconnecting: false,
   };
@@ -194,31 +227,11 @@ export function outlineOf(run: ArticleRun): Outline | null {
   };
 }
 
-export interface RunLabel {
-  text: string;
-  tone: "live" | "done" | "failed";
-}
-
-/** 상단 표시와 편집기 머리에 쓰는 한 줄 상태. 보여 줄 것이 없으면 null. */
-export function runLabel(run: ArticleRun): RunLabel | null {
-  if (run.stage === null) return null;
-  if (isBusy(run) && run.reconnecting) return { text: "서버에 다시 연결하는 중", tone: "live" };
-  if (run.status === "pending" && lastEvent(run.events)?.event_type === "pipeline_queued") {
-    return { text: "앞선 글이 끝나기를 기다리는 중", tone: "live" };
-  }
-  if (isBusy(run) && run.stage === "validator" && run.rewrite) {
-    const { attempt, maxAttempts } = run.rewrite;
-    return { text: `Validator · 고쳐 쓰는 중 ${attempt}/${maxAttempts}`, tone: "live" };
-  }
-  if (isBusy(run) || waitingGate(run)) {
-    return { text: stageInfo(run.stage).activeLabel, tone: "live" };
-  }
-  if (run.status === "failed" || run.status === "interrupted") {
-    return { text: `${stageInfo(run.stage).name} · 멈춤`, tone: "failed" };
-  }
-  if (run.status === "cancelled") {
-    return { text: `${stageInfo(run.stage).name} · 취소함`, tone: "failed" };
-  }
-  if (run.status === "completed") return { text: "발행 준비 완료", tone: "done" };
-  return null;
+/** 이번 실행에서 모은 자료의 수. 아직 다 모으지 않았으면 undefined. */
+export function foundReferences(run: ArticleRun): number | undefined {
+  const count = lastEvent(
+    run.events,
+    (e) => e.event_type === "stage_complete" && e.stage === "researcher",
+  )?.data?.total_count;
+  return typeof count === "number" ? count : undefined;
 }

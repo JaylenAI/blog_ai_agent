@@ -18,9 +18,8 @@ export interface PipelineStage {
   num: number | null;
   name: string;
   desc: string;
-  expected: string;
-  /** 이 단계에 있을 때 상단 표시와 편집기 머리에 쓰는 문구 */
-  activeLabel: string;
+  /** 보통 걸리는 시간. 사람이 하는 검수에는 없다. */
+  expected?: string;
   gate?: boolean;
 }
 
@@ -28,68 +27,58 @@ export const PIPELINE_STAGES: readonly PipelineStage[] = [
   {
     key: "router",
     num: 1,
-    name: "Router",
-    desc: "주제 분석 · 키워드 추출 · 분량 결정",
+    name: "주제 분석",
+    desc: "분류, 키워드, 검색어 정하기",
     expected: "10~20초",
-    activeLabel: "Router · 주제 분석 중",
   },
   {
     key: "researcher",
     num: 2,
-    name: "Researcher",
-    desc: "4-channel 자료수집 (병렬)",
+    name: "자료 조사",
+    desc: "여러 곳을 동시에 찾기",
     expected: "2~3분",
-    activeLabel: "Researcher · 자료수집 중",
   },
   {
     key: "outliner",
     num: 3,
-    name: "Outliner",
-    desc: "7~9개 대섹션 + 출처 매핑",
+    name: "아웃라인 작성",
+    desc: "대섹션을 나누고 자료 잇기",
     expected: "30~60초",
-    activeLabel: "Outliner · 아웃라인 작성 중",
   },
   {
     key: "gate_one",
     num: null,
-    name: "Gate 1",
-    desc: "사용자 아웃라인 승인",
-    expected: "사람 검수",
-    activeLabel: "Gate 1 · 아웃라인 검수 대기",
+    name: "아웃라인 검수",
+    desc: "승인하면 본문을 씁니다",
     gate: true,
   },
   {
     key: "generator",
     num: 4,
-    name: "Generator",
-    desc: "본문 + Mermaid/SVG 병렬 생성",
+    name: "본문 작성",
+    desc: "섹션을 차례로 쓰고 그림 그리기",
     expected: "3~5분",
-    activeLabel: "Generator · 본문 생성 중",
   },
   {
     key: "validator",
     num: 5,
-    name: "Validator",
-    desc: "양식 + SEO/AEO/GEO + oracle",
+    name: "검증",
+    desc: "양식과 검색 최적화를 재고 고쳐 쓰기",
     expected: "30~60초",
-    activeLabel: "Validator · 품질 검증 중",
   },
   {
     key: "gate_two",
     num: null,
-    name: "Gate 2",
-    desc: "최종 승인 (필수, 자동화 불가)",
-    expected: "사람 검수",
-    activeLabel: "Gate 2 · 최종 검수 대기",
+    name: "최종 검수",
+    desc: "사람이 꼭 확인하는 단계",
     gate: true,
   },
   {
     key: "publisher",
     num: 6,
-    name: "Publisher",
-    desc: "md → Tistory HTML + 클립보드",
-    expected: "1~2분",
-    activeLabel: "Publisher · 발행 준비 중",
+    name: "발행 준비",
+    desc: "티스토리에 붙일 HTML 만들기",
+    expected: "10초 이내",
   },
 ];
 
@@ -107,4 +96,9 @@ export function stageInfo(key: StageKey): PipelineStage {
   const info = STAGE_BY_KEY.get(key);
   if (!info) throw new Error(`정의되지 않은 스테이지: ${key}`);
   return info;
+}
+
+/** 이 단계에 있을 때 상단 표시와 편집기 머리에 쓰는 문구. 「자료 조사 중」, 「최종 검수 대기」. */
+export function stageStatus({ name, gate }: PipelineStage): string {
+  return `${name} ${gate ? "대기" : "중"}`;
 }

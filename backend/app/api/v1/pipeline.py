@@ -11,6 +11,7 @@ from app.models.pipeline_run import PipelineRun
 from app.schemas.common import ApiResponse, Page
 from app.schemas.pipeline import (
     PipelineEventResponse,
+    PipelineGuide,
     PipelineRunListItem,
     PipelineRunLog,
     PipelineRunQuery,
@@ -20,6 +21,7 @@ from app.schemas.pipeline import (
     ValidateOnlyRequest,
 )
 from app.schemas.validation import ValidationReport
+from app.services.pipeline_guide import pipeline_guide
 from app.services.pipeline_service import PipelineService
 from app.services.run_manager import RunManager
 from app.services.start_limiter import StartLimiter
@@ -111,6 +113,12 @@ async def validate_only_stream(
     data: ValidateOnlyRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
     return await launch.stream(await service.validate_only(data.article_id))
+
+
+@router.get("/guide")
+async def get_guide() -> ApiResponse[PipelineGuide]:
+    """자료를 찾는 곳과 자동으로 검증하는 항목."""
+    return ApiResponse(success=True, data=pipeline_guide())
 
 
 @router.get("/runs")

@@ -89,6 +89,7 @@
 .meta-cell .v .unit { font-size: var(--fs-xs); color: var(--text-muted); margin-left: 2px; font-weight: 400; }
 
 /* ===== Section blocks ===== */
+.section-tally { margin-bottom: 28px; }
 .section { margin-bottom: 36px; scroll-margin-top: 60px; position: relative; }
 .section-head {
   display: flex; align-items: baseline; gap: 10px;
@@ -101,23 +102,24 @@
   margin-left: auto; font-size: var(--fs-xs); color: var(--text-muted);
   display: inline-flex; align-items: center; gap: 5px; font-weight: 500; white-space: nowrap;
 }
-.section-head .status .d { width: 6px; height: 6px; border-radius: 50%; background: var(--success-fill); }
-.section-head .status.writing .d { background: var(--accent); animation: blink 1.2s ease-in-out infinite; }
-.section-head .status.queued .d { background: var(--text-faint); }
-@keyframes blink { 50% { opacity: 0.3; } }
+.section-head .status .d { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); }
+.section-head .status.done { color: var(--success); }
+.section-head .status.writing { color: var(--accent-strong); }
 
 /* Section-skeleton */
 .skel { display: grid; gap: 8px; padding: 4px 0; }
 .skel .line {
   height: 14px;
-  background: linear-gradient(90deg, var(--bg-sub) 0%, var(--bg-hover) 50%, var(--bg-sub) 100%);
-  background-size: 200% 100%; border-radius: var(--radius-xs);
-  animation: shimmer 1.6s ease-in-out infinite;
+  background: var(--bg-hover); border-radius: var(--radius-xs);
+}
+.skel.writing .line {
+  background: linear-gradient(90deg, var(--bg-sub) 0%, var(--bg-active) 50%, var(--bg-sub) 100%);
+  background-size: 200% 100%; animation: shimmer 1.6s ease-in-out infinite;
 }
 .skel .line.w90 { width: 90%; }
 .skel .line.w70 { width: 70%; }
 .skel .line.w50 { width: 50%; }
-.skel.queued .line { animation: none; opacity: 0.5; }
+.skel.queued .line { opacity: 0.5; }
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
 .slash-hint {

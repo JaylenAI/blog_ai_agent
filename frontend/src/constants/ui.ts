@@ -30,6 +30,10 @@ export const PIPELINE = {
   STREAM_SILENCE_MS: 15_000,
   /** 끊긴 연결을 다시 잇는 간격. 마지막 값을 계속 쓴다. */
   RECONNECT_DELAYS_MS: [500, 1000, 2000, 5000] as const,
+  /** 「다시 이어졌습니다」 를 보여 두는 시간 */
+  RECOVERED_NOTE_MS: 3_000,
+  /** 진행 기록에 보여 주는 줄 수 */
+  LOG_ROWS: 7,
 } as const;
 
 export const CONTENT_PREVIEW = {

@@ -10,6 +10,7 @@ import type {
 import type { BlogFormat, FormatSuggestion } from "../types/format";
 import type { HealthReport } from "../types/health";
 import type {
+  PipelineGuide,
   PipelineRun,
   PipelineRunListItem,
   PipelineRunLog,
@@ -32,6 +33,7 @@ import {
   ArticleSchema,
   ArticleListSchema,
   ArticleStatsSchema,
+  PipelineGuideSchema,
   PipelineRunListSchema,
   PipelineRunSchema,
   ValidationReportSchema,
@@ -189,6 +191,7 @@ export const api = {
   },
 
   pipeline: {
+    guide: () => request<PipelineGuide>("/pipeline/guide", {}, PipelineGuideSchema),
     reject: (runId: number) =>
       request<{ status: string }>(`/pipeline/runs/${runId}/reject`, {
         method: "POST",

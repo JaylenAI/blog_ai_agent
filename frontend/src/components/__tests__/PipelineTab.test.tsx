@@ -1,34 +1,29 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { PipelineTab } from "../tabs/PipelineTab";
+import { api } from "../../api/client";
+import { PIPELINE_STAGES } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
-import { makeArticle, makeEvent, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
+import {
+  makeArticle,
+  makeEvent,
+  makeGuide,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../test/run-fixtures";
+import { PipelineTab } from "../tabs/PipelineTab";
+
+vi.mock("../../api/client", () => ({ api: { pipeline: { guide: vi.fn() } } }));
 
 describe("PipelineTab", () => {
   beforeEach(() => {
     resetRunStores();
+    vi.mocked(api.pipeline.guide).mockResolvedValue({ success: true, data: makeGuide() });
   });
 
-  it("renders all pipeline stage names", () => {
+  it("단계 이름과 하는 일, 보통 걸리는 시간을 보여 준다", () => {
     render(<PipelineTab />);
-    expect(screen.getByText("Router")).toBeInTheDocument();
-    expect(screen.getByText("Researcher")).toBeInTheDocument();
-    expect(screen.getByText("Outliner")).toBeInTheDocument();
-    expect(screen.getByText("Gate 1")).toBeInTheDocument();
-    expect(screen.getByText("Generator")).toBeInTheDocument();
-    expect(screen.getByText("Validator")).toBeInTheDocument();
-    expect(screen.getByText("Gate 2")).toBeInTheDocument();
-    expect(screen.getByText("Publisher")).toBeInTheDocument();
-  });
-
-  it("shows stage descriptions", () => {
-    render(<PipelineTab />);
-    expect(
-      screen.getByText(/주제 분석 · 키워드 추출 · 분량 결정/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/4-channel 자료수집/),
-    ).toBeInTheDocument();
+    for (const { name } of PIPELINE_STAGES) expect(screen.getByText(name)).toBeInTheDocument();
+    expect(screen.getByText("여러 곳을 동시에 찾기 · 보통 2~3분")).toBeInTheDocument();
   });
 
   it("marks completed stages with done class", () => {
@@ -124,23 +119,42 @@ describe("PipelineTab", () => {
     ]);
 
     render(<PipelineTab />);
-    expect(screen.getByText("Gate 1").closest(".pl-stage")?.className).toContain("done");
+    expect(screen.getByText("아웃라인 검수").closest(".pl-stage")?.className).toContain("done");
     expect(screen.queryByText("아웃라인 검수 열기")).not.toBeInTheDocument();
   });
 
-  it("displays librarian cards when researcher is active", () => {
+  it("자료를 찾는 곳마다 찾은 수를, 실패하면 이유를 보여 준다", async () => {
     openArticleWithEvents([
-        makeEvent({
-          event_type: "stage_start",
-          stage: "researcher",
-          message: "Research started",
-        }),
-      ]);
+      makeEvent({ event_type: "stage_start", stage: "researcher" }),
+      makeEvent({
+        event_type: "stage_progress",
+        stage: "researcher",
+        data: { source: "official", count: 4, error: "" },
+      }),
+      makeEvent({
+        event_type: "stage_progress",
+        stage: "researcher",
+        data: { source: "github", count: 0, error: "사용 한도에 도달했습니다" },
+      }),
+    ]);
 
     render(<PipelineTab />);
-    expect(screen.getByText("librarian-official")).toBeInTheDocument();
-    expect(screen.getByText("librarian-github")).toBeInTheDocument();
-    expect(screen.getByText("librarian-blog-en")).toBeInTheDocument();
-    expect(screen.getByText("librarian-blog-kr")).toBeInTheDocument();
+    expect((await screen.findByText("4건")).closest("li")).toHaveTextContent("공식 문서");
+    expect(screen.getByText("실패").closest("li")).toHaveTextContent("GitHub");
+    expect(screen.getByText(/사용 한도에 도달했습니다/, { selector: ".lib-reason" })).toBeInTheDocument();
+    expect(screen.getByText("찾는 중").closest("li")).toHaveTextContent("영문 블로그");
+  });
+
+  it("끝난 실행은 단계마다 걸린 시간을 보여 준다", () => {
+    openArticleWithEvents([
+      makeEvent({ event_type: "stage_start", stage: "router" }),
+      makeEvent({ event_type: "stage_complete", stage: "router", data: { stage_seconds: 12 } }),
+      makeEvent({ event_type: "stage_start", stage: "publisher" }),
+      makeEvent({ event_type: "stage_complete", stage: "publisher", data: { stage_seconds: 3 } }),
+      makeEvent({ event_type: "pipeline_complete", stage: "publisher" }),
+    ]);
+
+    render(<PipelineTab />);
+    expect(screen.getByRole("heading", { name: "단계별 걸린 시간 모두 15초" })).toBeInTheDocument();
   });
 });

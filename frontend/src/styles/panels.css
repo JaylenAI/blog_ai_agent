@@ -28,18 +28,14 @@
   padding: 12px 14px; border-radius: var(--radius);
   border: 1px solid var(--border); background: var(--bg-sub);
 }
-.sp-card-head {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
-}
-.sp-card-icon { font-size: var(--fs-xl); line-height: 1; flex-shrink: 0; }
-.sp-card-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.sp-card-name { margin-bottom: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .sp-card-desc { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
 .health-row { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
 .health-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; color: var(--text); }
 .health-row-detail { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* Skills pipeline rows */
-.sp-skills { display: flex; flex-direction: column; }
+.sp-skills { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .sp-skill-row {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 12px 0; border-bottom: 1px solid var(--border);
@@ -57,28 +53,11 @@
 .sp-skill-name { font-size: var(--fs-sm); font-weight: 600; color: var(--text); margin-bottom: 2px; }
 .sp-skill-desc { font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
 
-/* Eval harness grid */
-.sp-eval { display: flex; flex-direction: column; gap: 12px; }
-.sp-eval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sp-eval-card {
-  padding: 12px 14px; border-radius: var(--radius);
-  border: 1px solid var(--border); background: var(--bg-sub);
+/* 자동 검증 항목 */
+.sp-eval { display: flex; flex-direction: column; gap: 16px; }
+.check-names { margin: 0; padding: 0; list-style: none; }
+.check-names li {
+  display: flex; justify-content: space-between; gap: 12px; padding: 6px 0;
+  border-bottom: 1px solid var(--border); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-soft);
 }
-.sp-eval-card-head {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 4px;
-}
-.sp-eval-card-name {
-  font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 700;
-  color: var(--text); text-transform: uppercase; letter-spacing: 0.04em;
-}
-.sp-eval-total {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 14px; border-radius: var(--radius);
-  background: var(--accent-soft); font-size: var(--fs-sm); font-weight: 500;
-  color: var(--accent-strong);
-}
-.sp-eval-total-num {
-  font-family: var(--font-serif); font-size: var(--fs-2xl); font-weight: 600;
-  font-style: italic;
-}
+.check-by { flex-shrink: 0; font-size: var(--fs-xs); color: var(--text-muted); }

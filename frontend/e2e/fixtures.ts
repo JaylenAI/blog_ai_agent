@@ -84,7 +84,8 @@ export async function mockRunsAPI(page: Page, runs: object[] = []) {
     contentType: "application/json",
     body: JSON.stringify({ success: true, data }),
   });
-  const items = runs.map((run) => ({
+  const saved = runs.map((run) => ({ stage_durations: {}, ...run }));
+  const items = saved.map((run) => ({
     article_title: MOCK_ARTICLE.title,
     duration_seconds: null,
     resumable: false,
@@ -93,9 +94,12 @@ export async function mockRunsAPI(page: Page, runs: object[] = []) {
   await page.route("**/api/v1/pipeline/runs?*", (route) =>
     route.fulfill(reply({ items, total: items.length, page: 1, limit: 20 })),
   );
-  await page.route("**/api/v1/pipeline/runs/active", (route) => route.fulfill(reply(runs)));
+  await page.route("**/api/v1/pipeline/runs/active", (route) => route.fulfill(reply(saved)));
   await page.route("**/api/v1/pipeline/runs/*/log", (route) =>
-    route.fulfill(reply({ run: runs[0], events: [] })),
+    route.fulfill(reply({ run: saved[0], events: [] })),
+  );
+  await page.route("**/api/v1/pipeline/guide", (route) =>
+    route.fulfill(reply({ sources: [], min_references: 8, checks: [] })),
   );
 }
 
