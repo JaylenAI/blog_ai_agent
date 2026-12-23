@@ -216,7 +216,7 @@ async def test_batch_update_changes_the_articles_and_the_publish_tags(
         assert saved["tags"] == ["python", "ai"]
     meta = files.read_json(articles[0]["slug"], "meta.json")
     assert meta == {"title": "제목", "seo_keywords": ["python", "ai"]}
-    assert files.read_json(articles[1]["slug"], "meta.json") is None
+    assert files.read_json(articles[1]["slug"], "meta.json") == {"seo_keywords": ["python", "ai"]}
 
 
 async def test_batch_update_keeps_fields_that_were_not_sent(
