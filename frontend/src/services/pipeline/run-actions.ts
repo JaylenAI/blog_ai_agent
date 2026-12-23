@@ -16,7 +16,8 @@ const CONFLICT = 409;
 export interface StartOptions {
   topic: string;
   autoGateOne: boolean;
-  formatId: string;
+  /** 비우면 서버가 주제를 읽고 형식을 정한다. */
+  formatId?: string;
   length: ArticleLength;
 }
 

@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
+import { api } from "../../api/client";
+import type { BlogFormat } from "../../types/format";
 import { Launcher } from "../editor/Launcher";
 
 vi.mock("../../api/client", () => ({
@@ -10,6 +12,18 @@ vi.mock("../../api/client", () => ({
     },
   },
 }));
+
+const TUTORIAL: BlogFormat = {
+  id: "tutorial",
+  name: "실습형",
+  name_en: "Tutorial",
+  description: "따라 하는 글",
+  icon: "T",
+  plans: {
+    standard: { chars: [7000, 10000], sections: { min: 7, max: 10 } },
+    long: { chars: [12000, 15000], sections: { min: 9, max: 12 } },
+  },
+};
 
 describe("Launcher", () => {
   const mockOnStart = vi.fn().mockResolvedValue(undefined);
@@ -47,7 +61,7 @@ describe("Launcher", () => {
     expect(mockOnStart).toHaveBeenCalledWith({
       topic: "테스트 주제",
       autoGateOne: expect.any(Boolean),
-      formatId: expect.any(String),
+      formatId: undefined,
       length: "standard",
     });
   });
@@ -76,6 +90,26 @@ describe("Launcher", () => {
     fireEvent.click(card);
     expect(mockOnStart).toHaveBeenCalledWith(
       expect.objectContaining({ topic: "MCP 서버 직접 구축하기", formatId: "tutorial" }),
+    );
+  });
+
+  it("예상 형식을 보여 주되 자동이면 형식을 정해 보내지 않는다", async () => {
+    vi.mocked(api.formats.list).mockResolvedValueOnce({ success: true, data: [TUTORIAL] });
+    vi.mocked(api.formats.suggest).mockResolvedValueOnce({
+      success: true,
+      data: [{ format_id: "tutorial", name: "실습형", icon: "T", confidence: 1, reason: "" }],
+    });
+    render(<Launcher onStart={mockOnStart} />);
+    fireEvent.change(screen.getByPlaceholderText(/에이전틱 RAG/), {
+      target: { value: "직접 구축하기" },
+    });
+    expect(await screen.findByText(/예상 형식.*7~10섹션 · 7,000~10,000자/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "장문" }));
+    expect(screen.getByText(/9~12섹션 · 12,000~15,000자/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("생성 시작").closest("button")!);
+    expect(mockOnStart).toHaveBeenCalledWith(
+      expect.objectContaining({ formatId: undefined, length: "long" }),
     );
   });
 

@@ -86,10 +86,8 @@ export function Launcher({ onStart }: LauncherProps) {
     };
   }, [topic]);
 
-  const resolvedFormat =
-    selectedFormat === "auto"
-      ? suggestion?.format_id ?? "concept"
-      : selectedFormat;
+  const autoFormat = selectedFormat === "auto";
+  const expectedFormat = autoFormat ? suggestion?.format_id : selectedFormat;
 
   const handleSubmit = useCallback(
     (t?: string, fmt?: string) => {
@@ -99,11 +97,12 @@ export function Launcher({ onStart }: LauncherProps) {
       void onStart({
         topic: text,
         autoGateOne: autoGate,
-        formatId: fmt ?? resolvedFormat,
+        // 자동이면 비워 보낸다. 그래야 서버가 주제를 읽고 형식을 정한다.
+        formatId: fmt ?? (autoFormat ? undefined : selectedFormat),
         length,
       }).finally(() => setSubmitting(false));
     },
-    [topic, autoGate, submitting, onStart, resolvedFormat, length],
+    [topic, autoGate, submitting, onStart, autoFormat, selectedFormat, length],
   );
 
   const handleKeyDown = useCallback(
@@ -116,7 +115,8 @@ export function Launcher({ onStart }: LauncherProps) {
     [handleSubmit],
   );
 
-  const activeFormat = formats.find((f) => f.id === resolvedFormat);
+  const activeFormat = formats.find((f) => f.id === expectedFormat);
+  const plan = activeFormat?.plans[length];
 
   return (
     <div className="launcher">
@@ -166,12 +166,12 @@ export function Launcher({ onStart }: LauncherProps) {
           ))}
         </div>
 
-        {activeFormat && (
+        {activeFormat && plan && (
           <div className="format-desc">
-            {activeFormat.icon} {activeFormat.description} ·{" "}
-            {activeFormat.section_count_min}~{activeFormat.section_count_max}섹션 ·{" "}
-            {(activeFormat.char_count_standard[0] / 1000).toFixed(0)}~
-            {(activeFormat.char_count_standard[1] / 1000).toFixed(0)}K자
+            {autoFormat && "예상 형식: "}
+            {activeFormat.icon} {activeFormat.description} · {plan.sections.min}~
+            {plan.sections.max}섹션 · {plan.chars[0].toLocaleString("ko-KR")}~
+            {plan.chars[1].toLocaleString("ko-KR")}자
           </div>
         )}
 

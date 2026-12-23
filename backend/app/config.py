@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     obsidian_vault_path: str = ""
 
     sisyphus_dir: str = ".sisyphus"
+    data_dir: Path = Path("data")
 
     log_level: str = "INFO"
     log_format: str = "text"
@@ -67,10 +68,6 @@ class Settings(BaseSettings):
     @property
     def sisyphus_path(self) -> Path:
         return Path(self.sisyphus_dir)
-
-    @property
-    def data_dir(self) -> Path:
-        return Path("data")
 
 
 settings = Settings()

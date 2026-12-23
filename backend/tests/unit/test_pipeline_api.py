@@ -374,7 +374,7 @@ async def test_start_pipeline_with_mock_service(client: AsyncClient) -> None:
     """mock service로 run_id 추출 로직 (line 67) 및 반환 (line 70) 테스트"""
     mock_service = AsyncMock()
 
-    async def mock_start(article_id, *, auto_gate_one=False, format_id=None):
+    async def mock_start(article_id, *, auto_gate_one=False, format_id=None, length=None):
         yield PipelineEvent(
             event_type="stage_start",
             stage="router",
@@ -408,7 +408,7 @@ async def test_start_pipeline_no_run_id_in_events(client: AsyncClient) -> None:
     """이벤트에 run_id가 없는 경우"""
     mock_service = AsyncMock()
 
-    async def mock_start(article_id, *, auto_gate_one=False, format_id=None):
+    async def mock_start(article_id, *, auto_gate_one=False, format_id=None, length=None):
         yield PipelineEvent(
             event_type="pipeline_error",
             stage="init",

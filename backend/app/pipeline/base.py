@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.models.article import ArticleLength
+
 
 @dataclass
 class StageInput:
@@ -11,6 +13,9 @@ class StageInput:
     slug: str
     topic: str
     format_id: str = "concept"
+    # 사용자가 형식을 직접 골랐으면 Router 가 바꾸지 않는다.
+    format_selected: bool = False
+    length: str = ArticleLength.STANDARD
     data: dict = field(default_factory=dict)
 
 

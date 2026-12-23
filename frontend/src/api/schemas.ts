@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOG_LEVELS } from "../types/settings";
 
 export const ArticleStatusSchema = z.enum([
   "draft",
@@ -72,15 +73,18 @@ export const ValidationReportSchema = z.object({
   summary: ValidationSummarySchema,
 });
 
+const LengthPlanSchema = z.object({
+  chars: z.tuple([z.number(), z.number()]),
+  sections: z.object({ min: z.number(), max: z.number() }),
+});
+
 export const BlogFormatSchema = z.object({
   id: z.string(),
   name: z.string(),
   name_en: z.string(),
   description: z.string(),
   icon: z.string(),
-  section_count_min: z.number(),
-  section_count_max: z.number(),
-  char_count_standard: z.tuple([z.number(), z.number()]),
+  plans: z.object({ standard: LengthPlanSchema, long: LengthPlanSchema }),
 });
 
 export const FormatSuggestionSchema = z.object({
@@ -134,9 +138,25 @@ export const ObsidianSettingsSchema = z.object({
 });
 
 export const GeneralSettingsSchema = z.object({
-  tistory_blog_url: z.string(),
   stage_timeout: z.number(),
   image_generation_enabled: z.boolean(),
   max_images_per_article: z.number(),
-  log_level: z.string(),
+  log_level: z.enum(LOG_LEVELS),
+});
+
+export const ProfileSettingsSchema = z.object({
+  author: z.string(),
+  blog_name: z.string(),
+  blog_url: z.string(),
+  avatar_initials: z.string(),
+});
+
+export const BrandPersonaSchema = z.object({
+  name: z.string(),
+  tone: z.string(),
+  writing_style: z.string(),
+  target_audience: z.string(),
+  vocabulary_level: z.string(),
+  emoji_usage: z.boolean(),
+  first_person: z.string(),
 });

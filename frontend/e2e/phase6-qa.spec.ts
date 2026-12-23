@@ -228,7 +228,7 @@ test.describe("Phase 6 — Publisher Registry & Settings", () => {
     if (res.status() === 200) {
       const body = await res.json();
       expect(body.success).toBe(true);
-      expect(body.data).toHaveProperty("tistory_blog_url");
+      expect(body.data).toHaveProperty("stage_timeout");
     }
   });
 

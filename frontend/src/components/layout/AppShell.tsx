@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
 import { useActiveRun } from "../../stores/pipeline-store";
+import { useProfileStore } from "../../stores/profile-store";
 import { useArticles } from "../../hooks/use-articles";
 import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
 import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
@@ -61,6 +62,14 @@ export function AppShell() {
 
   const { refetch } = useArticles();
   useRestorePipeline();
+
+  const loadProfile = useProfileStore((s) => s.load);
+  useEffect(() => {
+    loadProfile().catch((err: unknown) => {
+      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      addToast({ type: "error", message: `프로필을 불러오지 못했습니다: ${reason}` });
+    });
+  }, [loadProfile, addToast]);
 
   const [contentLoading, setContentLoading] = useState(false);
   const contentFetchId = useRef(0);

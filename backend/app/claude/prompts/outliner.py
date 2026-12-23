@@ -1,31 +1,24 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
 
 from app.claude.prompts.base import PromptTemplate
-
-if TYPE_CHECKING:
-    from app.formats.schema import FormatSpec
+from app.formats.schema import FormatSpec, LengthPlan
 
 
 class OutlinerPrompt(PromptTemplate):
     def render(self, **kwargs: str) -> str:
         format_spec: FormatSpec | None = kwargs.get("format_spec")
-        format_block = self._format_block(format_spec)
+        plan: LengthPlan = kwargs.get("plan") or (format_spec or FormatSpec.fallback()).plan()
+        format_block = self._format_block(format_spec, plan)
         feedback: str | None = kwargs.get("feedback")
         previous_outline = kwargs.get("previous_outline")
 
-        sc = format_spec.structure.section_count if format_spec else None
-        section_min = sc.min if sc else 7
-        section_max = sc.max if sc else 9
-
-        cc = format_spec.structure.char_count if format_spec else None
-        char_min = cc.standard[0] if cc else 6000
-        char_max = cc.standard[1] if cc else 8000
+        section_min, section_max = plan.sections.min, plan.sections.max
+        char_min, char_max = plan.chars
 
         revision_block = ""
         if feedback and previous_outline:
-            import json
             prev_json = json.dumps(previous_outline, ensure_ascii=False, indent=2)
             revision_block = f"""
 [REVISION REQUEST]

@@ -52,7 +52,7 @@ export function TistoryPanel() {
     <div className="sb-panel-info">
       <div className="sb-panel-info-row">
         <span className="sb-panel-info-label">블로그</span>
-        <span>{check?.blog_url ?? "jaylenhan.tistory.com"}</span>
+        <span>{check?.blog_url ?? "설정 → 프로필에서 블로그 주소를 적어 주세요"}</span>
       </div>
       <div className="sb-panel-info-row">
         <span className="sb-panel-info-label">연결 상태</span>

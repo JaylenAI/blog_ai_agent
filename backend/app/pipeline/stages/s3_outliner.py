@@ -49,6 +49,7 @@ class OutlinerStage(Stage):
                     target_audience=meta.get("target_audience", "intermediate"),
                     references=refs_text or "참고자료 없음",
                     format_spec=format_spec,
+                    plan=format_spec.plan(stage_input.length),
                     feedback=feedback,
                     previous_outline=prev_outline,
                 )

@@ -62,7 +62,7 @@ def test_setup_logging_text_format() -> None:
 
         from app.utils.logger import setup_logging
 
-        setup_logging()
+        setup_logging("INFO")
 
     root = logging.getLogger()
     assert len(root.handlers) > 0
@@ -79,7 +79,7 @@ def test_setup_logging_json_format() -> None:
 
         from app.utils.logger import setup_logging
 
-        setup_logging()
+        setup_logging("INFO")
 
     root = logging.getLogger()
     handler = root.handlers[0]

@@ -52,6 +52,9 @@ class PipelineRun(TimestampMixin, Base):
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     error_message: Mapped[str] = mapped_column(Text, default="")
+    auto_gate_one: Mapped[bool] = mapped_column(default=False)
+    # 사용자가 형식을 직접 골랐으면 다시 시도할 때도 Router 가 바꾸지 않는다.
+    format_selected: Mapped[bool] = mapped_column(default=False)
     retry_count: Mapped[int] = mapped_column(default=0)
     duration_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
     stage_durations: Mapped[dict] = mapped_column(JSON, default=dict)

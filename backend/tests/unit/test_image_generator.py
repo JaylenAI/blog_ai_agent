@@ -143,7 +143,6 @@ def mock_fm(tmp_path: Path) -> MagicMock:
 def generator(mock_claude: AsyncMock, mock_fm: MagicMock) -> ImageGenerator:
     with patch("app.images.image_generator.settings") as mock_settings:
         mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
         mock_settings.image_allowed_tools = "Write,Bash"
         return ImageGenerator(mock_claude, mock_fm)
 
@@ -151,7 +150,7 @@ def generator(mock_claude: AsyncMock, mock_fm: MagicMock) -> ImageGenerator:
 async def test_plan_images(
     generator: ImageGenerator, mock_claude: AsyncMock, mock_fm: MagicMock
 ) -> None:
-    result = await generator.plan_images("test-slug", "content", "AI topic")
+    result = await generator.plan_images("test-slug", "content", "AI topic", max_images=4)
 
     assert len(result) == 1
     assert result[0]["filename"] == "arch.svg"
@@ -167,11 +166,10 @@ async def test_plan_images_truncates_to_max(
     }
     with patch("app.images.image_generator.settings") as mock_settings:
         mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 2
         mock_settings.image_allowed_tools = "Write,Bash"
         gen = ImageGenerator(mock_claude, mock_fm)
 
-    result = await gen.plan_images("slug", "content", "topic")
+    result = await gen.plan_images("slug", "content", "topic", max_images=2)
     assert len(result) == 2
 
 
@@ -254,7 +252,7 @@ async def test_generate_all_success(
     svg_content = "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50)
     svg_file.write_text(svg_content, encoding="utf-8")
 
-    results = await generator.generate_all("test-slug", "content", "topic")
+    results = await generator.generate_all("test-slug", "content", "topic", max_images=4)
 
     assert len(results) == 1
     assert results[0]["success"] is True
@@ -267,11 +265,10 @@ async def test_generate_all_empty_plan(
     mock_claude.run_json.return_value = {"images": []}
     with patch("app.images.image_generator.settings") as mock_settings:
         mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
         mock_settings.image_allowed_tools = "Write,Bash"
         gen = ImageGenerator(mock_claude, mock_fm)
 
-    results = await gen.generate_all("slug", "content", "topic")
+    results = await gen.generate_all("slug", "content", "topic", max_images=4)
     assert results == []
 
 
@@ -286,7 +283,6 @@ async def test_generate_all_mixed_results(
     }
     with patch("app.images.image_generator.settings") as mock_settings:
         mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
         mock_settings.image_allowed_tools = "Write,Bash"
         gen = ImageGenerator(mock_claude, mock_fm)
         gen._fm.images_dir = MagicMock(return_value=tmp_path)
@@ -297,7 +293,7 @@ async def test_generate_all_mixed_results(
         encoding="utf-8",
     )
 
-    results = await gen.generate_all("slug", "content", "topic")
+    results = await gen.generate_all("slug", "content", "topic", max_images=4)
 
     assert len(results) == 2
     assert results[0]["success"] is True

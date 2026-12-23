@@ -12,6 +12,7 @@ from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
 from app.services.publish_service import PublishService
+from app.services.user_settings import UserSettings
 from app.utils.file_manager import FileManager
 
 
@@ -62,15 +63,23 @@ async def get_article_or_404(
     return article
 
 
-def get_publish_service(fm: FileManager = Depends(get_file_manager)) -> PublishService:
-    return PublishService(fm)
+def get_user_settings() -> UserSettings:
+    return UserSettings()
+
+
+def get_publish_service(
+    fm: FileManager = Depends(get_file_manager),
+    user_settings: UserSettings = Depends(get_user_settings),
+) -> PublishService:
+    return PublishService(fm, user_settings)
 
 
 async def get_content_service(
     repo: ArticleRepository = Depends(get_article_repo),
     fm: FileManager = Depends(get_file_manager),
+    publish: PublishService = Depends(get_publish_service),
 ) -> ContentService:
-    return ContentService(repo, fm)
+    return ContentService(repo, fm, publish)
 
 
 async def get_pipeline_service(

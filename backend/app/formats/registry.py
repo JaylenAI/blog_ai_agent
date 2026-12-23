@@ -6,11 +6,13 @@ import yaml
 
 from app.exceptions import NotFoundError
 from app.formats.schema import FormatSpec, FormatSuggestion, FormatSummary
+from app.models.article import ArticleLength
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 _DEFINITIONS_DIR = Path(__file__).parent / "definitions"
+DEFAULT_FORMAT = "concept"
 
 
 class FormatRegistry:
@@ -40,8 +42,8 @@ class FormatRegistry:
 
     def get(self, format_id: str) -> FormatSpec:
         if format_id not in self._formats:
-            if "concept" in self._formats:
-                return self._formats["concept"]
+            if DEFAULT_FORMAT in self._formats:
+                return self._formats[DEFAULT_FORMAT]
             raise NotFoundError(f"형식 '{format_id}'를 찾을 수 없습니다")
         return self._formats[format_id]
 
@@ -56,9 +58,7 @@ class FormatRegistry:
                 name_en=f.name_en,
                 description=f.description,
                 icon=f.icon,
-                section_count_min=f.structure.section_count.min,
-                section_count_max=f.structure.section_count.max,
-                char_count_standard=f.structure.char_count.standard,
+                plans={length: f.plan(length) for length in ArticleLength},
             )
             for f in self._formats.values()
         ]
@@ -76,7 +76,7 @@ class FormatRegistry:
         scored.sort(key=lambda x: x[0], reverse=True)
 
         if not scored:
-            default = self._formats.get("concept")
+            default = self._formats.get(DEFAULT_FORMAT)
             if default:
                 scored = [(0.3, default)]
 

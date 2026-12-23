@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
-import { useUIStore } from "../../stores/ui-store";
+import { useProfileStore } from "../../stores/profile-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
 import { isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
@@ -26,7 +26,7 @@ export function Topbar({
     addToast,
   } = useAppStore();
 
-  const workspaceName = useUIStore((s) => s.userProfile.workspaceName);
+  const workspaceName = useProfileStore((s) => s.profile.blog_name);
   const run = useActiveRun();
   const label = runLabel(run);
   const gate = waitingGate(run);

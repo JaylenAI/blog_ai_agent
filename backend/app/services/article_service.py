@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from app.db.repositories.article_repo import ArticleRepository
 from app.models.article import Article, ArticleStatus
 from app.schemas.article import ArticleCreate, ArticleUpdate
+from app.schemas.settings import BatchUpdateRequest
 from app.utils.file_manager import FileManager
 from app.utils.slug import generate_slug
 
@@ -55,6 +56,30 @@ class ArticleService:
             setattr(article, field, value)
 
         return await self._repo.update(article)
+
+    async def batch_update(self, data: BatchUpdateRequest) -> tuple[int, list[int]]:
+        """고친 글 수와 찾지 못한 글 id. 태그는 발행 키트가 읽는 meta.json 에도 적는다."""
+        changes = ArticleUpdate(
+            **data.model_dump(include={"category", "status", "tags"}, exclude_none=True)
+        )
+        updated = 0
+        not_found: list[int] = []
+        for article_id in dict.fromkeys(data.article_ids):
+            article = await self.update(article_id, changes)
+            if article is None:
+                not_found.append(article_id)
+                continue
+            if data.tags is not None:
+                self._write_tags(article.slug, data.tags)
+            updated += 1
+        return updated, not_found
+
+    def _write_tags(self, slug: str, tags: list[str]) -> None:
+        if not self._fm:
+            return
+        meta = self._fm.read_json(slug, "meta.json")
+        if isinstance(meta, dict):
+            self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
 
     async def delete(self, article_id: int) -> bool:
         article = await self._repo.find_by_id(article_id)

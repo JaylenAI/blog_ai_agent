@@ -9,7 +9,8 @@ from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 
 if TYPE_CHECKING:
-    from app.formats.schema import FormatSpec
+    from app.formats.schema import FormatSpec, LengthPlan
+    from app.schemas.settings import BrandPersona
 
 logger = get_logger(__name__)
 
@@ -46,6 +47,8 @@ class SectionWriter:
         seo_keywords: str,
         format_spec: FormatSpec | None,
         full_outline: str,
+        plan: LengthPlan | None = None,
+        persona: BrandPersona | None = None,
     ) -> SectionResult:
         heading = section.get("heading", f"섹션 {section_number}")
         key_points = "\n".join(
@@ -68,6 +71,8 @@ class SectionWriter:
             references=references,
             seo_keywords=seo_keywords,
             format_spec=format_spec,
+            plan=plan,
+            persona=persona,
             full_outline=full_outline,
         )
 

@@ -1,6 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 
+from app.schemas.settings import ObsidianSettings
 from app.utils.file_manager import FileManager
 from app.utils.logger import get_logger
 
@@ -8,9 +9,10 @@ logger = get_logger(__name__)
 
 
 class ObsidianService:
-    def __init__(self, file_manager: FileManager, vault_path: str = "") -> None:
+    def __init__(self, file_manager: FileManager, options: ObsidianSettings) -> None:
         self._fm = file_manager
-        self._vault_path = vault_path
+        self._vault_path = options.vault_path
+        self._tags = options.frontmatter_tags
 
     @property
     def vault_configured(self) -> bool:
@@ -38,26 +40,25 @@ class ObsidianService:
         safe_title = title.replace("/", "-").replace("\\", "-")
         target = vault / f"{safe_title}.md"
 
-        obsidian_content = format_obsidian_note(content, meta)
+        obsidian_content = format_obsidian_note(content, meta, self._tags)
         target.write_text(obsidian_content, encoding="utf-8")
 
         logger.info("Obsidian 저장 완료: %s", target)
         return {"success": True, "path": str(target)}
 
 
-def format_obsidian_note(content: str, meta: dict) -> str:
+def format_obsidian_note(content: str, meta: dict, tags: list[str]) -> str:
     category = meta.get("category", "uncategorized").lower().replace("/", "-")
     title = meta.get("title", "")
     today = datetime.now().strftime("%Y-%m-%d")
 
     keywords = meta.get("seo_keywords", [])
-    keyword_tags = "\n".join(f"  - keyword/{kw}" for kw in keywords[:5])
+    all_tags = [*tags, f"category/{category}", *(f"keyword/{kw}" for kw in keywords[:5])]
+    tag_lines = "\n".join(f"  - {tag}" for tag in all_tags)
 
     frontmatter = f"""---
 tags:
-  - blog/published
-  - category/{category}
-{keyword_tags}
+{tag_lines}
 date: {today}
 title: "{title}"
 status: published

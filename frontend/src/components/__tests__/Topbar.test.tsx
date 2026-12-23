@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Topbar } from "../layout/Topbar";
 import { useArticleStore } from "../../stores/article-store";
+import { useProfileStore } from "../../stores/profile-store";
 import { useUIStore } from "../../stores/ui-store";
 import { cancelRun, retryRun } from "../../services/pipeline/run-actions";
 import { makeArticle, makeEvent, openArticleWithEvents, resetRunStores } from "../../test/run-fixtures";
@@ -49,6 +50,9 @@ describe("Topbar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetRunStores();
+    useProfileStore.setState({
+      profile: { author: "글쓴이", blog_name: "내 블로그", blog_url: "", avatar_initials: "" },
+    });
     useUIStore.setState({
       theme: "light",
       sidebarOpen: true,
@@ -60,7 +64,7 @@ describe("Topbar", () => {
   it("breadcrumb에 '새 글'을 표시한다 (activeArticle이 없을 때)", () => {
     render(<Topbar />);
     expect(screen.getByText("새 글")).toBeInTheDocument();
-    expect(screen.getByText("AI의 정석")).toBeInTheDocument();
+    expect(screen.getByText("내 블로그")).toBeInTheDocument();
     expect(screen.getByText("Drafts")).toBeInTheDocument();
   });
 

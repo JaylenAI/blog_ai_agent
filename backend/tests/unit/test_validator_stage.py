@@ -190,30 +190,45 @@ async def test_validator_combines_rule_and_claude() -> None:
 
 
 def test_check_char_count_pass() -> None:
-    result = _check_char_count("가" * 7000, DEFAULT_SPEC)
+    result = _check_char_count("가" * 7000, DEFAULT_SPEC.plan())
     assert result["passed"] is True
 
 
 def test_check_char_count_too_short() -> None:
-    result = _check_char_count("가" * 100, DEFAULT_SPEC)
+    result = _check_char_count("가" * 100, DEFAULT_SPEC.plan())
     assert result["passed"] is False
 
 
 def test_check_char_count_too_long() -> None:
-    result = _check_char_count("가" * 20000, DEFAULT_SPEC)
+    result = _check_char_count("가" * 20000, DEFAULT_SPEC.plan())
     assert result["passed"] is False
 
 
 def test_check_section_count_pass() -> None:
     content = "\n".join(f"## Section {i}" for i in range(8))
-    result = _check_section_count(content, DEFAULT_SPEC)
+    result = _check_section_count(content, DEFAULT_SPEC.plan())
     assert result["passed"] is True
 
 
 def test_check_section_count_too_few() -> None:
     content = "## Section 1\n## Section 2"
-    result = _check_section_count(content, DEFAULT_SPEC)
+    result = _check_section_count(content, DEFAULT_SPEC.plan())
     assert result["passed"] is False
+
+
+def test_long_articles_are_checked_against_the_long_plan() -> None:
+    standard, long = DEFAULT_SPEC.plan(), DEFAULT_SPEC.plan("long")
+    assert _check_char_count("가" * 7000, long)["passed"] is False
+    assert _check_char_count("가" * 12000, long)["passed"] is True
+    assert _check_char_count("가" * 12000, standard)["passed"] is False
+    ten = "\n".join(f"## {i}. 제목\n### {i}-1. 소제목" for i in range(1, 11))
+    assert _check_section_count(ten, long)["message"] == "10개 섹션"
+
+
+def test_out_of_range_message_says_which_way() -> None:
+    plan = DEFAULT_SPEC.plan()
+    assert _check_char_count("가" * 100, plan)["message"] == "공백 포함 100자 — 모자랍니다"
+    assert _check_char_count("가" * 20000, plan)["message"] == "공백 포함 20,000자 — 넘었습니다"
 
 
 def test_check_intro_section() -> None:

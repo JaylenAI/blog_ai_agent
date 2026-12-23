@@ -3,10 +3,13 @@ import shutil
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from app.config import settings
+from app.dependencies import get_user_settings
 from app.schemas.common import ApiResponse
+from app.services.user_settings import UserSettings
+from app.version import VERSION
 
 router = APIRouter()
 
@@ -18,13 +21,15 @@ async def health_check() -> ApiResponse[dict]:
         data={
             "status": "healthy",
             "timestamp": datetime.now(UTC).isoformat(),
-            "version": "0.1.0",
+            "version": VERSION,
         },
     )
 
 
 @router.get("/health/detailed")
-async def health_detailed() -> ApiResponse[dict]:
+async def health_detailed(
+    user_settings: UserSettings = Depends(get_user_settings),
+) -> ApiResponse[dict]:
     checks: dict[str, dict] = {}
 
     try:
@@ -66,7 +71,7 @@ async def health_detailed() -> ApiResponse[dict]:
         else {"status": "warning", "message": "mmdc 미설치 (다이어그램 렌더링 불가)"}
     )
 
-    vault = settings.obsidian_vault_path
+    vault = user_settings.obsidian.vault_path
     if vault:
         from pathlib import Path
         checks["obsidian_vault"] = (
@@ -77,7 +82,7 @@ async def health_detailed() -> ApiResponse[dict]:
     else:
         checks["obsidian_vault"] = {"status": "disabled", "message": "설정 안 됨"}
 
-    blog_url = settings.tistory_blog_url
+    blog_url = user_settings.profile.blog_url
     if blog_url:
         try:
             async with httpx.AsyncClient(timeout=5) as client:
@@ -105,7 +110,7 @@ async def health_detailed() -> ApiResponse[dict]:
         data={
             "status": overall,
             "timestamp": datetime.now(UTC).isoformat(),
-            "version": "0.1.0",
+            "version": VERSION,
             "checks": checks,
         },
     )

@@ -1,21 +1,17 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from app.claude.prompts.base import PromptTemplate
-
-if TYPE_CHECKING:
-    from app.formats.schema import FormatSpec
+from app.formats.schema import FormatSpec, LengthPlan
+from app.schemas.settings import BrandPersona
 
 
 class GeneratorPrompt(PromptTemplate):
     def render(self, **kwargs: str) -> str:
         format_spec: FormatSpec | None = kwargs.get("format_spec")
-        format_block = self._format_block(format_spec)
+        plan: LengthPlan = kwargs.get("plan") or (format_spec or FormatSpec.fallback()).plan()
+        format_block = self._format_block(format_spec, plan)
 
-        cc = format_spec.structure.char_count if format_spec else None
-        char_min = cc.standard[0] if cc else 6000
-        char_max = cc.standard[1] if cc else 8000
+        char_min, char_max = plan.chars
 
         return f"""[CONTEXT]
 당신은 기술 블로그 자동화 시스템의 Generator 에이전트입니다.
@@ -58,11 +54,10 @@ class GeneratorPrompt(PromptTemplate):
 
     def render_section(self, **kwargs: str) -> str:
         format_spec: FormatSpec | None = kwargs.get("format_spec")
-        format_block = self._format_block(format_spec)
+        plan: LengthPlan = kwargs.get("plan") or (format_spec or FormatSpec.fallback()).plan()
+        format_block = self._format_block(format_spec, plan)
 
-        cc = format_spec.structure.char_count if format_spec else None
-        total_min = cc.standard[0] if cc else 6000
-        total_max = cc.standard[1] if cc else 8000
+        total_min, total_max = plan.chars
         total_sections = int(kwargs.get("total_sections", 8))
         per_section_min = total_min // total_sections
         per_section_max = total_max // total_sections
@@ -92,7 +87,7 @@ class GeneratorPrompt(PromptTemplate):
 - 코드 블록: 언어 명시 (```python 등)
 - 다이어그램: 필요 시 Mermaid 코드 블록
 - SEO 키워드를 자연스럽게 분포
-
+{self._persona_block(kwargs.get("persona"))}
 [TOPIC]
 제목: {kwargs["title"]}
 주제: {kwargs["topic"]}
@@ -121,3 +116,16 @@ Key Points:
 
 마크다운 본문만 출력하세요. JSON이나 다른 형식으로 감싸지 마세요.
 전체 글을 ```markdown ... ``` 같은 코드펜스로 감싸지 마세요. 본문을 바로 시작하세요."""
+
+    def _persona_block(self, persona: BrandPersona | None) -> str:
+        if persona is None:
+            return ""
+        emoji = "필요한 곳에만 사용" if persona.emoji_usage else "본문에 사용하지 않음"
+        return f"""
+[AUTHOR PERSONA — STYLE RULES 와 어긋나면 STYLE RULES 를 따릅니다]
+- 필자: {persona.name} ({persona.writing_style}), 1인칭은 "{persona.first_person}"
+- 말투: {persona.tone}
+- 독자: {persona.target_audience}
+- 용어 수준: {persona.vocabulary_level}
+- 이모지: {emoji}
+"""

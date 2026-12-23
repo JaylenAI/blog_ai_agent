@@ -35,7 +35,11 @@ export const useArticleStore = create<ArticleState>((set) => ({
 
   setActiveArticle: (article) =>
     set({ activeArticle: article, articleContent: null }),
-  setArticles: (articles) => set({ articles }),
+  setArticles: (articles) =>
+    set((s) => ({
+      articles,
+      activeArticle: articles.find((a) => a.id === s.activeArticle?.id) ?? s.activeArticle,
+    })),
   addArticle: (article) =>
     set((s) => ({ articles: [article, ...s.articles] })),
   updateArticle: (article) =>

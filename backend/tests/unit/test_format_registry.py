@@ -208,12 +208,10 @@ class TestSubSchemas:
             name_en="EX",
             description="d",
             icon="i",
-            section_count_min=3,
-            section_count_max=5,
-            char_count_standard=(1000, 2000),
+            plans={"standard": {"chars": (1000, 2000), "sections": {"min": 3, "max": 5}}},
         )
         assert s.id == "x"
-        assert s.char_count_standard == (1000, 2000)
+        assert s.plans["standard"].chars == (1000, 2000)
 
     def test_format_suggestion_fields(self) -> None:
         s = FormatSuggestion(
@@ -391,9 +389,10 @@ class TestFormatRegistryList:
         summaries = registry.list_summaries()
         assert len(summaries) == 2
         s = next(s for s in summaries if s.id == "concept")
-        assert s.section_count_min == 7
-        assert s.section_count_max == 9
-        assert s.char_count_standard == (6000, 8000)
+        assert s.plans["standard"].sections.min == 7
+        assert s.plans["long"].sections.max == 11
+        assert s.plans["standard"].chars == (6000, 8000)
+        assert s.plans["long"].chars == (10000, 13000)
 
     def test_list_summaries_contains_all_fields(
         self, registry: FormatRegistry
