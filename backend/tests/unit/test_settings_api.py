@@ -2,7 +2,6 @@ import json
 import logging
 from collections.abc import Iterator
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from httpx import AsyncClient
@@ -38,24 +37,17 @@ def _write(data_dir: Path, data: object) -> None:
 # --- style-guide ---
 
 
-async def test_get_style_guide_exists(client: AsyncClient) -> None:
-    fake_content = "# Blog Style Guide\n\nrules here"
-    with patch("app.api.v1.settings.STYLE_GUIDE_PATH") as mock_path:
-        mock_path.exists.return_value = True
-        mock_path.read_text.return_value = fake_content
-        response = await client.get("/api/v1/settings/style-guide")
+async def test_get_style_guide(
+    client: AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    guide = tmp_path / "blog-style.md"
+    monkeypatch.setattr(settings, "style_guide_path", guide)
+    missing = await client.get("/api/v1/settings/style-guide")
+    assert missing.status_code == 404
+    assert "스타일 가이드 파일이 없습니다" in missing.json()["error"]
 
-    assert response.status_code == 200
-    assert response.text == fake_content
-
-
-async def test_get_style_guide_not_found(client: AsyncClient) -> None:
-    with patch("app.api.v1.settings.STYLE_GUIDE_PATH") as mock_path:
-        mock_path.exists.return_value = False
-        response = await client.get("/api/v1/settings/style-guide")
-
-    assert response.status_code == 200
-    assert "찾을 수 없습니다" in response.text
+    guide.write_text("# Blog Style Guide", encoding="utf-8")
+    assert (await client.get("/api/v1/settings/style-guide")).text == "# Blog Style Guide"
 
 
 # --- 저장과 읽기 ---
