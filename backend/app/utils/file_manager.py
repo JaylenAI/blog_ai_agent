@@ -69,9 +69,6 @@ class FileManager:
         data = self._read_json(slug, filename)
         return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
-    def read_json(self, slug: str, filename: str) -> Any:
-        return self._read_json(slug, filename)
-
     def _read_json(self, slug: str, filename: str) -> object:
         content = self.read_text(slug, filename)
         return None if content is None else json.loads(content)

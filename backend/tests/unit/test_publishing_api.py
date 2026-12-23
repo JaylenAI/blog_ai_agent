@@ -71,7 +71,7 @@ async def test_edits_reach_the_kit_and_the_html(client: AsyncClient, article: tu
     assert kit["tags"] == ["캐시", "Redis"]
     assert '<meta name="keywords" content="캐시, Redis">' in await _html(client, url)
     meta = {"seo_keywords": ["캐시", "Redis"], "title": "새 제목", "category": "DB"}
-    assert fm.read_json(slug, "meta.json") == meta
+    assert fm.read_object(slug, "meta.json") == meta
 
 
 async def test_kit_without_content(client: AsyncClient, tmp_path: Path) -> None:
