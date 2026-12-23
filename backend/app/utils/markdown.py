@@ -43,6 +43,8 @@ _SECTION_START = re.compile(r"^## ", re.MULTILINE)
 _IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(([^)\s]+)[^)]*\)")
 _LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 _TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+# "2. ", "2-1. ", "2.1 " 처럼 제목 앞에 붙는 번호
+_LEADING_NUMBER = re.compile(r"^\d+(?:[.-]\d+)*\.?\s*")
 _LINE_BREAKS = re.compile(r"\s*\n\s*")
 
 
@@ -89,6 +91,11 @@ def section_heading(section: str) -> str:
     """섹션의 H2 제목 줄."""
     match = _SECTION_START.search(section)
     return section[match.start() :].splitlines()[0].strip() if match else ""
+
+
+def without_number(heading: str) -> str:
+    """번호를 뗀 제목."""
+    return _LEADING_NUMBER.sub("", heading)
 
 
 def code_blocks(text: str) -> list[str]:

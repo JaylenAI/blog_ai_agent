@@ -1,6 +1,7 @@
 from app.publishers import html_converter
 from app.publishers.html_converter import markdown_to_html
 from app.publishers.page_head import MAX_DESCRIPTION, MIN_DESCRIPTION, describe
+from app.utils.markdown import reading_length
 
 
 def convert_for_tistory(content: str, meta: dict) -> str:
@@ -115,7 +116,7 @@ def test_convert_for_tistory_json_ld() -> None:
     assert '"headline": "JSON-LD 테스트"' in html
     assert '"keywords": "RAG, 검색"' in html
     assert '"articleSection": "AI/LLM"' in html
-    assert '"wordCount": 3' in html
+    assert f'"wordCount": {reading_length(content)},' in html
 
 
 def test_description_is_taken_from_the_opening() -> None:

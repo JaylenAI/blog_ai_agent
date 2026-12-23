@@ -96,7 +96,7 @@ async def test_missing_cli_is_not_an_error(
 
 
 async def test_render_diagrams_draws_only_what_is_missing(tmp_path: Path) -> None:
-    done, missing = DiagramSource("1", "graph TD"), DiagramSource("2", "graph LR")
+    done, missing = DiagramSource("1", "graph TD", ""), DiagramSource("2", "graph LR", "")
     (tmp_path / f"{done.key}.png").write_bytes(b"png")
 
     with patch("app.images.mermaid_renderer.render_mermaid", return_value=True) as draw:
@@ -108,4 +108,4 @@ async def test_render_diagrams_draws_only_what_is_missing(tmp_path: Path) -> Non
 
 async def test_render_diagrams_counts_failures_out(tmp_path: Path) -> None:
     with patch("app.images.mermaid_renderer.render_mermaid", return_value=False):
-        assert await render_diagrams([DiagramSource("1", "graph")], tmp_path) == 0
+        assert await render_diagrams([DiagramSource("1", "graph", "")], tmp_path) == 0

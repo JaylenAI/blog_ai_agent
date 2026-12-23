@@ -7,6 +7,7 @@ from app.utils.markdown import (
     split_lead,
     split_sections,
     strip_wrapping_code_fence,
+    without_number,
 )
 
 
@@ -87,3 +88,8 @@ def test_reading_length_counts_only_what_people_read() -> None:
     assert reading_length("## 제목\n\n본문 [문서](https://example.com/very/long) 끝") == 13
     assert reading_length("앞\n\n![그림](images/a.svg)\n\n```python\nx = 1\n```\n\n뒤") == 3
     assert reading_length("<table>\n  <tr><td>값</td><td>a < b</td></tr>\n</table>") == 6
+
+
+def test_number_in_front_of_a_heading_is_removed() -> None:
+    headings = ["2. 구조", "2-1. 구조", "2.1 구조", "구조"]
+    assert {without_number(heading) for heading in headings} == {"구조"}

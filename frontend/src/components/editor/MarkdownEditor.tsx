@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { EDITOR_SPLIT_MIN_WIDTH } from "../../constants/layout";
 import { useElementWidth } from "../../hooks/use-element-size";
+import { readingLength } from "../../services/reading-length";
 import { Segmented, type SegmentedOption } from "../common/Segmented";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "./LazyMarkdownRenderer";
 
@@ -38,7 +39,7 @@ export function MarkdownEditor({ value, onChange, articleId }: MarkdownEditorPro
           value={view}
           onChange={setChosen}
         />
-        <span className="md-editor-chars">{value.replace(/\s/g, "").length.toLocaleString()}자</span>
+        <span className="md-editor-chars">{readingLength(preview).toLocaleString()}자</span>
       </div>
       <div className="md-editor-panes">
         {/* 미리보기로 바꿔도 되돌리기 기록과 커서 자리가 남도록 숨기기만 한다. */}

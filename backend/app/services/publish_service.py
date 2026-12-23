@@ -196,7 +196,7 @@ class PublishService:
         if diagram is None or not self._fm.drawing_path(slug, diagram.key).is_file():
             return None
         src = f"{_DRAWING_PREFIX}{diagram.key}"
-        return f'<figure><img src="{src}" alt="{escape(diagram.name)}" loading="lazy"></figure>'
+        return f'<figure><img src="{src}" alt="{escape(diagram.alt)}" loading="lazy"></figure>'
 
     def _image_source(self, slug: str, src: str, mode: ImageMode) -> str | None:
         if src.startswith(("http://", "https://", "data:")):
