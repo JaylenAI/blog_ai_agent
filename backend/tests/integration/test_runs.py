@@ -147,7 +147,8 @@ async def test_run_list_is_paged_and_filtered(app: RunningApp) -> None:
     assert await listed(kind="validation") == ([], 0)
 
     newest = (await app.get("/pipeline/runs"))["items"][0]
-    assert newest["article_title"] == "주제 1"
+    article = await app.get(f"/articles/{newest['article_id']}")
+    assert newest["article_title"] == article["title"]
     assert await listed(article_id=newest["article_id"]) == (runs[1:], 1)
 
 
