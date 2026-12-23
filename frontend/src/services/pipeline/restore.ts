@@ -9,8 +9,19 @@ import { applyRunEffects } from "./run-effects";
 import { fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
 import { isFollowing, resumeListening } from "./run-stream";
 
+const restoring = new Map<number, Promise<void>>();
+
 /** 저장된 진행 기록으로 글의 실행 상태를 되살리고, 아직 도는 중이면 이어 듣는다. */
-async function restoreRun({ id, article_id: articleId }: PipelineRun): Promise<void> {
+function restoreRun(run: PipelineRun): Promise<void> {
+  // 첫 화면에서는 「도는 실행」 과 「연 글의 실행」 을 함께 되살린다. 같은 실행을 두 번 듣지 않는다.
+  const already = restoring.get(run.id);
+  if (already) return already;
+  const work = rebuild(run).finally(() => restoring.delete(run.id));
+  restoring.set(run.id, work);
+  return work;
+}
+
+async function rebuild({ id, article_id: articleId }: PipelineRun): Promise<void> {
   const { data: log } = await api.pipeline.getLog(id);
   if (!log || isFollowing(articleId)) return;
 
@@ -47,21 +58,18 @@ export async function restoreArticleRun(articleId: number): Promise<void> {
   await restoreRun(latest);
 }
 
-/** 새로고침 뒤 돌고 있거나 검수를 기다리는 실행을 모두 되살리고, 가장 최근 글을 연다. */
-export async function restoreActiveRuns(): Promise<void> {
+/** 돌고 있거나 검수를 기다리는 실행을 모두 되살린다. 최근 것이 앞에 온다. */
+export async function restoreActiveRuns(): Promise<readonly PipelineRun[]> {
   const { data } = await api.pipeline.getActiveRuns();
   const runs = data?.filter((run) => run.kind === "article") ?? [];
   await Promise.all(runs.map(restoreRun));
+  return runs;
+}
 
-  const latest = runs[0];
-  if (!latest) return;
-  const articleId = latest.article_id;
-  const { data: article } = await api.articles.get(articleId);
-  if (!article) return;
-  const { setActiveArticle, openGateModal } = useArticleStore.getState();
-  setActiveArticle(article);
-
-  const state = usePipelineStore.getState().runs[articleId];
-  const gate = state ? waitingGate(state) : null;
-  if (gate) openGateModal({ gate, runId: latest.id, articleId });
+/** 그 글이 검수를 기다리고 있으면 검수 창을 연다. */
+export function openWaitingGate(articleId: number): void {
+  const run = usePipelineStore.getState().runs[articleId];
+  const gate = run ? waitingGate(run) : null;
+  if (!run || gate === null || run.runId === null) return;
+  useArticleStore.getState().openGateModal({ gate, runId: run.runId, articleId });
 }
