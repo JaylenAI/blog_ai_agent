@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from app.claude.prompts.base import PromptTemplate
 from app.formats.schema import FormatSpec, LengthPlan
-from app.schemas.settings import BrandPersona
 
 
 class GeneratorPrompt(PromptTemplate):
@@ -116,16 +115,3 @@ Key Points:
 
 마크다운 본문만 출력하세요. JSON이나 다른 형식으로 감싸지 마세요.
 전체 글을 ```markdown ... ``` 같은 코드펜스로 감싸지 마세요. 본문을 바로 시작하세요."""
-
-    def _persona_block(self, persona: BrandPersona | None) -> str:
-        if persona is None:
-            return ""
-        emoji = "필요한 곳에만 사용" if persona.emoji_usage else "본문에 사용하지 않음"
-        return f"""
-[AUTHOR PERSONA — STYLE RULES 와 어긋나면 STYLE RULES 를 따릅니다]
-- 필자: {persona.name} ({persona.writing_style}), 1인칭은 "{persona.first_person}"
-- 말투: {persona.tone}
-- 독자: {persona.target_audience}
-- 용어 수준: {persona.vocabulary_level}
-- 이모지: {emoji}
-"""

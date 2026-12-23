@@ -139,6 +139,8 @@ async def app(
 ) -> AsyncGenerator[RunningApp, None]:
     monkeypatch.setattr(settings, "sisyphus_dir", str(tmp_path / "sisyphus"))
     monkeypatch.setattr(settings, "obsidian_vault_path", "")
+    # 가짜 본문은 늘 기준에 못 미친다. 고쳐 쓰기를 보는 시험만 켠다.
+    monkeypatch.setattr(settings, "max_rewrites", 0)
     api = create_app()
     api.state.runs = runs = RunManager(sessions)
     async with AsyncClient(transport=ASGITransport(app=api), base_url="http://test") as client:

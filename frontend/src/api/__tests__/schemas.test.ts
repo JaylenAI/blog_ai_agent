@@ -177,8 +177,18 @@ describe("ValidationSchemas", () => {
         score: 1,
         by_category: { seo: { total: 1, passed: 1 } },
       },
+      rewrite: {
+        attempts: 1,
+        score_before: 0.8,
+        score_after: 0.96,
+        sections: [2],
+        kept_reason: "",
+      },
     };
-    expect(ValidationReportSchema.parse(result).validations).toHaveLength(1);
+    const report = ValidationReportSchema.parse(result);
+    expect(report.validations).toHaveLength(1);
+    expect(report.rewrite?.sections).toEqual([2]);
+    expect(ValidationReportSchema.parse({ ...result, rewrite: null }).rewrite).toBeNull();
   });
 });
 
@@ -280,6 +290,7 @@ describe("GeneralSettingsSchema", () => {
       stage_timeout: 600,
       image_generation_enabled: true,
       max_images_per_article: 10,
+      max_rewrites: 2,
       log_level: "INFO",
     };
     expect(GeneralSettingsSchema.parse(s).stage_timeout).toBe(600);

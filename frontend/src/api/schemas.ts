@@ -77,9 +77,18 @@ export const ValidationSummarySchema = z.object({
   ),
 });
 
+export const RewriteSummarySchema = z.object({
+  attempts: z.number(),
+  score_before: z.number(),
+  score_after: z.number(),
+  sections: z.array(z.number()),
+  kept_reason: z.string(),
+});
+
 export const ValidationReportSchema = z.object({
   validations: z.array(ValidationItemSchema),
   summary: ValidationSummarySchema,
+  rewrite: RewriteSummarySchema.nullable(),
 });
 
 const LengthPlanSchema = z.object({
@@ -150,6 +159,7 @@ export const GeneralSettingsSchema = z.object({
   stage_timeout: z.number(),
   image_generation_enabled: z.boolean(),
   max_images_per_article: z.number(),
+  max_rewrites: z.number(),
   log_level: z.enum(LOG_LEVELS),
 });
 

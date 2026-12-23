@@ -38,6 +38,14 @@ export function GeneralForm() {
             min={0}
             max={10}
           />
+          <NumberField
+            label="자동 고쳐 쓰기 횟수"
+            hint="검증 통과율이 기준에 못 미치면 걸린 섹션만 고쳐 쓰고 다시 검증합니다. 0이면 끕니다"
+            value={general.max_rewrites}
+            onChange={(max_rewrites) => change({ max_rewrites })}
+            min={0}
+            max={2}
+          />
           <SelectField
             label="서버 로그 수준"
             hint="저장하면 바로 적용됩니다"

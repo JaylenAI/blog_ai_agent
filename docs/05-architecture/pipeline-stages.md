@@ -412,7 +412,8 @@ references/agentic-rag/
 
 **3단계: Reflection (위반 시)**
 
-위반 항목 발견 → 해당 섹션만 재작성 → 재검증. 최대 2회 반복.
+통과율이 95%보다 낮으면 걸린 섹션만 고쳐 쓰고 다시 검증한다. 최대 2회이고, 통과율이 오르지 않으면
+원문을 둔다. 자세한 흐름은 [validator-design.md](validator-design.md) 를 본다.
 
 ### 출력 (`07_critique.json`)
 

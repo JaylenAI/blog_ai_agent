@@ -2,6 +2,7 @@ import { loadValidations } from "../../services/pipeline/validations";
 import { useValidation } from "../../stores/pipeline-store";
 import { ErrorState } from "../common/ErrorState";
 import { LoadingSpinner } from "../common/LoadingSpinner";
+import { RewriteNote } from "../validation/RewriteNote";
 import { ValidationRow } from "../validation/ValidationRow";
 import { ValidationStats } from "../validation/ValidationStats";
 
@@ -29,6 +30,7 @@ export function GateValidation({ articleId }: { articleId: number }) {
   return (
     <section className="vl-section" aria-label="검증 결과">
       <ValidationStats summary={state.report.summary} />
+      <RewriteNote rewrite={state.report.rewrite} />
       {failed.length > 0 && (
         <div className="vl-section-title">
           확인이 필요한 항목 <span className="pill">{failed.length}건</span>

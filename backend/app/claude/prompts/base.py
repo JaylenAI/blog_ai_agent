@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec, LengthPlan
+    from app.schemas.settings import BrandPersona
 
 
 class PromptTemplate(ABC):
@@ -32,4 +33,17 @@ class PromptTemplate(ABC):
 - 마무리 스타일: {format_spec.structure.closing_style}
 - 표(HTML <table>): 최소 {format_spec.elements.tables_min}개
 - 코드 블록: {format_spec.elements.code_blocks[0]}~{format_spec.elements.code_blocks[1]}개
+"""
+
+    def _persona_block(self, persona: BrandPersona | None) -> str:
+        if persona is None:
+            return ""
+        emoji = "필요한 곳에만 사용" if persona.emoji_usage else "본문에 사용하지 않음"
+        return f"""
+[AUTHOR PERSONA — STYLE RULES 와 어긋나면 STYLE RULES 를 따릅니다]
+- 필자: {persona.name} ({persona.writing_style}), 1인칭은 "{persona.first_person}"
+- 말투: {persona.tone}
+- 독자: {persona.target_audience}
+- 용어 수준: {persona.vocabulary_level}
+- 이모지: {emoji}
 """

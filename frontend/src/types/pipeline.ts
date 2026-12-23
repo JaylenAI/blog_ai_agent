@@ -41,6 +41,18 @@ export interface ValidationItem {
 export interface ValidationReport {
   validations: ValidationItem[];
   summary: ValidationSummary;
+  /** 기준에 못 미쳐 스스로 고쳐 쓴 기록. 고쳐 쓰지 않았으면 null. */
+  rewrite: RewriteSummary | null;
+}
+
+export interface RewriteSummary {
+  attempts: number;
+  score_before: number;
+  score_after: number;
+  /** 바뀐 섹션의 번호(1부터) */
+  sections: number[];
+  /** 원문을 그대로 두었다면 그 이유 */
+  kept_reason: string;
 }
 
 export interface ValidationSummary {

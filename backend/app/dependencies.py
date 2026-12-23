@@ -95,8 +95,10 @@ async def get_content_service(
     return ContentService(repo, fm, publish)
 
 
-async def get_pipeline_service(db: DbSession) -> PipelineService:
-    return PipelineService(db)
+async def get_pipeline_service(
+    db: DbSession, fm: FileManager = Depends(get_file_manager)
+) -> PipelineService:
+    return PipelineService(db, fm)
 
 
 def get_run_manager(request: Request) -> RunManager:

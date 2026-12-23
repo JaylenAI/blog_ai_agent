@@ -37,10 +37,16 @@ class OraclePrompt(PromptTemplate):
       "item": "기준명",
       "passed": true|false,
       "score": 0.0~1.0,
-      "message": "구체적 평가 근거 한 줄"
+      "message": "구체적 평가 근거 한 줄",
+      "sections": [2, 5]
     }}
   ]
 }}
+- sections: passed 가 false 일 때 고쳐야 할 섹션의 번호. 글 전체의 문제면 빈 배열
+- message: passed 가 false 면 무엇을 어떻게 고쳐야 하는지 구체적으로 적습니다
+
+[SECTION NUMBERS]
+{kwargs["section_numbers"]}
 
 [SEO KEYWORDS]
 {kwargs.get("seo_keywords", "없음")}

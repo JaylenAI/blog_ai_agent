@@ -1,6 +1,8 @@
 import { useActiveRun, useValidation } from "../../stores/pipeline-store";
 import { useAppStore } from "../../stores/app-store";
 import { Icons } from "../common/Icons";
+import { ProgressLine } from "../common/ProgressLine";
+import { RewriteProgressLine } from "../validation/RewriteProgressLine";
 import { ValidationStats } from "../validation/ValidationStats";
 import { PIPELINE_STAGES, type StageKey } from "../../constants/pipeline-stages";
 import { isBusy, waitingGate } from "../../services/pipeline/run-state";
@@ -88,49 +90,13 @@ function EventLog() {
 
 function GenerateProgress() {
   const { sectionProgress: progress } = useActiveRun();
-
   if (!progress || progress.totalSections === 0) return null;
-
-  const pct = Math.round(
-    (progress.completedSections / progress.totalSections) * 100,
-  );
-
-  return (
-    <div style={{ marginTop: 4 }}>
-      <div className="pl-meta">
-        {progress.status === "writing" ? (
-          <span>
-            섹션 {progress.currentSection}/{progress.totalSections} 작성 중
-            {progress.currentHeading && ` · ${progress.currentHeading}`}
-          </span>
-        ) : (
-          <span>
-            섹션 {progress.completedSections}/{progress.totalSections} 완료
-            {progress.currentHeading && ` · ${progress.currentHeading}`}
-          </span>
-        )}
-      </div>
-      <div
-        style={{
-          marginTop: 4,
-          height: 4,
-          borderRadius: 2,
-          background: "var(--bg-tertiary, #2a2a2a)",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            width: `${pct}%`,
-            height: "100%",
-            borderRadius: 2,
-            background: "var(--accent, #60a5fa)",
-            transition: "width 0.3s ease",
-          }}
-        />
-      </div>
-    </div>
-  );
+  const heading = progress.currentHeading && ` · ${progress.currentHeading}`;
+  const text =
+    progress.status === "writing"
+      ? `섹션 ${progress.currentSection}/${progress.totalSections} 작성 중${heading}`
+      : `섹션 ${progress.completedSections}/${progress.totalSections} 완료${heading}`;
+  return <ProgressLine text={text} done={progress.completedSections} total={progress.totalSections} />;
 }
 
 export function PipelineTab() {
@@ -239,6 +205,12 @@ export function PipelineTab() {
                   style={{ display: "block" }}
                 >
                   <GenerateProgress />
+                </div>
+              )}
+
+              {state === "active" && p.key === "validator" && run.rewrite && (
+                <div className="pl-detail" style={{ display: "block" }}>
+                  <RewriteProgressLine rewrite={run.rewrite} />
                 </div>
               )}
 

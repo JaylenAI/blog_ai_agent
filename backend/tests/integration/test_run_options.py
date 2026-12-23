@@ -6,7 +6,11 @@ from app.services.user_settings import UserSettings
 from .conftest import FakeCli, RunningApp
 
 GENERAL = GeneralSettings(
-    stage_timeout=600, image_generation_enabled=False, max_images_per_article=4, log_level="INFO"
+    stage_timeout=600,
+    image_generation_enabled=False,
+    max_images_per_article=4,
+    max_rewrites=0,
+    log_level="INFO",
 )
 LONG_CHARS = {"concept": "10,000~13,000자", "tutorial": "12,000~15,000자"}
 
