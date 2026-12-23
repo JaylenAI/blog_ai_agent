@@ -1,5 +1,5 @@
 import { useActiveRun, useValidation } from "../../stores/pipeline-store";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
 import { Icons } from "../common/Icons";
 import { ProgressLine } from "../common/ProgressLine";
 import { RewriteProgressLine } from "../validation/RewriteProgressLine";
@@ -79,9 +79,9 @@ function GenerateProgress() {
 
 export function PipelineTab() {
   const run = useActiveRun();
-  const articleId = useAppStore((s) => s.activeArticle?.id);
-  const openGateModal = useAppStore((s) => s.openGateModal);
-  const gateModal = useAppStore((s) => s.gateModal);
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const openGateModal = useArticleStore((s) => s.openGateModal);
+  const gateModal = useArticleStore((s) => s.gateModal);
   const pendingGate = waitingGate(run);
   const { runId } = run;
   const report = useValidation(articleId)?.report;

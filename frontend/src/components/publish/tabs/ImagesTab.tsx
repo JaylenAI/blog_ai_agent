@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { reasonOf } from "../../../api/errors";
 import { errorMessageOf } from "../../../api/http";
-import { useAppStore } from "../../../stores/app-store";
+import { useToastStore } from "../../../stores/toast-store";
 import type { PublishKit, PublishKitDiagram, PublishKitImage } from "../../../types/publish";
 import { Icons } from "../../common/Icons";
 import type { CopyText } from "../copy-text";
@@ -14,7 +14,7 @@ function pngName(name: string): string {
 }
 
 export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyText }) {
-  const addToast = useAppStore((s) => s.addToast);
+  const addToast = useToastStore((s) => s.addToast);
 
   const download = useCallback<Download>(
     async (url, name) => {

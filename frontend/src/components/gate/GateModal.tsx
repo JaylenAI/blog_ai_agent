@@ -4,7 +4,7 @@ import { usePublishChecklist } from "../../hooks/use-publish-checklist";
 import { approveGate, rejectGate, reviseOutline } from "../../services/pipeline/run-actions";
 import { isBusy } from "../../services/pipeline/run-state";
 import { useActiveRun } from "../../stores/pipeline-store";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
 import { OutlinePreview } from "./OutlinePreview";
 import { ContentPreview } from "./ContentPreview";
 import { GateValidation } from "./GateValidation";
@@ -20,7 +20,7 @@ interface GateModalProps {
 
 export function GateModal({ gate, runId, articleId, onClose }: GateModalProps) {
   const isRunning = isBusy(useActiveRun());
-  const closeGateModal = useAppStore((s) => s.closeGateModal);
+  const closeGateModal = useArticleStore((s) => s.closeGateModal);
   const checklist = usePublishChecklist(runId);
   const [feedback, setFeedback] = useState("");
   const [showFeedback, setShowFeedback] = useState(false);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { api } from "../../api/client";
 import type { ReferenceItem } from "../../types/publish";
@@ -17,7 +17,7 @@ function safeHostname(url: string): string {
 }
 
 export function ReferencesTab() {
-  const selectedArticleId = useAppStore((s) => s.activeArticle?.id);
+  const selectedArticleId = useArticleStore((s) => s.activeArticle?.id);
   const { events } = useActiveRun();
   const [savedReferences, setSavedReferences] = useState<readonly ReferenceItem[]>(NO_REFERENCES);
   const [loading, setLoading] = useState(false);

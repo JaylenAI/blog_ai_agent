@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { reasonOf } from "../../api/errors";
 import { reloadContent } from "../../services/pipeline/run-effects";
-import { useAppStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
 import { ErrorState } from "../common/ErrorState";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../editor/LazyMarkdownRenderer";
 
 export function ContentPreview() {
-  const content = useAppStore((s) => s.articleContent);
-  const articleId = useAppStore((s) => s.activeArticle?.id);
+  const content = useArticleStore((s) => s.articleContent);
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
   const [failure, setFailure] = useState<string | null>(null);
 
   const load = useCallback(() => {

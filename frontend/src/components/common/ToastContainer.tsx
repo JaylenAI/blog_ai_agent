@@ -1,11 +1,11 @@
 import { useEffect } from "react";
-import { useAppStore } from "../../stores/app-store";
+import { useToastStore } from "../../stores/toast-store";
 import { TOAST } from "../../constants/ui";
 import { Icons } from "./Icons";
 
 export function ToastContainer() {
-  const toasts = useAppStore((s) => s.toasts);
-  const removeToast = useAppStore((s) => s.removeToast);
+  const toasts = useToastStore((s) => s.toasts);
+  const removeToast = useToastStore((s) => s.removeToast);
 
   useEffect(() => {
     if (toasts.length === 0) return;

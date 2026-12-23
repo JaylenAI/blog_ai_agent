@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePublishKit } from "../../hooks/use-publish-kit";
-import { useAppStore } from "../../stores/app-store";
+import { useToastStore } from "../../stores/toast-store";
 import type { PublishKit } from "../../types/publish";
 import { Icons } from "../common/Icons";
 import type { CopyText } from "./copy-text";
@@ -44,7 +44,7 @@ interface Props {
 export function PublishKitModal({ articleId, onClose }: Props) {
   const { kit, error, drawingsReady, failedDrawings, applyArticle } = usePublishKit(articleId);
   const [tab, setTab] = useState<Tab>("markdown");
-  const addToast = useAppStore((s) => s.addToast);
+  const addToast = useToastStore((s) => s.addToast);
 
   const copyText = useCallback<CopyText>(
     async (text, label) => {

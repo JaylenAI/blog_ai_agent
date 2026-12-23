@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Article } from "../../types/article";
 import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
-import { useAppStore, useArticleStore } from "../../stores/app-store";
+import { useArticleStore } from "../../stores/article-store";
+import { useToastStore } from "../../stores/toast-store";
+import { useUIStore } from "../../stores/ui-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import type { StageKey } from "../../constants/pipeline-stages";
 import { outlineOf, runLabel, type OutlineSection } from "../../services/pipeline/run-state";
@@ -18,12 +20,12 @@ const EARLY_STAGES: ReadonlySet<StageKey> = new Set(["router", "researcher", "ou
 
 export function Editor({ article }: EditorProps) {
   const run = useActiveRun();
-  const articleContent = useAppStore((s) => s.articleContent);
-  const editDraft = useAppStore((s) => s.editDrafts[article.id]);
-  const setEditDraft = useAppStore((s) => s.setEditDraft);
-  const discardEditDraft = useAppStore((s) => s.discardEditDraft);
-  const setArticleContent = useAppStore((s) => s.setArticleContent);
-  const addToast = useAppStore((s) => s.addToast);
+  const articleContent = useArticleStore((s) => s.articleContent);
+  const editDraft = useUIStore((s) => s.editDrafts[article.id]);
+  const setEditDraft = useUIStore((s) => s.setEditDraft);
+  const discardEditDraft = useUIStore((s) => s.discardEditDraft);
+  const setArticleContent = useArticleStore((s) => s.setArticleContent);
+  const addToast = useToastStore((s) => s.addToast);
   const { sectionProgress } = run;
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
