@@ -198,7 +198,7 @@ describe("PublishKitModal", () => {
 
   it("shows loading state initially", () => {
     render(<PublishKitModal articleId={1} onClose={mockOnClose} />);
-    expect(screen.getByText("불러오는 중...")).toBeInTheDocument();
+    expect(screen.getByText("발행에 쓸 내용을 불러오는 중...")).toBeInTheDocument();
   });
 
   it("shows published status in meta tab", async () => {
