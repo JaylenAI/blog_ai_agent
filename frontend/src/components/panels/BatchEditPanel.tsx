@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { api } from "../../api/client";
+import { useArticles } from "../../hooks/use-articles";
 import { useAppStore } from "../../stores/app-store";
+import type { BatchUpdateRequest } from "../../types/settings";
 
 export function BatchEditPanel() {
   const articles = useAppStore((s) => s.articles);
   const addToast = useAppStore((s) => s.addToast);
+  const { refetch } = useArticles();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState("");
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const hasChange = Boolean(category.trim() || tags.trim() || status);
 
   const toggleSelect = (id: number) => {
     const next = new Set(selected);
@@ -27,35 +32,26 @@ export function BatchEditPanel() {
   };
 
   const handleApply = async () => {
-    if (selected.size === 0) return;
     setSaving(true);
     try {
-      const data: {
-        article_ids: number[];
-        category?: string;
-        tags?: string[];
-        status?: string;
-      } = {
-        article_ids: [...selected],
-      };
-      if (category) data.category = category;
-      if (tags)
-        data.tags = tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean);
-      if (status) data.status = status;
+      const request: BatchUpdateRequest = { article_ids: [...selected] };
+      if (category.trim()) request.category = category.trim();
+      if (tags.trim()) request.tags = tags.split(",").map((t) => t.trim()).filter(Boolean);
+      if (status) request.status = status;
 
-      const res = await api.settings.batchUpdate(data);
-      if (res.success) {
-        addToast({
-          type: "success",
-          message: `${res.data?.updated ?? 0}개 아티클 업데이트 완료`,
-        });
-        setSelected(new Set());
-      }
-    } catch {
-      addToast({ type: "error", message: "일괄 업데이트 실패" });
+      const { data } = await api.settings.batchUpdate(request);
+      const missing = data?.not_found.length ?? 0;
+      addToast({
+        type: missing > 0 ? "info" : "success",
+        message:
+          `글 ${data?.updated ?? 0}개를 고쳤습니다` +
+          (missing > 0 ? `. ${missing}개는 이미 지워져 고치지 못했습니다` : ""),
+      });
+      setSelected(new Set());
+      await refetch();
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+      addToast({ type: "error", message: `일괄 편집 실패: ${reason}` });
     } finally {
       setSaving(false);
     }
@@ -129,7 +125,7 @@ export function BatchEditPanel() {
           <button
             className="settings-save"
             onClick={handleApply}
-            disabled={saving}
+            disabled={saving || !hasChange}
           >
             {saving ? "적용 중..." : `${selected.size}개 아티클에 적용`}
           </button>
