@@ -3,7 +3,7 @@ from __future__ import annotations
 import enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, Enum, Float, ForeignKey, String, Text
+from sqlalchemy import Boolean, Enum, Float, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -24,6 +24,7 @@ class ValidationCategory(enum.StrEnum):
 
 class Validation(TimestampMixin, Base):
     __tablename__ = "validations"
+    __table_args__ = (Index("ix_validations_pipeline_run_id", "pipeline_run_id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     pipeline_run_id: Mapped[int] = mapped_column(ForeignKey("pipeline_runs.id"))

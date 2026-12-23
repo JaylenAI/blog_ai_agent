@@ -29,6 +29,10 @@ line-length = 100
 select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
 ignore = ["B008", "UP046"]
 
+[tool.ruff.lint.isort]
+# 마이그레이션 폴더 이름이 alembic 이라 내 코드로 오해한다.
+known-third-party = ["alembic"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     frontend_port: int = 5173
 
     database_url: str = "sqlite+aiosqlite:///./data/blog.db"
+    database_backups: int = 5
 
     claude_code_path: str = "claude"
 
