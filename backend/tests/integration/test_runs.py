@@ -132,10 +132,32 @@ async def test_run_list_has_a_size_limit(app: RunningApp, limit: int) -> None:
     assert response.status_code == 422
 
 
-async def test_run_list_is_newest_first(app: RunningApp) -> None:
+async def test_run_list_is_paged_and_filtered(app: RunningApp) -> None:
     runs = [(await app.start(await app.article(f"주제 {n}")))["data"]["run_id"] for n in range(2)]
-    listed = await app.get("/pipeline/runs")
-    assert [run["id"] for run in listed] == runs[::-1]
-    assert [run["id"] for run in await app.get("/pipeline/runs?limit=1&offset=1")] == runs[:1]
-    mine = await app.get(f"/pipeline/runs?article_id={listed[0]['article_id']}")
-    assert [run["id"] for run in mine] == runs[1:]
+
+    async def listed(**query: object) -> tuple[list[int], int]:
+        found = (await app.client.get(f"{API}/pipeline/runs", params=query)).json()["data"]
+        return [run["id"] for run in found["items"]], found["total"]
+
+    assert await listed() == (runs[::-1], 2)
+    assert await listed(limit=1, page=2) == (runs[:1], 2)
+    assert await listed(page=9) == ([], 2)
+    assert await listed(status=["paused", "failed"]) == (runs[::-1], 2)
+    assert await listed(status="completed") == ([], 0)
+    assert await listed(kind="validation") == ([], 0)
+
+    newest = (await app.get("/pipeline/runs"))["items"][0]
+    assert newest["article_title"] == "주제 1"
+    assert await listed(article_id=newest["article_id"]) == (runs[1:], 1)
+
+
+async def test_only_the_latest_stopped_run_is_resumable(app: RunningApp) -> None:
+    article_id = await app.article()
+    for _ in range(2):
+        run_id = (await app.start(article_id))["data"]["run_id"]
+        waiting = (await app.get("/pipeline/runs"))["items"]
+        assert waiting[0]["resumable"] is False
+        await app.client.post(f"{API}/pipeline/runs/{run_id}/reject")
+
+    stopped = (await app.get("/pipeline/runs"))["items"]
+    assert [run["resumable"] for run in stopped] == [True, False]

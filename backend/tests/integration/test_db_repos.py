@@ -60,34 +60,12 @@ async def test_article_counts_by_status(db_session: AsyncSession) -> None:
     }
 
 
-async def test_article_find_all_pagination(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    for i in range(5):
-        await repo.create(Article(slug=f"slug-{i}", title=f"T{i}", topic=f"topic-{i}"))
-
-    page1 = await repo.find_all(offset=0, limit=3)
-    assert len(page1) == 3
-
-    page2 = await repo.find_all(offset=3, limit=3)
-    assert len(page2) == 2
-
-
-async def test_article_count(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    assert await repo.count() == 0
-
-    await repo.create(Article(slug="s1", title="t", topic="t"))
-    await repo.create(Article(slug="s2", title="t", topic="t"))
-    assert await repo.count() == 2
-
-
 async def test_article_delete(db_session: AsyncSession) -> None:
     repo = ArticleRepository(db_session)
     article = await repo.create(Article(slug="del-me", title="삭제", topic="삭제 주제"))
 
     await repo.delete(article)
     assert await repo.find_by_id(article.id) is None
-    assert await repo.count() == 0
 
 
 # ── PipelineRepository ──
@@ -107,18 +85,6 @@ async def test_pipeline_create_and_find_by_id(db_session: AsyncSession) -> None:
     found = await repo.find_by_id(run.id)
     assert found is not None
     assert found.article_id == article.id
-
-
-async def test_pipeline_find_by_article_id(db_session: AsyncSession) -> None:
-    article_repo = ArticleRepository(db_session)
-    article = await article_repo.create(Article(slug="multi-run", title="t", topic="t"))
-
-    repo = PipelineRepository(db_session)
-    await repo.create(PipelineRun(article_id=article.id, status=PipelineStatus.COMPLETED))
-    await repo.create(PipelineRun(article_id=article.id))
-
-    runs = await repo.find_by_article_id(article.id)
-    assert len(runs) == 2
 
 
 async def test_latest_run_is_found_per_kind(db_session: AsyncSession) -> None:

@@ -26,7 +26,7 @@ async def test_too_many_starts_are_refused_before_anything_changes(app: RunningA
     assert refused.status_code == 429
     assert 1 <= int(refused.headers["retry-after"]) <= 60
     assert "뒤에 다시 시도해 주세요" in refused.json()["error"]
-    assert await app.get(f"/pipeline/runs?article_id={second}") == []
+    assert (await app.get(f"/pipeline/runs?article_id={second}"))["total"] == 0
 
     # 승인도 CLI 를 부른다. 막혀도 검수를 기다리는 상태는 그대로다.
     approve = await app.client.post(f"{API}/pipeline/runs/{run_id}/approve")

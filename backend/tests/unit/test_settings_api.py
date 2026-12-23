@@ -124,7 +124,6 @@ async def test_out_of_range_value_is_refused_with_a_reason(client: AsyncClient) 
         "success": False,
         "data": None,
         "error": "글당 최대 이미지 수: 10 이하여야 합니다 · 로그 레벨: 쓸 수 없는 값입니다",
-        "meta": None,
     }
 
 

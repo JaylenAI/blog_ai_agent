@@ -63,7 +63,7 @@ async def test_failed_and_cancelled_runs(app: RunningApp, cli: FakeCli) -> None:
 
 async def _start(app: RunningApp, article_id: int) -> int:
     await app.start(article_id)
-    return int((await app.get("/pipeline/runs"))[0]["id"])
+    return int((await app.get("/pipeline/runs"))["items"][0]["id"])
 
 
 async def test_only_the_run_decides_while_an_article_is_being_written(app: RunningApp) -> None:
