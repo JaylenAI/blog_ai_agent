@@ -60,6 +60,7 @@ class PublishService:
             self._meta(slug, article),
             author=profile.author,
             blog_name=profile.blog_name,
+            blog_home=profile.blog_url,
             render_code=lambda lang, code: self._diagram_html(slug, diagrams, lang, code),
             image_source=lambda src: self._image_source(slug, src, mode),
         )
@@ -180,6 +181,7 @@ class PublishService:
         meta = {
             **meta,
             "title": article.title or meta.get("title", article.topic),
+            "category": article.category or meta.get("category", ""),
             "seo_keywords": tags_of(article, meta),
         }
         if article.published_url:
