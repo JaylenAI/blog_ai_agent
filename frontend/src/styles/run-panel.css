@@ -168,9 +168,3 @@
 .history-actions { display: flex; align-items: center; gap: 4px; }
 .history-summary { margin: 0 0 10px; font-size: var(--fs-xs); color: var(--text-muted); }
 .history-summary strong { color: var(--text); }
-.history-preview {
-  width: 100%; margin-top: 6px; padding: 8px;
-  font-size: var(--fs-xs); line-height: 1.5; color: var(--text-muted);
-  background: var(--bg-sub); border-radius: var(--radius-sm);
-  white-space: pre-wrap; overflow-wrap: anywhere;
-}
