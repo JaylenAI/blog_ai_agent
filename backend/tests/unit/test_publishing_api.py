@@ -63,6 +63,16 @@ async def test_kit_is_built_from_the_current_content(client: AsyncClient, articl
     assert kit["drawing_style"]["background"] == settings.diagram_background
 
 
+async def test_edited_tags_reach_the_kit_and_the_html(client: AsyncClient, article: tuple) -> None:
+    url, slug, fm = article
+    await client.patch(url, json={"tags": ["캐시", "Redis"]})
+
+    kit = (await client.get(f"{url}/publish-kit")).json()["data"]
+    assert kit["tags"] == ["캐시", "Redis"]
+    assert '<meta name="keywords" content="캐시, Redis">' in await _html(client, url)
+    assert fm.read_json(slug, "meta.json")["seo_keywords"] == ["캐시", "Redis"]
+
+
 async def test_kit_without_content(client: AsyncClient, tmp_path: Path) -> None:
     client._transport.app.dependency_overrides[get_file_manager] = lambda: FileManager(tmp_path)
     article_id = (await client.post("/api/v1/articles", json={"topic": "빈 글"})).json()["data"][
