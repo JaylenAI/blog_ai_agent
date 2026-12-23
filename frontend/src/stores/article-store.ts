@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Article } from "../types/article";
 import type { GateKey } from "../constants/pipeline-stages";
+import type { ListView, MainView } from "../constants/views";
 
 export interface GateModalState {
   gate: GateKey;
@@ -15,6 +16,7 @@ export interface OpeningArticle {
 }
 
 interface ArticleState {
+  view: MainView;
   activeArticle: Article | null;
   opening: OpeningArticle | null;
   articleContent: string | null;
@@ -24,7 +26,10 @@ interface ArticleState {
   /** 열어 두지 않은 글의 소식을 알릴 때 쓰는 이름. 지금까지 서버에서 받은 글만 있다. */
   names: Readonly<Record<number, string>>;
 
+  /** 글을 연다. null 이면 새 글을 시작하는 화면이다. */
   setActiveArticle: (article: Article | null) => void;
+  /** 열어 둔 글을 닫고 그 자리에 목록을 연다. */
+  showList: (view: ListView) => void;
   setOpening: (opening: OpeningArticle | null) => void;
   /** 서버에서 다시 읽은 글을 화면에 반영한다. 본문은 건드리지 않는다. */
   updateArticle: (article: Article) => void;
@@ -44,6 +49,7 @@ function namesOf(articles: readonly Article[]): Record<number, string> {
 }
 
 export const useArticleStore = create<ArticleState>((set) => ({
+  view: "write",
   activeArticle: null,
   opening: null,
   articleContent: null,
@@ -53,12 +59,15 @@ export const useArticleStore = create<ArticleState>((set) => ({
 
   setActiveArticle: (article) =>
     set((s) => ({
+      view: "write",
       activeArticle: article,
       opening: null,
       // 이미 열어 둔 글을 다시 고르면 본문을 새로 읽지 않으므로 지우지 않는다.
       articleContent: article && s.activeArticle?.id === article.id ? s.articleContent : null,
       names: article ? { ...s.names, ...namesOf([article]) } : s.names,
     })),
+  showList: (view) =>
+    set({ view, activeArticle: null, opening: null, articleContent: null, gateModal: null }),
   setOpening: (opening) => set({ opening }),
   updateArticle: (article) =>
     set((s) => ({

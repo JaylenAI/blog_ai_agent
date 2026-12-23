@@ -1,3 +1,5 @@
+import type { PageQuery } from "./article";
+
 export type EventType =
   | "stage_start"
   | "stage_complete"
@@ -74,6 +76,21 @@ export interface PipelineRun {
   error_message?: string;
   started_at: string | null;
   completed_at: string | null;
+}
+
+export interface PipelineRunListItem extends PipelineRun {
+  article_title: string;
+  /** 검수를 기다린 시간은 넣지 않는다. 아직 끝나지 않았으면 null. */
+  duration_seconds: number | null;
+  /** 멈춘 단계부터 이어 갈 수 있는지. */
+  resumable: boolean;
+}
+
+/** 비운 조건은 가리지 않는다. */
+export interface PipelineRunQuery extends PageQuery {
+  article_id?: number;
+  kind?: PipelineRun["kind"];
+  status?: readonly RunStatus[];
 }
 
 export interface PipelineRunLog {
