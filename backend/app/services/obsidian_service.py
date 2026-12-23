@@ -3,11 +3,12 @@ import json
 import re
 import shutil
 from pathlib import Path
+from typing import Any
 
 from app.exceptions import InvalidStateError
 from app.schemas.settings import ObsidianSettings
 from app.utils.clock import blog_time, utc_now
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, META_FILE, FileManager
 from app.utils.logger import get_logger
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import cut_bytes
@@ -45,8 +46,7 @@ class ObsidianService:
         if not content:
             raise InvalidStateError("아직 만들어진 본문이 없습니다")
 
-        meta = self._fm.read_json(slug, "meta.json")
-        meta = meta if isinstance(meta, dict) else {}
+        meta = self._fm.read_object(slug, META_FILE)
         title = title or meta.get("title", slug)
         target = self._own_note(slug) or _free_note(vault, _note_name(title))
 
@@ -74,8 +74,8 @@ class ObsidianService:
 
     def _own_note(self, slug: str) -> Path | None:
         """지난번에 저장한 노트. 사용자가 고쳤거나 볼트가 바뀌었으면 새 노트로 저장한다."""
-        record = self._fm.read_json(slug, RECORD_FILE)
-        if not isinstance(record, dict):
+        record = self._fm.read_object(slug, RECORD_FILE)
+        if not record:
             return None
         path = Path(record["path"])
         if not path.is_file() or path.parent != self._vault():
@@ -101,7 +101,7 @@ class ObsidianService:
 
 
 def format_obsidian_note(
-    content: str, meta: dict, tags: list[str], *, published_url: str = ""
+    content: str, meta: dict[str, Any], tags: list[str], *, published_url: str = ""
 ) -> str:
     keywords = [str(word) for word in meta.get("seo_keywords") or []][:MAX_KEYWORD_TAGS]
     all_tags = [

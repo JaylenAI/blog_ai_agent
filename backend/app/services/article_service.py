@@ -19,7 +19,7 @@ from app.schemas.article import (
 from app.schemas.settings import BatchUpdateRequest, BatchUpdateResult
 from app.services.article_index import ArticleIndex
 from app.services.article_status import clear_publication, record_publication, set_by_hand
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, META_FILE, FileManager
 from app.utils.search_text import excerpt, missing_words
 from app.utils.slug import generate_slug
 
@@ -161,9 +161,8 @@ class ArticleService:
         edited = {key: changes[field] for field, key in META_FIELDS.items() if field in changes}
         if not edited:
             return
-        meta = self._fm.read_json(slug, "meta.json")
-        meta = meta if isinstance(meta, dict) else {}
-        self._fm.write_json(slug, "meta.json", {**meta, **edited})
+        meta = self._fm.read_object(slug, META_FILE)
+        self._fm.write_json(slug, META_FILE, {**meta, **edited})
 
     async def delete(self, article: Article) -> None:
         if await self._repo.is_running(article.id):

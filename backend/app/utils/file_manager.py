@@ -4,6 +4,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from app.config import settings
 from app.utils.logger import get_logger
@@ -13,6 +14,10 @@ logger = get_logger(__name__)
 
 # 지금 보이는 본문
 CONTENT_FILE = "final.md"
+# 앞 스테이지가 다음 스테이지에 남기는 것
+META_FILE = "meta.json"
+REFERENCES_FILE = "references.json"
+OUTLINE_FILE = "outline.json"
 CRITIQUE_FILE = "critique.json"
 # 본문에 넣는 그림과 같은 폴더에 두는 대표 그림
 THUMBNAIL_FILE = "thumbnail.png"
@@ -44,7 +49,7 @@ class FileManager:
         logger.info("Wrote %s (%d bytes)", path, len(content))
         return path
 
-    def write_json(self, slug: str, filename: str, data: dict | list) -> Path:
+    def write_json(self, slug: str, filename: str, data: object) -> Path:
         content = json.dumps(data, ensure_ascii=False, indent=2)
         return self.write_text(slug, filename, content)
 
@@ -54,11 +59,22 @@ class FileManager:
             return None
         return path.read_text(encoding="utf-8")
 
-    def read_json(self, slug: str, filename: str) -> dict | list | None:
+    def read_object(self, slug: str, filename: str) -> dict[str, Any]:
+        """JSON 객체. 파일이 없거나 객체가 아니면 비어 있다."""
+        data = self._read_json(slug, filename)
+        return data if isinstance(data, dict) else {}
+
+    def read_rows(self, slug: str, filename: str) -> list[dict[str, Any]]:
+        """JSON 객체의 목록. 파일이 없거나 목록이 아니면 비어 있다."""
+        data = self._read_json(slug, filename)
+        return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
+
+    def read_json(self, slug: str, filename: str) -> Any:
+        return self._read_json(slug, filename)
+
+    def _read_json(self, slug: str, filename: str) -> object:
         content = self.read_text(slug, filename)
-        if content is None:
-            return None
-        return json.loads(content)
+        return None if content is None else json.loads(content)
 
     def exists(self, slug: str, filename: str) -> bool:
         return (self.article_dir(slug) / filename).exists()
@@ -147,7 +163,7 @@ class FileManager:
         logger.info("Backed up content to version %s", version_id)
         return version_id
 
-    def list_versions(self, slug: str) -> list[dict]:
+    def list_versions(self, slug: str) -> list[dict[str, Any]]:
         versions_dir = self._base / slug / "versions"
         if not versions_dir.exists():
             return []
