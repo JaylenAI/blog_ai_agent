@@ -67,13 +67,13 @@ class PhraseCheck:
 
 
 check_slop_can_do = PhraseCheck(
-    item="AI 슬롭: '~할 수 있습니다' 반복",
+    item="'~할 수 있습니다' 반복",
     patterns=(r"할 수 있습니다",),
     limit=lambda: settings.slop_can_do_threshold,
     penalty=0.15,
 )
 check_slop_empty_emphasis = PhraseCheck(
-    item="AI 슬롭: 빈 강조 표현",
+    item="빈 강조 표현",
     patterns=(
         r"매우 중요",
         r"핵심적입니다",
@@ -86,7 +86,7 @@ check_slop_empty_emphasis = PhraseCheck(
     penalty=0.2,
 )
 check_slop_superlatives = PhraseCheck(
-    item="AI 슬롭: 근거 없는 단정",
+    item="근거 없는 단정",
     patterns=(
         r"최고의\s",
         r"유일한\s",
@@ -100,7 +100,7 @@ check_slop_superlatives = PhraseCheck(
     advice="근거 제시 필요",
 )
 check_ai_tell_words = PhraseCheck(
-    item="AI Tell-word 감지",
+    item="AI가 자주 쓰는 표현",
     patterns=(
         r"살펴보겠습니다",
         r"알아보겠습니다",
@@ -266,12 +266,12 @@ def check_slop_monotony(content: str) -> dict:
     passed = max_streak < 4
     return {
         "category": "style",
-        "item": "AI 슬롭: 문장 구조 반복",
+        "item": "문장 끝맺음 반복",
         "passed": passed,
         "score": 1.0 if passed else max(0.0, 1.0 - (max_streak - 3) * 0.25),
         "message": (
-            f"최대 연속 동일 어미 {max_streak}회"
-            + ("" if passed else " — 다양한 어미 사용 권장")
+            f"같은 끝맺음이 이어서 {max_streak}번"
+            + ("" if passed else " — 어미를 바꿔 쓰는 것을 권장")
         ),
     }
 
@@ -348,7 +348,7 @@ def check_heading_keyword(content: str, keywords: list[str]) -> dict:
     if not keywords:
         return {
             "category": "seo",
-            "item": "H2/H3 키워드 포함",
+            "item": "소제목에 키워드 포함",
             "passed": False,
             "score": 0.0,
             "message": "키워드 정보 없음",
@@ -357,10 +357,10 @@ def check_heading_keyword(content: str, keywords: list[str]) -> dict:
     if not headings:
         return {
             "category": "seo",
-            "item": "H2/H3 키워드 포함",
+            "item": "소제목에 키워드 포함",
             "passed": False,
             "score": 0.0,
-            "message": "H2/H3 헤딩 없음",
+            "message": "소제목 없음",
         }
     kw_lower = [kw.lower() for kw in keywords]
     matched = sum(
@@ -370,10 +370,10 @@ def check_heading_keyword(content: str, keywords: list[str]) -> dict:
     passed = ratio >= 0.3
     return {
         "category": "seo",
-        "item": "H2/H3 키워드 포함",
+        "item": "소제목에 키워드 포함",
         "passed": passed,
         "score": round(min(1.0, ratio / 0.3), 2),
-        "message": f"{matched}/{len(headings)} 헤딩에 키워드 포함"
+        "message": f"{matched}/{len(headings)} 소제목에 키워드 포함"
         + ("" if passed else " — 30% 이상 권장"),
     }
 
@@ -383,7 +383,7 @@ def check_image_alt(content: str) -> dict:
     if not images:
         return {
             "category": "seo",
-            "item": "이미지 alt 텍스트",
+            "item": "이미지 설명(alt)",
             "passed": True,
             "score": 1.0,
             "message": "이미지 없음 (해당 없음)",
@@ -392,12 +392,12 @@ def check_image_alt(content: str) -> dict:
     passed = empty_alt == 0
     return {
         "category": "seo",
-        "item": "이미지 alt 텍스트",
+        "item": "이미지 설명(alt)",
         "passed": passed,
         "score": 1.0 if passed else round(1.0 - empty_alt / len(images), 2),
-        "message": f"{len(images)}개 이미지 중 {empty_alt}개 alt 누락"
+        "message": f"{len(images)}개 이미지 중 {empty_alt}개에 설명이 없음"
         if not passed
-        else f"{len(images)}개 이미지 모두 alt 있음",
+        else f"{len(images)}개 이미지에 모두 설명이 있음",
     }
 
 
@@ -411,10 +411,10 @@ def check_definition_patterns(content: str) -> dict:
     passed = hits >= 2
     return {
         "category": "aeo",
-        "item": "정의 패턴 (AEO)",
+        "item": "뜻을 풀어 주는 문장",
         "passed": passed,
         "score": min(1.0, hits / 2),
-        "message": f"{hits}개 정의 패턴 감지"
+        "message": f"{hits}개 문장 발견"
         + ("" if passed else " — 2개 이상 권장 (AI 답변 추출에 유리)"),
     }
 
@@ -425,14 +425,14 @@ def check_comparison_tables(content: str) -> dict:
     if comparison_hints >= 2 and not has_table:
         return {
             "category": "aeo",
-            "item": "비교 테이블 (AEO)",
+            "item": "비교 표",
             "passed": False,
             "score": 0.3,
             "message": f"비교 키워드 {comparison_hints}회 감지 — 비교표 추가 권장",
         }
     return {
         "category": "aeo",
-        "item": "비교 테이블 (AEO)",
+        "item": "비교 표",
         "passed": True,
         "score": 1.0,
         "message": "통과" + (f" (비교 키워드 {comparison_hints}회)" if comparison_hints else ""),
@@ -446,10 +446,10 @@ def check_quantitative_data(content: str) -> dict:
     passed = len(number_patterns) >= 3
     return {
         "category": "geo",
-        "item": "정량적 데이터 (GEO)",
+        "item": "숫자로 된 근거",
         "passed": passed,
         "score": min(1.0, len(number_patterns) / 3),
-        "message": f"{len(number_patterns)}개 수치 데이터 감지"
+        "message": f"{len(number_patterns)}개 발견"
         + ("" if passed else " — 3개 이상 권장 (AI 인용에 유리)"),
     }
 
@@ -462,7 +462,7 @@ def check_burstiness(content: str) -> dict:
     if len(sentences) < 5:
         return {
             "category": "geo",
-            "item": "Burstiness 점수",
+            "item": "문장 길이의 변화",
             "passed": True,
             "score": 1.0,
             "message": "문장 수 부족 (해당 없음)",
@@ -472,7 +472,7 @@ def check_burstiness(content: str) -> dict:
     passed = std >= settings.burstiness_min_std
     return {
         "category": "geo",
-        "item": "Burstiness 점수",
+        "item": "문장 길이의 변화",
         "passed": passed,
         "score": min(1.0, std / settings.burstiness_min_std) if not passed else 1.0,
         "message": f"문장 길이 표준편차 {std:.1f}"
