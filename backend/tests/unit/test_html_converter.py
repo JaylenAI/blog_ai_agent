@@ -1,10 +1,13 @@
 from datetime import datetime
 
-from app.publishers.html_converter import (
-    blog_time,
-    convert_for_tistory,
-    markdown_to_html,
-)
+from app.publishers import html_converter
+from app.publishers.html_converter import blog_time, markdown_to_html
+
+
+def convert_for_tistory(content: str, meta: dict) -> str:
+    return html_converter.convert_for_tistory(
+        content, meta, author="글쓴이", blog_name="내 블로그"
+    )
 
 
 def test_heading_conversion() -> None:
@@ -245,6 +248,13 @@ def test_og_meta_tags_minimal() -> None:
     assert 'og:title' in html
     assert 'twitter:card' in html
     assert 'og:url' not in html  # blog_url 없으면 og:url 없음
+
+
+def test_author_and_blog_name_come_from_the_profile() -> None:
+    html = convert_for_tistory("본문", {"title": "제목"})
+    assert '"name": "글쓴이"' in html
+    assert '"name": "내 블로그"' in html
+    assert "mainEntityOfPage" not in html  # 아직 주소가 없는 글
 
 
 def test_json_ld_cannot_be_closed_by_the_title() -> None:

@@ -10,20 +10,20 @@ def test_get_logger_returns_named_logger() -> None:
 
 
 def test_setup_logging_configures_root() -> None:
-    setup_logging()
+    setup_logging("INFO")
     root = logging.getLogger()
     assert root.level in (logging.DEBUG, logging.INFO, logging.WARNING)
     assert len(root.handlers) == 1
 
 
 def test_setup_logging_suppresses_uvicorn_access() -> None:
-    setup_logging()
+    setup_logging("INFO")
     uvicorn_logger = logging.getLogger("uvicorn.access")
     assert uvicorn_logger.level == logging.WARNING
 
 
 def test_log_stage_event_basic() -> None:
-    setup_logging()
+    setup_logging("INFO")
     logger = logging.getLogger("pipeline.stage")
     logger.setLevel(logging.DEBUG)
 
@@ -36,7 +36,7 @@ def test_log_stage_event_basic() -> None:
 
 
 def test_log_stage_event_with_kwargs() -> None:
-    setup_logging()
+    setup_logging("INFO")
     logger = logging.getLogger("pipeline.stage")
     logger.setLevel(logging.DEBUG)
 
@@ -50,7 +50,7 @@ def test_log_stage_event_with_kwargs() -> None:
 
 
 def test_log_stage_event_no_kwargs() -> None:
-    setup_logging()
+    setup_logging("INFO")
     logger = logging.getLogger("pipeline.stage")
     logger.setLevel(logging.DEBUG)
 
