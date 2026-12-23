@@ -19,7 +19,7 @@ export type ListShape = "table" | "cards";
 
 /** 줄과 머리 줄의 높이(px). 스타일은 이 값을 변수로 받아 쓴다. */
 export const LIST_ROW_PX: Readonly<Record<ListShape, number>> = { table: 44, cards: 72 };
-export const LIST_HEAD_PX: Readonly<Record<ListShape, number>> = { table: 36, cards: 0 };
+export const LIST_HEAD_PX: Readonly<Record<ListShape, number>> = { table: 44, cards: 0 };
 
 /** 도는 실행이 목록에 있으면 이만큼마다 다시 읽는다. */
 export const RUN_REFRESH_MS = 3_000;
