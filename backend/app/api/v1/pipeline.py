@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Header, Query
 from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
 from app.config import settings
-from app.dependencies import get_pipeline_service, get_run_manager
+from app.dependencies import get_pipeline_service, get_run_manager, get_start_limiter
 from app.exceptions import ConflictError
 from app.models.pipeline_run import PipelineRun
 from app.schemas.common import ApiResponse
@@ -20,6 +20,7 @@ from app.schemas.pipeline import (
 from app.schemas.validation import ValidationReport
 from app.services.pipeline_service import PipelineService
 from app.services.run_manager import RunManager
+from app.services.start_limiter import StartLimiter
 
 router = APIRouter()
 
@@ -38,45 +39,60 @@ async def _stream(runs: RunManager, run_id: int, after: int) -> AsyncGenerator[S
         )
 
 
-async def _launch(runs: RunManager, run: PipelineRun) -> int:
-    """실행을 시작하고, 이번에 생길 이벤트 바로 앞의 순번을 돌려준다."""
-    after = await runs.last_event_id(run.id)
-    runs.launch(run.id)
-    return after
+class Launcher:
+    """실행을 시작하는 요청이 모두 지나는 곳. 너무 잦으면 여기까지 오지 못한다."""
+
+    def __init__(
+        self,
+        runs: Runs,
+        limiter: Annotated[StartLimiter, Depends(get_start_limiter)],
+    ) -> None:
+        self._runs = runs
+        self._limiter = limiter
+
+    async def _launch(self, run: PipelineRun) -> int:
+        """실행을 시작하고, 이번에 생길 이벤트 바로 앞의 순번을 돌려준다."""
+        after = await self._runs.last_event_id(run.id)
+        self._runs.launch(run.id)
+        self._limiter.record()
+        return after
+
+    async def stream(self, run: PipelineRun) -> EventSourceResponse:
+        after = await self._launch(run)
+        return EventSourceResponse(
+            _stream(self._runs, run.id, after), ping=settings.sse_ping_seconds
+        )
+
+    async def wait(self, run: PipelineRun) -> ApiResponse[dict]:
+        after = await self._launch(run)
+        events = [
+            PipelineEventResponse.model_validate(event).model_dump()
+            async for event in self._runs.follow(run.id, after=after)
+        ]
+        last = events[-1] if events else {"event_type": "", "message": "진행 기록이 없습니다"}
+        success = last["event_type"] in _SUCCESS_EVENTS
+        return ApiResponse(
+            success=success,
+            data={"events": events, "run_id": run.id},
+            error=None if success else last["message"],
+        )
 
 
-async def _launch_and_stream(runs: RunManager, run: PipelineRun) -> EventSourceResponse:
-    after = await _launch(runs, run)
-    return EventSourceResponse(_stream(runs, run.id, after), ping=settings.sse_ping_seconds)
-
-
-async def _launch_and_wait(runs: RunManager, run: PipelineRun) -> ApiResponse[dict]:
-    after = await _launch(runs, run)
-    events = [
-        PipelineEventResponse.model_validate(event).model_dump()
-        async for event in runs.follow(run.id, after=after)
-    ]
-    last = events[-1] if events else {"event_type": "", "message": "진행 기록이 없습니다"}
-    success = last["event_type"] in _SUCCESS_EVENTS
-    return ApiResponse(
-        success=success,
-        data={"events": events, "run_id": run.id},
-        error=None if success else last["message"],
-    )
+Launch = Annotated[Launcher, Depends()]
 
 
 @router.post("/start")
 async def start_pipeline(
-    data: PipelineStartRequest, service: Service, runs: Runs
+    data: PipelineStartRequest, service: Service, launch: Launch
 ) -> ApiResponse[dict]:
-    return await _launch_and_wait(runs, await _start(service, data))
+    return await launch.wait(await _start(service, data))
 
 
 @router.post("/start/stream")
 async def start_pipeline_stream(
-    data: PipelineStartRequest, service: Service, runs: Runs
+    data: PipelineStartRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    return await _launch_and_stream(runs, await _start(service, data))
+    return await launch.stream(await _start(service, data))
 
 
 async def _start(service: PipelineService, data: PipelineStartRequest) -> PipelineRun:
@@ -90,9 +106,9 @@ async def _start(service: PipelineService, data: PipelineStartRequest) -> Pipeli
 
 @router.post("/validate-only/stream")
 async def validate_only_stream(
-    data: ValidateOnlyRequest, service: Service, runs: Runs
+    data: ValidateOnlyRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    return await _launch_and_stream(runs, await service.validate_only(data.article_id))
+    return await launch.stream(await service.validate_only(data.article_id))
 
 
 @router.get("/runs")
@@ -157,26 +173,26 @@ async def get_validations(run_id: int, service: Service) -> ApiResponse[Validati
 
 
 @router.post("/runs/{run_id}/approve")
-async def approve_gate(run_id: int, service: Service, runs: Runs) -> ApiResponse[dict]:
-    return await _launch_and_wait(runs, await service.approve(run_id))
+async def approve_gate(run_id: int, service: Service, launch: Launch) -> ApiResponse[dict]:
+    return await launch.wait(await service.approve(run_id))
 
 
 @router.post("/runs/{run_id}/approve/stream")
-async def approve_gate_stream(run_id: int, service: Service, runs: Runs) -> EventSourceResponse:
-    return await _launch_and_stream(runs, await service.approve(run_id))
+async def approve_gate_stream(run_id: int, service: Service, launch: Launch) -> EventSourceResponse:
+    return await launch.stream(await service.approve(run_id))
 
 
 @router.post("/runs/{run_id}/reject-and-revise/stream")
 async def revise_outline_stream(
-    run_id: int, body: ReviseRequest, service: Service, runs: Runs
+    run_id: int, body: ReviseRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    return await _launch_and_stream(runs, await service.revise_outline(run_id, body.feedback))
+    return await launch.stream(await service.revise_outline(run_id, body.feedback))
 
 
 @router.post("/runs/{run_id}/retry/stream")
-async def resume_run_stream(run_id: int, service: Service, runs: Runs) -> EventSourceResponse:
+async def resume_run_stream(run_id: int, service: Service, launch: Launch) -> EventSourceResponse:
     """실패했거나 멈춘 스테이지부터 이어 간다."""
-    return await _launch_and_stream(runs, await service.resume(run_id))
+    return await launch.stream(await service.resume(run_id))
 
 
 @router.post("/runs/{run_id}/reject")

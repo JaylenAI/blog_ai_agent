@@ -2,6 +2,10 @@ class DomainError(Exception):
     """Base domain error."""
     status_code: int = 400
 
+    @property
+    def headers(self) -> dict[str, str]:
+        return {}
+
 
 class NotFoundError(DomainError):
     status_code = 404
@@ -17,3 +21,15 @@ class InvalidStateError(DomainError):
 
 class InvalidInputError(DomainError):
     status_code = 422
+
+
+class TooManyRequestsError(DomainError):
+    status_code = 429
+
+    def __init__(self, message: str, *, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return {"Retry-After": str(self.retry_after)}

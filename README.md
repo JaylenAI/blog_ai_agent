@@ -130,7 +130,7 @@ flowchart TD
 | 영역 | 기술 | 비고 |
 |------|------|------|
 | **AI 엔진** | Claude Code CLI (subprocess) | Max 구독, 추가 비용 없음 |
-| **백엔드** | FastAPI + SQLAlchemy (async) + SQLite | SSE 스트리밍, Rate Limiting |
+| **백엔드** | FastAPI + SQLAlchemy (async) + SQLite | SSE 스트리밍, 글쓰기 시작 횟수 제한 |
 | **프론트엔드** | React 19 + Vite 6 + Zustand 5 + Tailwind 4 | 6개 스토어, zod 런타임 검증 |
 | **다이어그램** | Mermaid + mermaid-cli | PNG 렌더링 |
 | **테스트** | pytest (609건) + Vitest (376건) + Playwright (48건) | 백엔드 88% 커버리지 |

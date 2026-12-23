@@ -15,7 +15,7 @@
 | Zod 유효성 검증 | ✅ 완료 | API 응답 스키마 전체 적용 |
 | Docker | ✅ 완료 | docker-compose.yml (backend + frontend + healthcheck) |
 | CI/CD | ✅ 완료 | GitHub Actions 3-job 파이프라인 (backend-test → frontend-build → frontend-e2e) |
-| Rate Limiting | ✅ 완료 | Pure ASGI 미들웨어 (BaseHTTPMiddleware 탈피) |
+| 시작 횟수 제한 | ✅ 완료 | Claude CLI 를 부르는 요청만 센다. 읽기와 그림은 제한하지 않는다 |
 | Graceful Shutdown | ✅ 완료 | 시그널 핸들링 |
 | Health Check | ✅ 완료 | Claude CLI + mmdc + Obsidian vault 상세 점검 |
 | 환경 분리 | ✅ 완료 | .env.development / .env.production |
