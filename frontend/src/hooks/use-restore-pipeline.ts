@@ -1,67 +1,35 @@
 import { useEffect, useRef } from "react";
 import { api } from "../api/client";
-import { useAppStore } from "../stores/app-store";
+import { fromServerRun, waitingGate } from "../services/pipeline/run-state";
+import { useArticleStore } from "../stores/article-store";
 import { usePipelineStore } from "../stores/pipeline-store";
-import type { PipelineMode } from "../types/pipeline";
 
-const STAGE_TO_MODE: Record<string, PipelineMode> = {
-  router: "research",
-  researcher: "research",
-  outliner: "outline",
-  gate_one: "outline",
-  generator: "generate",
-  validator: "validate",
-  gate_two: "gate2",
-  publisher: "published",
-};
+/** 새로고침 뒤 진행 중이던 실행과 검수 대기를 되살린다. */
+async function restoreActiveRun(): Promise<void> {
+  const res = await api.pipeline.getActiveRun();
+  if (!res.success || !res.data) return;
+
+  const run = res.data;
+  const state = fromServerRun(run);
+  usePipelineStore.getState().setRun(run.article_id, state);
+
+  const articleRes = await api.articles.get(run.article_id);
+  if (!articleRes.success || !articleRes.data) return;
+  const { setActiveArticle, openGateModal } = useArticleStore.getState();
+  setActiveArticle(articleRes.data);
+
+  const gate = waitingGate(state);
+  if (gate) openGateModal({ gate, runId: run.id, articleId: run.article_id });
+}
 
 export function useRestorePipeline() {
   const didRestore = useRef(false);
-  const { setPipelineMode, setActiveArticle, openGateModal, setArticleContent } =
-    useAppStore();
-  const { setRunning } = usePipelineStore();
 
   useEffect(() => {
     if (didRestore.current) return;
     didRestore.current = true;
-
-    async function restore() {
-      try {
-        const res = await api.pipeline.getActiveRun();
-        if (!res.success || !res.data) return;
-
-        const run = res.data;
-        const mode = STAGE_TO_MODE[run.current_stage] ?? "idle";
-        setPipelineMode(mode);
-
-        const articleRes = await api.articles.get(run.article_id);
-        if (articleRes.success && articleRes.data) {
-          setActiveArticle(articleRes.data);
-        }
-
-        if (run.status === "paused") {
-          const gate =
-            run.current_stage === "gate_one" ? "gate_one" : "gate_two";
-          openGateModal(gate, run.id);
-
-          if (gate === "gate_two" && articleRes.data) {
-            const content = await api.articles.getContent(articleRes.data.id);
-            if (content) setArticleContent(content);
-          }
-        } else if (run.status === "running") {
-          setRunning(true);
-        }
-      } catch {
-        // 복원 실패는 치명적이지 않음
-      }
-    }
-
-    void restore();
-  }, [
-    setPipelineMode,
-    setActiveArticle,
-    openGateModal,
-    setArticleContent,
-    setRunning,
-  ]);
+    restoreActiveRun().catch((err: unknown) => {
+      if (import.meta.env.DEV) console.warn("진행 중인 실행을 되살리지 못했습니다:", err);
+    });
+  }, []);
 }
