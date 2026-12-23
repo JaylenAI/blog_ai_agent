@@ -7,6 +7,10 @@ if TYPE_CHECKING:
     from app.schemas.settings import BrandPersona
 
 
+# 검증이 재는 방식과 같다. app.utils.markdown.reading_length
+LENGTH_NOTE = "글자 수에 코드, 표 태그, 그림, 링크 주소는 넣지 않습니다"
+
+
 class PromptTemplate:
     """여러 프롬프트가 함께 쓰는 토막. 받는 값은 프롬프트마다 달라 render 는 저마다 정한다."""
 
@@ -20,7 +24,7 @@ class PromptTemplate:
 [STRUCTURE RULES — {format_spec.name}]
 - 필수 섹션: {sections}
 - 섹션 수: {plan.sections.min}~{plan.sections.max}개
-- 전체 분량: {plan.chars[0]:,}~{plan.chars[1]:,}자
+- 전체 분량: {plan.chars[0]:,}~{plan.chars[1]:,}자. {LENGTH_NOTE}
 - 서두 스타일: {format_spec.structure.intro_style}
 - 마무리 스타일: {format_spec.structure.closing_style}
 - 표(HTML <table>): 최소 {format_spec.elements.tables_min}개

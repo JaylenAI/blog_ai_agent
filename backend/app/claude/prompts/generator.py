@@ -1,8 +1,16 @@
 from __future__ import annotations
 
-from app.claude.prompts.base import PromptTemplate
+from app.claude.prompts.base import LENGTH_NOTE, PromptTemplate
 from app.formats.schema import FormatSpec, LengthPlan
 from app.schemas.settings import BrandPersona
+
+
+def _section_length(planned_chars: int | None, total_sections: int, plan: LengthPlan) -> str:
+    """아웃라인 검수에서 정한 분량. 없으면 전체를 섹션 수로 고르게 나눈다."""
+    if planned_chars:
+        return f"약 {planned_chars:,}자"
+    low, high = plan.chars
+    return f"{low // total_sections:,}~{high // total_sections:,}자"
 
 
 class GeneratorPrompt(PromptTemplate):
@@ -21,13 +29,10 @@ class GeneratorPrompt(PromptTemplate):
         full_outline: str,
         format_spec: FormatSpec,
         plan: LengthPlan,
+        planned_chars: int | None = None,
         persona: BrandPersona | None = None,
     ) -> str:
         format_block = self._format_block(format_spec, plan)
-
-        total_min, total_max = plan.chars
-        per_section_min = total_min // total_sections
-        per_section_max = total_max // total_sections
 
         position = (
             "글의 도입부입니다. 독자의 관심을 끄는 문장으로 시작하세요."
@@ -48,7 +53,7 @@ class GeneratorPrompt(PromptTemplate):
 
 [STYLE RULES]
 - 톤: 격식체 100% (~합니다, ~입니다)
-- 이 섹션 분량: {per_section_min}~{per_section_max}자
+- 이 섹션 분량: {_section_length(planned_chars, total_sections, plan)}. {LENGTH_NOTE}
 - 표: 반드시 HTML <table> 태그 사용 (마크다운 파이프 표기 금지)
 - 코드 블록: 언어 명시 (```python 등)
 - 다이어그램: 필요 시 Mermaid 코드 블록

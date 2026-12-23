@@ -19,6 +19,12 @@ MAX_SECTION_RETRIES = 2
 MIN_SECTION_CHARS = 100
 
 
+def _planned_chars(section: dict[str, Any]) -> int | None:
+    """아웃라인이 정한 이 섹션의 분량. 모델이 준 값이라 숫자가 아닐 수 있다."""
+    planned = section.get("estimated_words")
+    return planned if isinstance(planned, int) and planned > 0 else None
+
+
 @dataclass(frozen=True)
 class SectionResult:
     section_number: int
@@ -76,6 +82,7 @@ class SectionWriter:
             seo_keywords=seo_keywords,
             format_spec=format_spec,
             plan=plan,
+            planned_chars=_planned_chars(section),
             persona=persona,
             full_outline=full_outline,
         )

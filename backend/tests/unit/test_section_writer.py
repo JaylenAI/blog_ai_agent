@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.claude.errors import ClaudeTimeoutError
+from app.claude.prompts.generator import GeneratorPrompt
 from app.formats import get_format_registry
 from app.pipeline.stages.section_writer import (
     MAX_SECTION_RETRIES,
@@ -160,3 +161,17 @@ async def test_short_answer_is_not_kept(drafts: Drafts) -> None:
     writer, mock_claude = _make_writer(responses=["짧음"] * (MAX_SECTION_RETRIES + 1))
     await writer.write_section(**SECTION_KWARGS, drafts=drafts)
     assert drafts.find("prompt for 1. 들어가며") is None
+
+
+@pytest.mark.parametrize(
+    ("planned", "length"),
+    [(900, "약 900자"), (None, "2,000~2,666자"), ("많이", "2,000~2,666자")],
+)
+async def test_section_follows_the_length_approved_in_the_outline(
+    drafts: Drafts, planned: object, length: str
+) -> None:
+    _, mock_claude = _make_writer()
+    section = {**SECTION_KWARGS["section"], "estimated_words": planned}
+    writer = SectionWriter(mock_claude, GeneratorPrompt())
+    await writer.write_section(**{**SECTION_KWARGS, "section": section}, drafts=drafts)
+    assert f"이 섹션 분량: {length}" in mock_claude.run.call_args.args[0]

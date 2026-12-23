@@ -5,9 +5,9 @@ from __future__ import annotations
 from app.formats.schema import FormatSpec, LengthPlan
 from app.pipeline.rules.result import style
 from app.pipeline.validation_items import CheckItem
-from app.utils.markdown import split_sections, without_code
+from app.utils.markdown import reading_length, split_sections, without_code
 
-# 표와 코드가 많은 글은 글자 수가 늘어난다. 조금 넘친 것까지 다시 쓰게 하지는 않는다.
+# 조금 넘친 것까지 다시 쓰게 하지는 않는다.
 CHARS_TOLERANCE = 2000
 SECTIONS_TOLERANCE = 3
 
@@ -16,11 +16,12 @@ PIPE_TABLE_RULES = ("|---", "| ---")
 
 
 def check_char_count(content: str, plan: LengthPlan) -> CheckItem:
-    count = len(content)
+    count = reading_length(content)
     low, high = plan.chars[0], plan.chars[1] + CHARS_TOLERANCE
     passed = low <= count <= high
     return style(f"분량 검증 ({low:,}~{high:,}자)").result(
-        passed, f"공백 포함 {count:,}자" + ("" if passed else _outside(count, low))
+        passed,
+        f"공백 포함 {count:,}자(코드와 태그 제외)" + ("" if passed else _outside(count, low)),
     )
 
 

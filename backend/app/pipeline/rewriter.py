@@ -16,6 +16,7 @@ from app.utils.logger import get_logger
 from app.utils.markdown import (
     code_blocks,
     image_paths,
+    reading_length,
     replace_code_blocks,
     section_heading,
     split_lead,
@@ -79,7 +80,7 @@ class ArticleRewriter:
     ) -> Rewrite:
         """검증에 걸린 섹션을 고쳐 쓴다."""
         edit = _Edit(
-            RewriterPrompt(), _accept_fix, _length_scale(len(content), brief.plan.chars)
+            RewriterPrompt(), _accept_fix, _length_scale(reading_length(content), brief.plan.chars)
         )
         return await self._apply(content, findings, edit, brief, drafts, on_section)
 
@@ -125,7 +126,8 @@ class ArticleRewriter:
             nonlocal done
             # 첫 섹션 앞에 붙은 글 제목은 고치지 않는다.
             lead, section = split_lead(sections[index])
-            target = round(len(section) * edit.scale)
+            current = reading_length(section)
+            target = round(current * edit.scale)
             prompt = edit.prompt.render(
                 topic=brief.topic,
                 title=brief.title,
@@ -136,7 +138,7 @@ class ArticleRewriter:
                 headings=headings,
                 notes="\n".join(f"- {message}" for message in messages),
                 section=section,
-                current_chars=f"{len(section):,}",
+                current_chars=f"{current:,}",
                 target_chars=f"{target:,}",
             )
             try:
@@ -192,8 +194,8 @@ def keep_structure(before: str, after: str, *, min_chars: int) -> str:
         raise ValueError("이미지가 빠지거나 바뀌었습니다")
     if after.count("<table") < before.count("<table"):
         raise ValueError("표가 빠졌습니다")
-    if len(after) < min_chars:
-        raise ValueError(f"내용이 너무 줄었습니다 ({len(after):,}자)")
+    if (length := reading_length(after)) < min_chars:
+        raise ValueError(f"내용이 너무 줄었습니다 ({length:,}자)")
     return replace_code_blocks(after, originals)
 
 

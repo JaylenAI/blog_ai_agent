@@ -106,8 +106,18 @@ def test_long_articles_are_checked_against_the_long_plan() -> None:
 
 def test_out_of_range_message_says_which_way() -> None:
     plan = DEFAULT_SPEC.plan()
-    assert check_char_count("가" * 100, plan)["message"] == "공백 포함 100자 — 모자랍니다"
-    assert check_char_count("가" * 20000, plan)["message"] == "공백 포함 20,000자 — 넘었습니다"
+    short = check_char_count("가" * 100, plan)["message"]
+    assert short == "공백 포함 100자(코드와 태그 제외) — 모자랍니다"
+    assert check_char_count("가" * 20000, plan)["message"].endswith("— 넘었습니다")
+
+
+def test_code_and_markup_do_not_make_an_article_too_long() -> None:
+    code = "```python\n" + "x = 1\n" * 2000 + "```"
+    table = "<table>\n" + "  <tr><td>값</td></tr>\n" * 200 + "</table>"
+    image = "![설명](images/a.svg)"
+    text = "\n\n".join(["가" * 7000, code, table, image, "[문서](https://example.com/a)"])
+    assert check_char_count(text, DEFAULT_SPEC.plan())["passed"] is True
+    assert check_char_count(text.replace("가", ""), DEFAULT_SPEC.plan())["passed"] is False
 
 
 def test_check_intro_section() -> None:
