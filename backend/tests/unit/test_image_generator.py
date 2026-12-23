@@ -6,6 +6,7 @@ import pytest
 from app.claude.client import ClaudeResponse
 from app.images.image_generator import ImageGenerator
 from app.images.svg_sanitizer import InvalidSvgError, extract_svg
+from app.utils.drafts import Drafts
 from app.utils.file_manager import FileManager
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">{}</svg>'
@@ -22,23 +23,38 @@ def _generator(tmp_path, *, plan: list[dict], svg: str) -> tuple[ImageGenerator,
 async def test_server_chooses_the_path(tmp_path) -> None:
     plan = [{"filename": "../../PWNED.svg"}, {"filename": "pwned.png"}, {"filename": "그림"}]
     generator, files = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
-    await generator.generate_all("a", "본문", "주제", max_images=3)
+    drafts = Drafts(files, "a")
+    await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=3)
     assert files.list_images("a") == ["figure.svg", "pwned-2.svg", "pwned.svg"]
     assert [path.name for path in tmp_path.iterdir()] == ["a"]
 
 
 async def test_plan_is_limited(tmp_path) -> None:
     plan = [{"filename": f"{n}.svg"} for n in range(5)]
-    generator, _ = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
-    assert len(await generator.plan_images("a", "본문", "주제", max_images=2)) == 2
+    generator, files = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
+    drafts = Drafts(files, "a")
+    assert len(await generator.plan_images("a", "본문", "주제", drafts=drafts, max_images=2)) == 2
 
 
 async def test_broken_svg_is_reported_not_saved(tmp_path) -> None:
     generator, files = _generator(tmp_path, plan=[{"filename": "a.svg"}], svg="<svg><rect></svg>")
-    results = await generator.generate_all("a", "본문", "주제", max_images=1)
+    drafts = Drafts(files, "a")
+    results = await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
     assert results[0]["success"] is False
     assert files.list_images("a") == []
     assert json.loads(files.read_text("a", "image_results.json") or "")[0]["error"]
+
+
+async def test_resumed_run_draws_only_what_is_missing(tmp_path) -> None:
+    generator, files = _generator(tmp_path, plan=[{"filename": "a.svg"}], svg="그림이 없습니다")
+    drafts = Drafts(files, "a")
+    await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
+    generator._claude.run.return_value = ClaudeResponse(text=SVG.format("<rect/>"))
+    for _ in range(2):
+        results = await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
+    assert results[0]["success"] is True
+    assert generator._claude.run_json.await_count == 1
+    assert generator._claude.run.await_count == 2
 
 
 @pytest.mark.parametrize(

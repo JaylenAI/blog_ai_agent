@@ -53,6 +53,7 @@ def _mock_pipeline_run() -> MagicMock:
     run.completed_at = None
     run.current_stage = None
     run.error_message = ""
+    run.stage_durations = {}
     return run
 
 
@@ -307,7 +308,11 @@ async def test_options_reach_every_stage() -> None:
         _mock_pipeline_run(), chosen, session=_mock_session()
     ):
         pass
-    assert seen == [chosen, replace(chosen, data={"from": "router"})]
+    # 남은 시간은 스테이지마다 다르다.
+    assert [replace(stage_input, time_limit=None) for stage_input in seen] == [
+        chosen,
+        replace(chosen, data={"from": "router"}),
+    ]
 
 
 async def test_closing_the_event_stream_stops_the_stage() -> None:

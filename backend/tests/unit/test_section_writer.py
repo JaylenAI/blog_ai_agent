@@ -1,5 +1,8 @@
 from dataclasses import dataclass
+from pathlib import Path
 from unittest.mock import AsyncMock
+
+import pytest
 
 from app.claude.errors import ClaudeTimeoutError
 from app.pipeline.stages.section_writer import (
@@ -7,6 +10,8 @@ from app.pipeline.stages.section_writer import (
     MIN_SECTION_CHARS,
     SectionWriter,
 )
+from app.utils.drafts import Drafts
+from app.utils.file_manager import FileManager
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,11 @@ SECTION_KWARGS = {
 }
 
 
+@pytest.fixture
+def drafts(tmp_path: Path) -> Drafts:
+    return Drafts(FileManager(tmp_path), "a")
+
+
 def _make_writer(
     responses: list[str] | None = None,
     error: Exception | None = None,
@@ -52,9 +62,9 @@ def _make_writer(
     return SectionWriter(mock_claude, mock_prompt), mock_claude
 
 
-async def test_successful_write() -> None:
+async def test_successful_write(drafts: Drafts) -> None:
     writer, mock_claude = _make_writer()
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is True
     assert result.heading == "1. 들어가며"
@@ -64,68 +74,86 @@ async def test_successful_write() -> None:
     mock_claude.run.assert_called_once()
 
 
-async def test_retry_on_short_content() -> None:
+async def test_retry_on_short_content(drafts: Drafts) -> None:
     short = "짧은 내용"
     writer, mock_claude = _make_writer(
         responses=[short, short, VALID_SECTION_TEXT]
     )
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is True
     assert result.retry_count == 2
     assert mock_claude.run.call_count == 3
 
 
-async def test_fail_after_max_retries_short() -> None:
+async def test_fail_after_max_retries_short(drafts: Drafts) -> None:
     short = "짧음"
     writer, mock_claude = _make_writer(
         responses=[short] * (MAX_SECTION_RETRIES + 1)
     )
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is False
     assert "너무 짧습니다" in result.error
     assert result.retry_count == MAX_SECTION_RETRIES + 1
 
 
-async def test_runtime_error_fails_immediately() -> None:
+async def test_runtime_error_fails_immediately(drafts: Drafts) -> None:
     writer, mock_claude = _make_writer(error=RuntimeError("CLI timeout"))
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is False
     assert "CLI timeout" in result.error
     mock_claude.run.assert_called_once()
 
 
-async def test_timeout_error_fails_immediately() -> None:
+async def test_timeout_error_fails_immediately(drafts: Drafts) -> None:
     writer, mock_claude = _make_writer(error=ClaudeTimeoutError("timed out"))
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is False
     assert "timed out" in result.error
     mock_claude.run.assert_called_once()
 
 
-async def test_content_is_stripped() -> None:
+async def test_content_is_stripped(drafts: Drafts) -> None:
     padded = f"  \n{VALID_SECTION_TEXT}\n  "
     writer, _ = _make_writer(responses=[padded])
-    result = await writer.write_section(**SECTION_KWARGS)
+    result = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
 
     assert result.success is True
     assert result.content == VALID_SECTION_TEXT
 
 
-async def test_heading_from_section_dict() -> None:
+async def test_heading_from_section_dict(drafts: Drafts) -> None:
     writer, _ = _make_writer()
     kwargs = {**SECTION_KWARGS, "section": {"heading": "커스텀 제목"}}
-    result = await writer.write_section(**kwargs)
+    result = await writer.write_section(**kwargs, drafts=drafts)
 
     assert result.heading == "커스텀 제목"
 
 
-async def test_heading_fallback_no_heading() -> None:
+async def test_heading_fallback_no_heading(drafts: Drafts) -> None:
     writer, _ = _make_writer()
     kwargs = {**SECTION_KWARGS, "section": {"key_points": ["포인트"]}}
-    result = await writer.write_section(**kwargs)
+    result = await writer.write_section(**kwargs, drafts=drafts)
 
     assert result.heading == "섹션 1"
+
+
+async def test_same_request_is_not_sent_twice(drafts: Drafts) -> None:
+    writer, mock_claude = _make_writer()
+    first = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
+    second = await writer.write_section(**SECTION_KWARGS, drafts=drafts)
+    assert (first.reused, second.reused) == (False, True)
+    assert second.content == first.content
+    mock_claude.run.assert_called_once()
+
+    changed = {**SECTION_KWARGS, "section": {"heading": "바뀐 제목"}}
+    assert (await writer.write_section(**changed, drafts=drafts)).reused is False
+
+
+async def test_short_answer_is_not_kept(drafts: Drafts) -> None:
+    writer, mock_claude = _make_writer(responses=["짧음"] * (MAX_SECTION_RETRIES + 1))
+    await writer.write_section(**SECTION_KWARGS, drafts=drafts)
+    assert drafts.find("prompt for 1. 들어가며") is None

@@ -88,7 +88,7 @@ async def test_router_claude_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "Claude CLI" in result.error
+    assert result.error == "주제를 분석하지 못했습니다. CLI not found"
 
 
 async def test_router_json_parse_error() -> None:
@@ -96,7 +96,7 @@ async def test_router_json_parse_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "파싱 실패" in result.error
+    assert "No valid JSON" in result.error
 
 
 async def test_router_saves_meta_json() -> None:
