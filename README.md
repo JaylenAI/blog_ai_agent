@@ -6,7 +6,7 @@
   <a href="https://github.com/JaylenAI/blog_ai_agent/actions"><img src="https://github.com/JaylenAI/blog_ai_agent/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/cost%2Fpost-%240-success" alt="Cost: $0/post">
-  <img src="https://img.shields.io/badge/version-v0.1.1-blue" alt="Version: v0.1.1">
+  <img src="https://img.shields.io/badge/version-v0.2.0-blue" alt="Version: v0.2.0">
   <img src="https://img.shields.io/badge/lang-한국어-red" alt="Language: Korean">
 </p>
 
@@ -127,11 +127,11 @@ flowchart TD
     S3 --> G1{Gate 1<br/>아웃라인 검수}
     G1 -->|승인| S4["4. Generator<br/>본문 + 다이어그램"]
     G1 -->|수정 요청| S3
-    S4 --> S5["5. Validator<br/>자동 검증"]
+    S4 --> S5["5. Validator<br/>자동 검증 · 고쳐 쓰기"]
     S5 --> G2{Gate 2<br/>최종 검수}
     G2 -->|승인| S6["6. Publisher<br/>발행 준비"]
-    G2 -->|수정 요청| S4
-    S5 -->|기준 미달 · 최대 2회| S4
+    G2 -->|고른 섹션 수정| S5
+    S5 -->|기준 미달 · 최대 2회| S5
 ```
 
 ### 기술 스택
