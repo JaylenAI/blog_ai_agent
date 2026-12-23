@@ -42,8 +42,17 @@ export const ArticleListSchema = z.object({
 export const PipelineRunSchema = z.object({
   id: z.number(),
   article_id: z.number(),
+  kind: z.enum(["article", "validation"]),
   current_stage: z.string(),
-  status: z.enum(["pending", "running", "paused", "completed", "failed", "cancelled"]),
+  status: z.enum([
+    "pending",
+    "running",
+    "paused",
+    "completed",
+    "failed",
+    "cancelled",
+    "interrupted",
+  ]),
   error_message: z.string().optional(),
   started_at: z.string().nullable(),
   completed_at: z.string().nullable(),

@@ -1,14 +1,14 @@
 import { api } from "../../api/client";
-import { ApiError } from "../../api/errors";
+import { ApiError, reasonOf } from "../../api/errors";
 import type { StageKey } from "../../constants/pipeline-stages";
 import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { ArticleLength } from "../../types/article";
-import type { PipelineEvent } from "../../types/pipeline";
+import type { EventType, PipelineEvent } from "../../types/pipeline";
 import { applyRunEffects, reloadArticle } from "./run-effects";
-import { EMPTY_RUN, type ArticleRun } from "./run-state";
-import { closeRunStream, openRunStream } from "./run-stream";
+import { EMPTY_RUN, withServerRun, type ArticleRun } from "./run-state";
+import { requestRun } from "./run-stream";
 import { loadValidations } from "./validations";
 
 const CONFLICT = 409;
@@ -19,10 +19,6 @@ export interface StartOptions {
   /** 비우면 서버가 주제를 읽고 형식을 정한다. */
   formatId?: string;
   length: ArticleLength;
-}
-
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : "알 수 없는 오류";
 }
 
 function currentRun(articleId: number): ArticleRun {
@@ -45,10 +41,14 @@ async function follow(
   let received = false;
   setRun(articleId, pending);
   try {
-    await openRunStream(articleId, path, body, (event) => {
-      received = true;
-      addEvent(articleId, event);
-      onEvent(event);
+    await requestRun(articleId, path, body, {
+      onEvent: (event) => {
+        received = true;
+        addEvent(articleId, event);
+        onEvent(event);
+      },
+      onReconnecting: (reconnecting) => patchRun(articleId, { reconnecting }),
+      onSettled: (run) => patchRun(articleId, withServerRun(run)),
     });
     void reloadArticle(articleId).catch(() => undefined);
     return true;
@@ -103,16 +103,17 @@ export async function reviseOutline(
     articleId,
     `/pipeline/runs/${runId}/reject-and-revise/stream`,
     { feedback },
-    pendingAt("outliner"),
+    { ...currentRun(articleId), stage: "outliner", status: "pending" },
   );
 }
 
+/** 실패했거나 멈춘 단계부터 이어 간다. 앞 단계의 결과는 그대로 쓴다. */
 export async function retryRun(articleId: number, runId: number): Promise<void> {
   await follow(
     articleId,
     `/pipeline/runs/${runId}/retry/stream`,
     undefined,
-    pendingAt(currentRun(articleId).stage ?? "router"),
+    { ...currentRun(articleId), status: "pending", error: null, sectionProgress: null },
   );
 }
 
@@ -133,8 +134,9 @@ export async function cancelRun(articleId: number, runId: number): Promise<boole
   try {
     const res = await api.pipeline.cancel(runId);
     if (!res.success) throw new Error(res.error ?? "서버가 요청을 거부했습니다");
-    closeRunStream(articleId);
-    usePipelineStore.getState().patchRun(articleId, { status: "cancelled" });
+    if (currentRun(articleId).runId === runId) {
+      usePipelineStore.getState().patchRun(articleId, { status: "cancelled" });
+    }
     addToast({ type: "info", message: "생성을 취소했습니다" });
     return true;
   } catch (err) {
@@ -142,6 +144,13 @@ export async function cancelRun(articleId: number, runId: number): Promise<boole
     return false;
   }
 }
+
+const REVALIDATION_STOPS: ReadonlySet<EventType> = new Set<EventType>([
+  "stage_error",
+  "pipeline_error",
+  "pipeline_cancelled",
+  "pipeline_interrupted",
+]);
 
 /** 본문은 그대로 두고 검증만 다시 돌린다. 끝나면 이전 실행 상태로 돌아온다. */
 export async function revalidate(articleId: number): Promise<void> {
@@ -154,7 +163,7 @@ export async function revalidate(articleId: number): Promise<void> {
     { article_id: articleId },
     pendingAt("validator"),
     (event) => {
-      if (event.event_type === "stage_error" || event.event_type === "pipeline_error") {
+      if (REVALIDATION_STOPS.has(event.event_type)) {
         failure = event.message;
       } else if (event.event_type === "stage_complete") {
         void loadValidations(articleId);
@@ -166,6 +175,6 @@ export async function revalidate(articleId: number): Promise<void> {
   addToast(
     failure === null
       ? { type: "success", message: "재검증 완료" }
-      : { type: "error", message: `재검증 실패: ${failure}` },
+      : { type: "error", message: `재검증을 마치지 못했습니다: ${failure}` },
   );
 }

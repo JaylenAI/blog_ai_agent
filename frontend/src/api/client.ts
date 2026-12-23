@@ -1,8 +1,8 @@
 import type { ApiResponse, Article } from "../types/article";
 import type { BlogFormat, FormatSuggestion } from "../types/format";
 import type {
-  PipelineEvent,
   PipelineRun,
+  PipelineRunLog,
   ValidationReport,
 } from "../types/pipeline";
 import type { ImageMode, PublishKit, ReferenceItem } from "../types/publish";
@@ -67,6 +67,7 @@ async function request<T>(
   return json;
 }
 
+/** 글자로 된 응답. 서버에 아직 내용이 없으면 null. */
 async function requestText(path: string): Promise<string | null> {
   let res: Response;
   try {
@@ -74,8 +75,8 @@ async function requestText(path: string): Promise<string | null> {
   } catch {
     throw new NetworkError();
   }
-  if (!res.ok) return null;
-  return res.text();
+  if (!res.ok) throw new ApiError(res.status, await errorMessageOf(res));
+  return res.status === 204 ? null : res.text();
 }
 
 export const api = {
@@ -159,27 +160,14 @@ export const api = {
   },
 
   pipeline: {
-    start: (articleId: number, autoGateOne = false, formatId?: string) =>
-      request<{ events: PipelineEvent[]; run_id: number }>("/pipeline/start", {
-        method: "POST",
-        body: JSON.stringify({
-          article_id: articleId,
-          auto_gate_one: autoGateOne,
-          format_id: formatId,
-        }),
-      }),
-    approve: (runId: number) =>
-      request<{ events: PipelineEvent[] }>(
-        `/pipeline/runs/${runId}/approve`,
-        { method: "POST" },
-      ),
     reject: (runId: number) =>
       request<{ status: string }>(`/pipeline/runs/${runId}/reject`, {
         method: "POST",
       }),
     getRun: (runId: number) => request<PipelineRun>(`/pipeline/runs/${runId}`, {}, PipelineRunSchema),
-    getActiveRun: () =>
-      request<PipelineRun | null>("/pipeline/runs/active", {}, PipelineRunSchema.nullable()),
+    getActiveRuns: () =>
+      request<PipelineRun[]>("/pipeline/runs/active", {}, PipelineRunSchema.array()),
+    getLog: (runId: number) => request<PipelineRunLog>(`/pipeline/runs/${runId}/log`),
     cancel: (runId: number) =>
       request<{ status: string }>(`/pipeline/runs/${runId}/cancel`, {
         method: "POST",
