@@ -87,12 +87,6 @@ class FileManager:
     def has_article(self, slug: str) -> bool:
         return self.article_dir(slug).exists()
 
-    def list_files(self, slug: str) -> list[str]:
-        path = self._base / slug
-        if not path.exists():
-            return []
-        return sorted(f.name for f in path.iterdir() if f.is_file())
-
     def list_images(self, slug: str) -> list[str]:
         """본문에 넣는 그림. 대표 그림은 세지 않는다."""
         images = self.images_dir(slug)

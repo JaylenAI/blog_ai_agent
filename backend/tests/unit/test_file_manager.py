@@ -66,21 +66,6 @@ def test_exists(tmp_path: Path) -> None:
     assert fm.exists("slug", "nope.txt") is False
 
 
-def test_list_files(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    fm.write_text("slug", "a.md", "aaa")
-    fm.write_text("slug", "b.json", "bbb")
-
-    files = fm.list_files("slug")
-    assert "a.md" in files
-    assert "b.json" in files
-
-
-def test_list_files_empty(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    assert fm.list_files("nonexistent") == []
-
-
 def test_delete_article_dir(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
     fm.write_text("del-slug", "final.md", "content")
@@ -124,7 +109,8 @@ def test_replacing_the_body_keeps_the_previous_one(tmp_path: Path) -> None:
     versions = fm.list_versions("slug")
     assert [fm.get_version_content("slug", v["version_id"]) for v in versions] == ["# v1"]
     assert fm.read_text("slug", "final.md") == "# v2"
-    assert fm.list_files("slug") == ["final.md"]
+    files = [path.name for path in (tmp_path / "slug").iterdir() if path.is_file()]
+    assert files == ["final.md"]
 
 
 def test_backup_content_no_final(tmp_path: Path) -> None:
