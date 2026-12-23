@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import ColumnElement, and_, false, func, or_, select, update
@@ -107,12 +107,13 @@ class ArticleRepository(BaseRepository[Article]):
         fresh = stmt.execution_options(populate_existing=True)
         return (await self._session.scalars(fresh)).all()
 
-    async def correct_word_count(self, article_id: int, word_count: int) -> None:
-        """분량만 바로잡는다. 사람이 고친 것이 아니므로 수정한 때는 그대로 둔다."""
+    async def correct_counts(self, article_id: int, counts: Mapping[str, int]) -> None:
+        """본문의 숫자만 바로잡는다. 사람이 고친 것이 아니므로 수정한 때는 그대로 둔다."""
+        differs = or_(*(getattr(Article, name) != count for name, count in counts.items()))
         await self._session.execute(
             update(Article)
-            .where(Article.id == article_id, Article.word_count != word_count)
-            .values(word_count=word_count, updated_at=Article.updated_at)
+            .where(Article.id == article_id, differs)
+            .values(**counts, updated_at=Article.updated_at)
         )
 
     async def count_by_status(self, q: str = "") -> dict[ArticleStatus, tuple[int, int]]:

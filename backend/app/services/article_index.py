@@ -1,4 +1,4 @@
-"""글이 바뀔 때마다 검색 색인을 맞추고, 서버가 켜질 때 색인과 분량 가운데 옛것을 고친다."""
+"""글이 바뀔 때마다 검색 색인을 맞추고, 서버가 켜질 때 색인과 본문 숫자 가운데 옛것을 고친다."""
 
 import asyncio
 import hashlib
@@ -9,15 +9,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.article_search_repo import ArticleSearchRepository, IndexEntry
 from app.models.article import Article
+from app.services.article_metadata import body_counts
 from app.utils.file_manager import CONTENT_FILE, FileManager
 from app.utils.logger import get_logger
-from app.utils.markdown import reading_length
 from app.utils.search_text import to_index_text
 
 logger = get_logger(__name__)
 
-# 색인하는 방법이나 분량을 세는 방법을 바꾸면 올린다. 서버가 켜질 때 모든 글을 다시 읽는다.
-INDEX_VERSION = 2
+# 색인하는 방법이나 본문을 세는 방법을 바꾸면 올린다. 서버가 켜질 때 모든 글을 다시 읽는다.
+INDEX_VERSION = 3
 # 한 번에 저장하는 글 수. 그동안 다른 저장이 기다리므로 작게 잡는다.
 BATCH = 50
 
@@ -64,13 +64,13 @@ class ArticleIndex:
         articles = await self._articles.find_for_index(article_ids)
         found = await asyncio.to_thread(lambda: [self._read(a) for a in articles])
         await self._search.put([entry for entry, _ in found])
-        for entry, word_count in found:
-            if word_count:
-                await self._articles.correct_word_count(entry.article_id, word_count)
+        for entry, counts in found:
+            if counts:
+                await self._articles.correct_counts(entry.article_id, counts)
         await self._session.commit()
 
-    def _read(self, article: Article) -> tuple[IndexEntry, int]:
-        """색인할 내용과 본문의 분량."""
+    def _read(self, article: Article) -> tuple[IndexEntry, dict[str, int]]:
+        """색인할 내용과 본문의 숫자. 아직 본문이 없으면 숫자도 없다."""
         signature = self._signature(article)
         body = self._fm.read_text(article.slug, CONTENT_FILE) or ""
         entry = IndexEntry(
@@ -78,7 +78,7 @@ class ArticleIndex:
             words=to_index_text(f"{_heading_text(article)}\n{body}"),
             signature=signature,
         )
-        return entry, reading_length(body)
+        return entry, body_counts(article.slug, body, self._fm) if body else {}
 
     def _signature(self, article: Article) -> str:
         heading = hashlib.sha1(_heading_text(article).encode(), usedforsecurity=False).hexdigest()
