@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - **Resumable runs** — a run is no longer tied to the browser tab. Reloading replays missed events; a server restart marks the run as stopped, tells you on the next visit, and resumes from the unfinished stage without rewriting finished sections.
 - **Automatic rewrite** — when validation falls below the threshold, only the failing sections are rewritten, up to twice, and only improvements are kept.
-- **Outline and section-level revision** — Gate 1 redraws the outline from your note, lists each section's points and shows what changed. Gate 2 rewrites only the sections you select.
+- **Outline and section-level revision** — Gate 1 redraws the outline from your note, lists each section's points and shows what changed. Gate 2 rewrites only the sections you select and redraws a figure when it no longer matches the text.
 - **Library and run history** — server-side search over titles and bodies (SQLite FTS5), status filters, sorting, pagination fitted to the window, bulk edit, and undo after delete.
 - **Version history** — earlier bodies are kept, compared side by side and restorable. Unsaved edits survive a reload.
 - **Publish kit** — diagrams and SVGs become PNGs, images are embedded or listed for upload, and entering the Tistory URL marks the post as published.
@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### 추가
 - **이어 하기** — 실행이 브라우저 탭과 따로 돈다. 새로 고치면 놓친 이벤트부터 다시 받고, 서버가 꺼졌다 켜지면 다시 들어왔을 때 알려 주고 멈춘 단계부터 이어 한다. 다 쓴 섹션은 다시 쓰지 않는다.
 - **자동 고쳐 쓰기** — 검증이 기준에 못 미치면 걸린 섹션만 최대 2번 고쳐 쓰고, 나아진 것만 받아들인다.
-- **검수에서 수정 요청** — 아웃라인은 섹션마다 다룰 내용을 보여 주고, 적은 내용대로 다시 짠 뒤 달라진 곳을 표시한다. 최종 검수에서는 고른 섹션만 다시 쓴다.
+- **검수에서 수정 요청** — 아웃라인은 섹션마다 다룰 내용을 보여 주고, 적은 내용대로 다시 짠 뒤 달라진 곳을 표시한다. 최종 검수에서는 고른 섹션만 다시 쓰고, 글과 어긋난 그림도 다시 그린다.
 - **글 보관함과 실행 기록** — 제목과 본문 검색(SQLite FTS5), 상태 필터, 정렬, 화면에 맞춘 쪽 넘김, 한꺼번에 고치기, 지운 뒤 되돌리기.
 - **이전 본문** — 바뀌기 전 본문을 남겨 나란히 비교하고 되돌린다. 저장하지 않은 글은 새로 고쳐도 남는다.
 - **발행 준비** — 다이어그램과 SVG 를 PNG 로 바꾸고, 그림을 글에 넣거나 올릴 자리를 표시한다. Tistory 주소를 적으면 발행 완료가 된다.
