@@ -24,7 +24,9 @@ _TAGS = _SHAPES | {
     *("feFuncR", "feFuncG", "feFuncB", "feFuncA"),
 }
 _ATTRIBUTE = re.compile(r"^(?!on)[a-zA-Z][\w-]*$")
-_UNSAFE_CSS = re.compile(r"@import|javascript:|expression\s*\(|\\|url\(\s*['\"]?(?!#)", re.IGNORECASE)
+_UNSAFE_CSS = re.compile(
+    r"@import|javascript:|expression\s*\(|\\|url\(\s*['\"]?(?!#)", re.IGNORECASE
+)
 
 ElementTree.register_namespace("", SVG_NS)
 

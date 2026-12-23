@@ -28,9 +28,11 @@ jobs:
         working-directory: backend
         run: uv run ruff check app/ tests/
 
+      # 문체 검사가 걸려도 시험 결과까지 한 번에 본다.
       - name: Test
+        if: ${{ !cancelled() }}
         working-directory: backend
-        run: uv run pytest tests/ -x -q
+        run: uv run pytest tests/ -q
 
   frontend-build:
     runs-on: ubuntu-24.04
