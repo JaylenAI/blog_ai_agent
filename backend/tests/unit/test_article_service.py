@@ -1,9 +1,15 @@
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.article_repo import ArticleRepository
+from app.exceptions import InvalidStateError
 from app.models.article import ArticleStatus
 from app.schemas.article import ArticleCreate, ArticleUpdate
 from app.services.article_service import ArticleService
+from app.utils.file_manager import FileManager
 
 
 def _make_service(db_session: AsyncSession) -> ArticleService:
@@ -37,6 +43,31 @@ async def test_duplicate_slug_gets_suffix(db_session: AsyncSession) -> None:
     a2 = await service.create(ArticleCreate(topic="같은 주제"))
 
     assert a1.slug != a2.slug
+
+
+async def test_slug_takes_the_first_free_number(db_session: AsyncSession, tmp_path: Path) -> None:
+    fm = FileManager(base_dir=tmp_path)
+    service = ArticleService(ArticleRepository(db_session), fm)
+    first, second, third = [
+        await service.create(ArticleCreate(topic="같은 주제")) for _ in range(3)
+    ]
+    assert [first.slug, second.slug, third.slug] == ["같은-주제", "같은-주제-2", "같은-주제-3"]
+
+    # 지운 글의 번호를 다시 쓰되, 남아 있는 다른 폴더와는 섞이지 않는다.
+    await service.delete(first.id)
+    await service.delete(second.id)
+    fm.write_text("같은-주제", "final.md", "예전에 남은 글")
+    assert (await service.create(ArticleCreate(topic="같은 주제"))).slug == "같은-주제-2"
+
+
+async def test_slug_search_ends_when_every_number_is_taken(db_session: AsyncSession) -> None:
+    fm = MagicMock(spec=FileManager)
+    fm.has_article.return_value = True
+
+    with pytest.raises(InvalidStateError, match="너무 많습니다"):
+        await ArticleService(ArticleRepository(db_session), fm).create(
+            ArticleCreate(topic="같은 주제")
+        )
 
 
 async def test_get_by_id(db_session: AsyncSession) -> None:

@@ -14,6 +14,10 @@ class ArticleRepository(BaseRepository[Article]):
         result = await self._session.execute(stmt)
         return result.scalar_one_or_none()
 
+    async def slugs_starting_with(self, prefix: str) -> set[str]:
+        stmt = select(Article.slug).where(Article.slug.startswith(prefix, autoescape=True))
+        return set(await self._session.scalars(stmt))
+
     async def find_by_status(
         self, status: ArticleStatus
     ) -> list[Article]:

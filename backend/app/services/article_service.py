@@ -1,11 +1,18 @@
 from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy.exc import IntegrityError
 
 from app.db.repositories.article_repo import ArticleRepository
+from app.exceptions import InvalidStateError
 from app.models.article import Article, ArticleStatus
 from app.schemas.article import ArticleCreate, ArticleUpdate
 from app.schemas.settings import BatchUpdateRequest
 from app.utils.file_manager import FileManager
 from app.utils.slug import generate_slug
+
+SLUG_ATTEMPTS = 20
+MAX_SAME_TOPIC = 10_000
 
 
 class ArticleService:
@@ -14,14 +21,27 @@ class ArticleService:
         self._fm = file_manager
 
     async def create(self, data: ArticleCreate) -> Article:
-        slug = generate_slug(data.topic)
+        base = generate_slug(data.topic)
+        for _ in range(SLUG_ATTEMPTS):
+            slug = await self._free_slug(base)
+            try:
+                return await self._repo.create(self._new_article(slug, data))
+            except IntegrityError:
+                # 번호를 고르는 사이에 같은 주제의 다른 요청이 그 번호를 가져갔다.
+                await self._repo.rollback()
+        raise InvalidStateError("같은 주제로 만드는 요청이 몰렸습니다. 잠시 뒤 다시 시도해 주세요")
 
-        existing = await self._repo.find_by_slug(slug)
-        if existing:
-            count = await self._repo.count()
-            slug = f"{slug}-{count + 1}"
+    async def _free_slug(self, base: str) -> str:
+        taken = await self._repo.slugs_starting_with(base)
+        for number in range(1, MAX_SAME_TOPIC + 1):
+            slug = base if number == 1 else f"{base}-{number}"
+            if slug not in taken and not (self._fm and self._fm.has_article(slug)):
+                return slug
+        raise InvalidStateError(f"같은 주제의 글이 너무 많습니다 (최대 {MAX_SAME_TOPIC}개)")
 
-        article = Article(
+    @staticmethod
+    def _new_article(slug: str, data: ArticleCreate) -> Article:
+        return Article(
             slug=slug,
             title=data.title or data.topic,
             topic=data.topic,
@@ -30,7 +50,6 @@ class ArticleService:
             status=ArticleStatus.DRAFT,
             content_path=f".sisyphus/{slug}",
         )
-        return await self._repo.create(article)
 
     async def get_by_id(self, article_id: int) -> Article | None:
         return await self._repo.find_by_id(article_id)
@@ -55,6 +74,13 @@ class ArticleService:
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(article, field, value)
 
+        return await self._repo.update(article)
+
+    async def schedule(self, article_id: int, at: datetime | None) -> Article | None:
+        article = await self._repo.find_by_id(article_id)
+        if not article:
+            return None
+        article.scheduled_at = at
         return await self._repo.update(article)
 
     async def batch_update(self, data: BatchUpdateRequest) -> tuple[int, list[int]]:
@@ -85,7 +111,7 @@ class ArticleService:
         article = await self._repo.find_by_id(article_id)
         if not article:
             return False
+        await self._repo.delete(article)
         if self._fm:
             self._fm.delete_article_dir(article.slug)
-        await self._repo.delete(article)
         return True

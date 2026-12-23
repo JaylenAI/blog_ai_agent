@@ -45,6 +45,9 @@ class BaseRepository(Generic[T]):
         await self._session.refresh(entity)
         return entity
 
+    async def rollback(self) -> None:
+        await self._session.rollback()
+
     async def delete(self, entity: T) -> None:
         await self._session.delete(entity)
         await self._session.flush()
