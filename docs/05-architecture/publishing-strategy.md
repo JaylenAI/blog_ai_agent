@@ -66,7 +66,7 @@ stateDiagram-v2
 - 허용한 태그와 속성만 남긴다. 모르는 태그는 지우지 않고 글자로 보여 준다 (`List<String>` 같은 설명이 사라지지 않게)
 - 표와 콜아웃처럼 스킨이 꾸며 주지 않는 요소에는 인라인 스타일을 입힌다
 - 코드 블록은 `<pre><code class="language-…">`
-- 맨 위에 설명 · 키워드 · Open Graph 메타와 `BlogPosting` JSON-LD 를 넣는다
+- 맨 위에 설명 · 키워드 · Open Graph 메타와 `TechArticle` JSON-LD 를 넣는다. 설명은 도입부 문장에서 150자까지 가져온다
 
 ## Obsidian
 

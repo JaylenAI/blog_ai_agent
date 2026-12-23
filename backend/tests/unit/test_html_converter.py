@@ -1,10 +1,11 @@
 from app.publishers import html_converter
 from app.publishers.html_converter import markdown_to_html
+from app.publishers.page_head import MAX_DESCRIPTION, MIN_DESCRIPTION, describe
 
 
 def convert_for_tistory(content: str, meta: dict) -> str:
     return html_converter.convert_for_tistory(
-        content, meta, author="글쓴이", blog_name="내 블로그"
+        content, meta, author="글쓴이", blog_name="내 블로그", blog_home="https://me.tistory.com"
     )
 
 
@@ -101,18 +102,38 @@ def test_convert_for_tistory_includes_meta() -> None:
     assert 'meta name="description"' in html
     assert 'meta name="keywords"' in html
     assert "application/ld+json" in html
-    assert "BlogPosting" in html
+    assert "TechArticle" in html
     assert "<h2>테스트</h2>" in html
 
 
 def test_convert_for_tistory_json_ld() -> None:
     content = "# 제목"
-    meta = {"title": "JSON-LD 테스트", "author": "TestUser"}
+    meta = {"title": "JSON-LD 테스트", "seo_keywords": ["RAG", "검색"], "category": "AI/LLM"}
     html = convert_for_tistory(content, meta)
 
-    assert '"@type": "BlogPosting"' in html
+    assert '"@type": "TechArticle"' in html
     assert '"headline": "JSON-LD 테스트"' in html
-    assert "TestUser" in html
+    assert '"keywords": "RAG, 검색"' in html
+    assert '"articleSection": "AI/LLM"' in html
+    assert '"wordCount": 3' in html
+
+
+def test_description_is_taken_from_the_opening() -> None:
+    content = "## 1. 들어가며\n\n![그림](a.png)\n\n에이전틱 RAG 는 스스로 **다시 찾습니다**."
+    html = convert_for_tistory(content, {"title": "제목"})
+    assert 'name="description" content="에이전틱 RAG 는 스스로 다시 찾습니다."' in html
+
+
+def test_description_ends_with_a_sentence_when_it_is_long_enough() -> None:
+    first = f"{'낱말 ' * 40}입니다."
+    assert describe(f"<p>{first} {'다음 ' * 40}입니다.</p>") == first
+
+
+def test_short_opening_is_filled_and_cut_between_words() -> None:
+    described = describe(f"<p>짧습니다. {'낱말 ' * 100}</p>")
+    assert described.startswith("짧습니다. 낱말")
+    assert MIN_DESCRIPTION <= len(described) <= MAX_DESCRIPTION
+    assert described.endswith("낱말…")
 
 
 def test_escape_html_in_code() -> None:
@@ -224,10 +245,8 @@ def test_json_ld_complete_fields() -> None:
         "title": "JSON-LD 완성 테스트",
         "seo_keywords": ["AI"],
         "description": "설명",
-        "author": "TestUser",
         "og_image": "https://cdn.example.com/thumb.png",
         "blog_url": "https://jaylenhan.tistory.com/123",
-        "author_url": "https://jaylenhan.tistory.com",
     }
     html = convert_for_tistory(content, meta)
     assert '"datePublished"' in html
@@ -236,7 +255,7 @@ def test_json_ld_complete_fields() -> None:
     assert '"mainEntityOfPage"' in html
     assert '"publisher"' in html
     assert '"image"' in html
-    assert '"url": "https://jaylenhan.tistory.com"' in html
+    assert '"url": "https://me.tistory.com"' in html
 
 
 def test_og_meta_tags_minimal() -> None:
