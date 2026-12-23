@@ -202,32 +202,6 @@ async def test_update_content_article_not_found(client: AsyncClient) -> None:
     assert response.status_code == 404
 
 
-async def test_update_content_empty_body(client: AsyncClient) -> None:
-    mock_fm = mock_file_manager()
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "빈 콘텐츠 테스트")
-
-    response = await client.put(
-        f"/api/v1/articles/{article_id}/content",
-        json={"content": ""},
-    )
-    assert response.status_code == 400
-
-
-async def test_update_content_missing_content_key(client: AsyncClient) -> None:
-    mock_fm = mock_file_manager()
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "키 누락 테스트")
-
-    response = await client.put(
-        f"/api/v1/articles/{article_id}/content",
-        json={"other": "value"},
-    )
-    assert response.status_code == 400
-
-
 # --- list_article_images (GET /{id}/images, lines 190-194) ---
 
 

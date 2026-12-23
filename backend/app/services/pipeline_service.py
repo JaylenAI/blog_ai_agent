@@ -11,7 +11,12 @@ from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.pipeline_event_repo import PipelineEventRepository
 from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.validation_repo import ValidationRepository
-from app.exceptions import ConflictError, InvalidStateError, NotFoundError
+from app.exceptions import (
+    ArticleNotFoundError,
+    ConflictError,
+    InvalidStateError,
+    NotFoundError,
+)
 from app.formats.registry import DEFAULT_FORMAT
 from app.models.article import Article, ArticleLength
 from app.models.pipeline_event import PipelineEventRecord
@@ -130,12 +135,13 @@ class PipelineService:
         )
 
     async def get_validations(self, run_id: int) -> Sequence[Validation]:
+        await self._run(run_id)
         return await self._validations.find_by_pipeline_run(run_id)
 
     async def _article(self, article_id: int) -> Article:
         article = await self._articles.find_by_id(article_id)
         if article is None:
-            raise NotFoundError("글을 찾을 수 없습니다")
+            raise ArticleNotFoundError
         return article
 
     async def _run(self, run_id: int) -> PipelineRun:

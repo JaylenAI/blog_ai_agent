@@ -124,6 +124,26 @@ export const FormatSuggestionSchema = z.object({
   reason: z.string(),
 });
 
+const HealthCheckSchema = z.object({
+  status: z.enum(["ok", "warning", "error", "disabled"]),
+  message: z.string(),
+  target: z.string(),
+  version: z.string(),
+});
+
+export const HealthReportSchema = z.object({
+  status: z.enum(["healthy", "degraded"]),
+  timestamp: z.string(),
+  version: z.string(),
+  checks: z.object({
+    database: HealthCheckSchema,
+    claude_cli: HealthCheckSchema,
+    mermaid_cli: HealthCheckSchema,
+    obsidian_vault: HealthCheckSchema,
+    tistory: HealthCheckSchema,
+  }),
+});
+
 export const ReferenceItemSchema = z.object({
   url: z.string(),
   title: z.string(),

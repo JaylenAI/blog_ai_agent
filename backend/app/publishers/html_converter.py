@@ -1,9 +1,9 @@
 import json
 from html import escape
 
-from app.utils.clock import blog_time, utc_now
 from app.publishers.html_sanitizer import ImageSource, sanitize_html
 from app.publishers.markdown_blocks import CodeRenderer, MarkdownBlocks
+from app.utils.clock import blog_time, utc_now
 
 MAX_META_KEYWORDS = 10
 

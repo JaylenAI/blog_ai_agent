@@ -90,14 +90,9 @@ class ArticleService:
             if words and (body := self._fm.read_text(item.slug, CONTENT_FILE)):
                 item.excerpt = excerpt(body, words)
 
-    async def update(
-        self, article_id: int, data: ArticleUpdate
-    ) -> Article | None:
-        article = await self._repo.find_by_id(article_id)
-        if not article:
-            return None
-
-        changes = data.model_dump(exclude_unset=True)
+    async def update(self, article: Article, data: ArticleUpdate) -> Article:
+        """보낸 칸만 고친다. 값이 없는(null) 칸은 보내지 않은 것으로 본다."""
+        changes = data.model_dump(exclude_none=True)
         if status := changes.pop("status", None):
             await self._ensure_settled(article)
             set_by_hand(article, status)
@@ -149,10 +144,11 @@ class ArticleService:
         for article_id in ids:
             if article_id in locked:
                 continue
-            article = await self.update(article_id, changes)
+            article = await self._repo.find_by_id(article_id)
             if article is None:
                 result.not_found.append(article_id)
                 continue
+            await self.update(article, changes)
             if data.tags is not None:
                 self._write_tags(article.slug, data.tags)
             result.updated += 1
@@ -163,13 +159,9 @@ class ArticleService:
         if isinstance(meta, dict):
             self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
 
-    async def delete(self, article_id: int) -> bool:
-        article = await self._repo.find_by_id(article_id)
-        if not article:
-            return False
-        if await self._repo.is_running(article_id):
+    async def delete(self, article: Article) -> None:
+        if await self._repo.is_running(article.id):
             raise ConflictError("지금 만들고 있는 글입니다. 먼저 생성을 취소해 주세요")
-        await self._index.remove(article_id)
+        await self._index.remove(article.id)
         await self._repo.delete(article)
         self._fm.delete_article_dir(article.slug)
-        return True

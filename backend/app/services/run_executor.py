@@ -11,7 +11,7 @@ from app.claude.client import ClaudeClient
 from app.db.repositories.article_repo import ArticleRepository
 from app.db.repositories.validation_repo import ValidationRepository
 from app.db.repositories.webhook_repo import WebhookRepository
-from app.exceptions import NotFoundError
+from app.exceptions import ArticleNotFoundError
 from app.models.article import Article
 from app.models.pipeline_run import PipelineRun, PipelineStage, RunKind
 from app.models.validation import Validation, ValidationCategory
@@ -53,7 +53,7 @@ class RunExecutor:
         """이벤트를 내보내기 «전에» 저장한다. 화면은 이벤트를 받자마자 다시 조회한다."""
         article = await ArticleRepository(self._session).find_by_id(run.article_id)
         if article is None:
-            raise NotFoundError("글을 찾을 수 없습니다")
+            raise ArticleNotFoundError
 
         orchestrator = PipelineOrchestrator(
             build_stages(run, self._claude, self._fm, self._user_settings),

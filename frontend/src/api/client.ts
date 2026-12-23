@@ -6,6 +6,7 @@ import type {
   ArticleStats,
 } from "../types/article";
 import type { BlogFormat, FormatSuggestion } from "../types/format";
+import type { HealthReport } from "../types/health";
 import type {
   PipelineRun,
   PipelineRunLog,
@@ -31,6 +32,7 @@ import {
   ValidationReportSchema,
   BlogFormatSchema,
   FormatSuggestionSchema,
+  HealthReportSchema,
   PublicationResultSchema,
   PublishKitSchema,
   ReferenceItemSchema,
@@ -206,12 +208,8 @@ export const api = {
   },
 
   health: {
-    detailed: () => request<{
-      status: string;
-      timestamp: string;
-      version: string;
-      checks: Record<string, { status: string; message?: string; blog_url?: string; http_status?: number; path?: string; version?: string }>;
-    }>("/health/detailed"),
+    detailed: (signal?: AbortSignal) =>
+      request<HealthReport>("/health/detailed", { signal }, HealthReportSchema),
   },
 
   settings: {

@@ -1,114 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-
-interface TistoryStatus {
-  status: string;
-  blog_url?: string;
-  http_status?: number;
-  message?: string;
-}
+import { useLoaded } from "../../hooks/use-loaded";
+import { ErrorState } from "../common/ErrorState";
+import { LoadingSpinner } from "../common/LoadingSpinner";
+import { HealthRow } from "./HealthRow";
 
 export function TistoryPanel() {
-  const [check, setCheck] = useState<TistoryStatus | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { data, loading, failure, reload } = useLoaded(api.health.detailed, 0);
 
-  const fetchStatus = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.health.detailed();
-      const tistory = res.data?.checks?.tistory;
-      setCheck(tistory ?? { status: "unknown", message: "정보 없음" });
-    } catch {
-      setCheck({ status: "error", message: "서버 연결 실패" });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  if (failure) return <ErrorState message={`블로그 상태를 읽지 못했습니다. ${failure}`} onRetry={reload} />;
+  if (!data) return <LoadingSpinner message="블로그 연결 확인 중..." />;
 
-  useEffect(() => {
-    fetchStatus();
-  }, [fetchStatus]);
-
-  const statusLabel = (s: string) => {
-    switch (s) {
-      case "ok": return "연결됨";
-      case "warning": return "경고";
-      case "error": return "오류";
-      case "disabled": return "미설정";
-      default: return "알 수 없음";
-    }
-  };
-
-  const statusColor = (s: string) => {
-    switch (s) {
-      case "ok": return "var(--color-success, #22c55e)";
-      case "warning": return "var(--color-warning, #f59e0b)";
-      case "error": return "var(--color-error, #ef4444)";
-      default: return "var(--color-text-tertiary, #888)";
-    }
-  };
-
+  const { tistory } = data.checks;
   return (
     <div className="sb-panel-info">
-      <div className="sb-panel-info-row">
-        <span className="sb-panel-info-label">블로그</span>
-        <span>{check?.blog_url ?? "설정 → 프로필에서 블로그 주소를 적어 주세요"}</span>
-      </div>
-      <div className="sb-panel-info-row">
-        <span className="sb-panel-info-label">연결 상태</span>
-        <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              borderRadius: "50%",
-              backgroundColor: statusColor(check?.status ?? "unknown"),
-              display: "inline-block",
-            }}
-            role="status"
-            aria-label={`Tistory 연결 상태: ${statusLabel(check?.status ?? "unknown")}`}
-          />
-          {loading ? "확인 중..." : statusLabel(check?.status ?? "unknown")}
-        </span>
-      </div>
-      {check?.http_status && (
-        <div className="sb-panel-info-row">
-          <span className="sb-panel-info-label">HTTP 상태</span>
-          <span>{check.http_status}</span>
-        </div>
+      <HealthRow label="내 블로그" check={tistory} />
+      {tistory.status === "disabled" && (
+        <p className="sb-panel-note">종합 설정의 프로필에서 블로그 주소를 적어 주세요.</p>
       )}
-      {check?.message && (
-        <div className="sb-panel-info-row">
-          <span className="sb-panel-info-label">메시지</span>
-          <span style={{ fontSize: "0.85em", color: "var(--color-text-secondary)" }}>
-            {check.message}
-          </span>
-        </div>
-      )}
-      <div className="sb-panel-info-row">
-        <span className="sb-panel-info-label">연결 방식</span>
-        <span>Playwright (수동 로그인)</span>
-      </div>
-      <button
-        className="sb-panel-btn"
-        onClick={fetchStatus}
-        disabled={loading}
-        style={{
-          marginTop: "8px",
-          padding: "6px 12px",
-          cursor: loading ? "wait" : "pointer",
-          border: "1px solid var(--color-border)",
-          borderRadius: "4px",
-          background: "var(--color-bg-secondary, #f5f5f5)",
-          fontSize: "0.85em",
-          width: "100%",
-        }}
-      >
-        {loading ? "확인 중..." : "연결 상태 새로고침"}
+      <button className="btn subtle health-retry" onClick={reload} disabled={loading}>
+        {loading ? "확인 중..." : "다시 확인"}
       </button>
-      <p className="sb-panel-note" style={{ marginTop: "8px" }}>
-        Tistory 발행은 Gate 2 승인 후 Playwright가 브라우저를 열어
-        진행합니다. 카카오 로그인이 필요할 경우 수동으로 진행해 주세요.
+      <p className="sb-panel-note">
+        최종 검수를 마치면 발행 준비 화면에서 본문과 태그를 복사해 Tistory 글쓰기에 붙여 넣습니다.
+        올린 뒤 글 주소를 적으면 발행 완료로 바뀝니다. 카카오 로그인은 브라우저에서 직접 해 주세요.
       </p>
     </div>
   );

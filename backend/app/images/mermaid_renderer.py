@@ -1,23 +1,23 @@
-import asyncio
 import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
 from app.config import settings
 from app.publishers.drawings import DiagramSource
+from app.utils.command import run_command
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
 async def render_mermaid(mmd_path: Path, output_path: Path) -> bool:
-    mmdc = shutil.which("mmdc")
+    mmdc = shutil.which(settings.mermaid_cli_path)
     if not mmdc:
-        logger.warning("mmdc를 찾을 수 없습니다 — Mermaid 렌더링 건너뜀")
+        logger.warning("Mermaid CLI 가 없어 다이어그램을 그리지 않습니다")
         return False
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    process = await asyncio.create_subprocess_exec(
+    args = [
         mmdc,
         "-i", str(mmd_path),
         "-o", str(output_path),
@@ -25,22 +25,17 @@ async def render_mermaid(mmd_path: Path, output_path: Path) -> bool:
         "-t", settings.diagram_theme,
         "-b", settings.diagram_background,
         "--quiet",
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    ]
     try:
-        _, stderr = await asyncio.wait_for(
-            process.communicate(), timeout=settings.diagram_timeout
-        )
+        result = await run_command(args, timeout=settings.diagram_timeout)
     except TimeoutError:
-        process.kill()
-        await process.wait()
-        logger.warning("Mermaid 렌더링 타임아웃: %s", mmd_path.name)
+        logger.warning("Mermaid 렌더링 시간 초과: %s", mmd_path.name)
         return False
-
-    if process.returncode != 0:
-        reason = stderr.decode("utf-8", errors="replace")[:200]
-        logger.warning("Mermaid 렌더링 실패 (%s): %s", mmd_path.name, reason)
+    except OSError as e:
+        logger.warning("Mermaid CLI 를 실행하지 못했습니다: %s", e)
+        return False
+    if result.code != 0:
+        logger.warning("Mermaid 렌더링 실패 (%s): %s", mmd_path.name, result.stderr[:200])
         return False
     return output_path.is_file()
 

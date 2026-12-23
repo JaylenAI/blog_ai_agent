@@ -1,4 +1,5 @@
 import { api } from "../../api/client";
+import { errorMessageOf } from "../../api/http";
 import type { DrawingStyle, PublishKit } from "../../types/publish";
 import { svgToPng } from "../diagrams/rasterize";
 
@@ -56,6 +57,6 @@ async function drawDiagram(code: string, style: DrawingStyle): Promise<string> {
 
 async function fetchSvg(url: string): Promise<string> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw new Error(await errorMessageOf(response));
   return response.text();
 }

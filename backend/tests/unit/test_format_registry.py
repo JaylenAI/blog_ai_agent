@@ -362,6 +362,11 @@ class TestFormatRegistryGet:
         with pytest.raises(NotFoundError):
             reg.get("nonexistent")
 
+    def test_require_refuses_unknown(self, registry: FormatRegistry) -> None:
+        assert registry.require("tutorial").id == "tutorial"
+        with pytest.raises(NotFoundError, match="nonexistent"):
+            registry.require("nonexistent")
+
     def test_get_empty_string_id_falls_back(self, registry: FormatRegistry) -> None:
         """빈 문자열 ID도 fallback 동작."""
         spec = registry.get("")

@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import { reasonOf } from "../../../api/errors";
+import { errorMessageOf } from "../../../api/http";
 import { useAppStore } from "../../../stores/app-store";
 import type { PublishKit, PublishKitDiagram, PublishKitImage } from "../../../types/publish";
 import { Icons } from "../../common/Icons";
@@ -18,15 +20,14 @@ export function ImagesTab({ kit, copyText }: { kit: PublishKit; copyText: CopyTe
     async (url, name) => {
       try {
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) throw new Error(await errorMessageOf(response));
         const link = document.createElement("a");
         link.href = URL.createObjectURL(await response.blob());
         link.download = name;
         link.click();
         URL.revokeObjectURL(link.href);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        addToast({ type: "error", message: `${name} 을 내려받지 못했습니다 (${reason})` });
+        addToast({ type: "error", message: `${name} 파일을 내려받지 못했습니다. ${reasonOf(error)}` });
       }
     },
     [addToast],

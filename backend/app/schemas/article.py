@@ -1,16 +1,31 @@
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
+from app.exceptions import NotFoundError
+from app.formats import get_format_registry
+from app.formats.registry import DEFAULT_FORMAT
 from app.models.article import ArticleStatus
 from app.utils.tags import Tags
 
 MAX_PAGE = 1_000_000
+# 가장 긴 글(15,000자 이상)의 열 배가 넘는다. 잘못 붙여 넣은 파일만 막는다.
+CONTENT_MAX_LENGTH = 200_000
 
 # 사람이 고를 수 있는 상태. 나머지는 생성 과정이 정한다.
 ManualStatus = Literal[ArticleStatus.DRAFT, ArticleStatus.READY, ArticleStatus.PUBLISHED]
+
+
+def _known_format(format_id: str) -> str:
+    try:
+        return get_format_registry().require(format_id).id
+    except NotFoundError as e:
+        raise ValueError(str(e)) from e
+
+
+FormatId = Annotated[str, AfterValidator(_known_format)]
 
 
 class ArticleSort(StrEnum):
@@ -40,19 +55,29 @@ class ArticleCreate(BaseModel):
     topic: str = Field(..., min_length=2, max_length=500)
     title: str = Field(default="", max_length=200)
     category: str = Field(default="", max_length=100)
-    format_id: str = Field(default="concept", max_length=50)
+    format_id: FormatId = DEFAULT_FORMAT
 
 
 class ArticleUpdate(BaseModel):
+    """사람이 고치는 칸. 글자 수와 그림 수처럼 서버가 세는 값은 받지 않는다."""
+
     title: str | None = Field(default=None, max_length=200)
     category: str | None = Field(default=None, max_length=100)
     status: ManualStatus | None = None
-    word_count: int | None = None
-    image_count: int | None = None
     tags: Tags | None = None
-    reference_count: int | None = None
-    section_count: int | None = None
-    thumbnail_path: str | None = None
+
+
+class ContentUpdate(BaseModel):
+    content: str = Field(min_length=1, max_length=CONTENT_MAX_LENGTH)
+
+
+class ArticleVersion(BaseModel):
+    """고치기 전에 남겨 둔 본문 하나."""
+
+    version_id: str
+    timestamp: datetime
+    size: int
+    word_count: int
 
 
 class ArticleResponse(BaseModel):

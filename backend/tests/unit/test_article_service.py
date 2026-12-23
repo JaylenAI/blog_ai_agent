@@ -62,8 +62,8 @@ async def test_slug_takes_the_first_free_number(
     assert [first.slug, second.slug, third.slug] == ["같은-주제", "같은-주제-2", "같은-주제-3"]
 
     # 지운 글의 번호를 다시 쓰되, 남아 있는 다른 폴더와는 섞이지 않는다.
-    await service.delete(first.id)
-    await service.delete(second.id)
+    await service.delete(first)
+    await service.delete(second)
     files.write_text("같은-주제", "final.md", "예전에 남은 글")
     assert (await service.create(ArticleCreate(topic="같은 주제"))).slug == "같은-주제-2"
 
@@ -113,25 +113,19 @@ async def test_list_pagination(service: ArticleService) -> None:
 async def test_update(service: ArticleService) -> None:
     created = await service.create(ArticleCreate(topic="원래 주제"))
 
-    updated = await service.update(
-        created.id, ArticleUpdate(title="수정됨", category="AI")
-    )
-    assert updated is not None
-    assert updated.title == "수정됨"
-    assert updated.category == "AI"
+    updated = await service.update(created, ArticleUpdate(title="수정됨", category="AI"))
+    assert (updated.title, updated.category, updated.topic) == ("수정됨", "AI", "원래 주제")
 
 
-async def test_update_nonexistent(service: ArticleService) -> None:
-    result = await service.update(9999, ArticleUpdate(title="없음"))
-    assert result is None
+async def test_empty_fields_are_left_alone(service: ArticleService) -> None:
+    created = await service.create(ArticleCreate(topic="원래 주제"))
+
+    updated = await service.update(created, ArticleUpdate(title=None, category="AI"))
+    assert (updated.title, updated.category) == ("원래 주제", "AI")
 
 
 async def test_delete(service: ArticleService) -> None:
     created = await service.create(ArticleCreate(topic="삭제 대상"))
 
-    assert await service.delete(created.id) is True
+    await service.delete(created)
     assert await service.get_by_id(created.id) is None
-
-
-async def test_delete_nonexistent(service: ArticleService) -> None:
-    assert await service.delete(9999) is False

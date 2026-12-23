@@ -62,14 +62,14 @@ Gate 1 (아웃라인 검수)과 Gate 2 (최종 검수)에서 사용자가 승인
 
 **SEO + AEO + GEO 3대 최적화**
 
-검색엔진 최적화(SEO), AI 답변엔진 최적화(AEO), 생성형 AI 인용 최적화(GEO)를 Validator가 30항목으로 자동 검증합니다. 95점 이상이면 통과, 미달 시 자동 재작성합니다.
+검색엔진 최적화(SEO), AI 답변엔진 최적화(AEO), 생성형 AI 인용 최적화(GEO)를 Validator가 30항목으로 자동 검증합니다. 통과율 95% 이상이면 통과, 미달 시 걸린 섹션을 최대 2번 고쳐 씁니다.
 
 </td>
 <td>
 
-**9가지 블로그 포맷**
+**7가지 블로그 포맷**
 
-Concept, Tutorial, Comparison, Troubleshooting, Architecture, Review, Trend, Case Study, Best Practices — 주제에 맞는 포맷을 자동 추천하거나 직접 선택할 수 있습니다.
+Concept, Tutorial, Comparison, Troubleshooting, Architecture, Review, Trend — 주제에 맞는 포맷을 자동 추천하거나 직접 선택할 수 있습니다.
 
 </td>
 </tr>
@@ -210,15 +210,15 @@ curl -s http://localhost:8000/api/v1/health/detailed | python3 -m json.tool
 
 ## API 엔드포인트
 
-52개 REST API 엔드포인트를 제공합니다.
+59개 REST API 엔드포인트를 제공합니다.
 
 | 그룹 | 주요 엔드포인트 | 설명 |
 |------|----------------|------|
-| **Health** | `GET /api/v1/health/detailed` | DB, CLI, Mermaid, Obsidian 상태 확인 (2개) |
-| **Articles** | `POST /api/v1/articles` | 아티클 CRUD + 제목·본문 검색 + 통계 + 버전 관리 + 발행 기록 + Obsidian 연동 (19개) |
-| **Pipeline** | `POST /api/v1/pipeline/start/stream` | 파이프라인 실행, 승인/거부, 재시도 (13개) |
-| **Formats** | `GET /api/v1/formats` | 9개 포맷 조회 + 주제별 추천 (3개) |
-| **Settings** | `GET /api/v1/settings/general` | 설정 조회/변경 + 스타일 가이드 (8개) |
+| **Health** | `GET /api/v1/health/detailed` | DB, CLI, Mermaid, Obsidian, 블로그 상태 확인 (2개) |
+| **Articles** | `POST /api/v1/articles` | 아티클 CRUD + 제목·본문 검색 + 통계 + 버전 관리 + 발행 기록 + Obsidian 연동 (22개) |
+| **Pipeline** | `POST /api/v1/pipeline/start/stream` | 파이프라인 실행, 승인/거부, 재시도 (15개) |
+| **Formats** | `GET /api/v1/formats` | 7개 포맷 조회 + 주제별 추천 (3개) |
+| **Settings** | `GET /api/v1/settings/general` | 설정 조회/변경 + 스타일 가이드 (10개) |
 | **Calendar** | `GET /api/v1/calendar` | 발행일과 발행 예정일 조회 · 예정일 적기 (3개, 자동 발행 아님) |
 | **Webhooks** | `GET /api/v1/webhooks` | 웹훅 등록/토글/삭제 (4개) |
 
@@ -249,13 +249,13 @@ cd frontend && pnpm lint && pnpm typecheck
 blog_ai_agent/
 ├── backend/                        FastAPI 백엔드
 │   ├── app/
-│   │   ├── api/v1/                 REST API 49개 (health, articles, pipeline, formats, settings, calendar, webhooks)
+│   │   ├── api/v1/                 REST API 59개 (health, articles, pipeline, formats, settings, calendar, webhooks)
 │   │   ├── pipeline/stages/        6 Stage (router → researcher → outliner → generator → validator → publisher)
 │   │   ├── pipeline/gates/         Gate 1 (아웃라인), Gate 2 (최종)
 │   │   ├── pipeline/subagents/     4 Librarian (공식문서, GitHub, 영문블로그, 한글블로그)
 │   │   ├── claude/                 Claude CLI 래퍼 + 프롬프트 템플릿
 │   │   ├── db/repositories/        Repository 패턴 (Article, Pipeline, Validation)
-│   │   ├── formats/definitions/    9개 블로그 포맷 YAML 정의
+│   │   ├── formats/definitions/    7개 블로그 포맷 YAML 정의
 │   │   ├── images/                 Mermaid + Playwright 이미지 생성
 │   │   └── services/               비즈니스 로직 (Article, Pipeline, Obsidian)
 │   └── tests/                      609 tests, 88% coverage (unit + integration)

@@ -2,13 +2,12 @@
 
 import asyncio
 import contextlib
-import os
-import signal
 from collections.abc import Callable, Sequence
 from functools import lru_cache
 
 from app.claude.errors import ClaudeError
 from app.config import settings
+from app.utils.command import stop_group
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -16,7 +15,6 @@ logger = get_logger(__name__)
 # 한 줄에 응답 전체가 담겨 온다. 이보다 긴 줄은 정상 응답이 아니다.
 MAX_LINE_BYTES = 16 * 1024 * 1024
 STDERR_KEPT_BYTES = 4000
-STOP_GRACE_SECONDS = 1.5
 _CHUNK_BYTES = 64 * 1024
 
 
@@ -49,7 +47,7 @@ async def run_process(
                 )
                 return await process.wait(), stderr
         finally:
-            await _stop_group(process)
+            await stop_group(process)
 
 
 async def _feed(process: asyncio.subprocess.Process, text: str) -> None:
@@ -80,17 +78,3 @@ async def _read_tail(process: asyncio.subprocess.Process) -> str:
     while chunk := await process.stderr.read(_CHUNK_BYTES):
         tail = (tail + chunk)[-STDERR_KEPT_BYTES:]
     return tail.decode("utf-8", errors="replace")
-
-
-async def _stop_group(process: asyncio.subprocess.Process) -> None:
-    """CLI 가 띄운 자식까지 멈춘다. 정상으로 끝났어도 남은 자식이 있으면 거둔다."""
-    for sig in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.killpg(process.pid, sig)
-        except (ProcessLookupError, PermissionError):
-            return
-        if process.returncode is None:
-            with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(process.wait(), STOP_GRACE_SECONDS)
-        else:
-            await asyncio.sleep(0)
