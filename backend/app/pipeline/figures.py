@@ -51,7 +51,9 @@ class FigureUpdater:
         answers = await asyncio.gather(
             *(self._redraw(slug, name, parts[index], request, drafts) for index, name in found)
         )
-        count, changed, failed = 0, set(), set()
+        count = 0
+        changed: set[int] = set()
+        failed: set[int] = set()
         for (index, name), answer in zip(found, answers, strict=True):
             if isinstance(answer, Exception):
                 logger.warning("그림을 다시 그리지 못함 (%s): %s", name, answer)
