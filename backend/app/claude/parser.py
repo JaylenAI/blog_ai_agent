@@ -1,5 +1,6 @@
 import json
 import re
+from collections.abc import Iterator
 from typing import Any
 
 
@@ -35,26 +36,22 @@ class ResultCollector:
 
 def extract_json(text: str) -> dict[str, Any] | list[Any]:
     text = text.strip()
-
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-
-    match = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
-    if match:
+    for candidate in _json_candidates(text):
         try:
-            return json.loads(match.group(1).strip())
+            parsed = json.loads(candidate)
         except json.JSONDecodeError:
-            pass
-
-    for start_char, end_char in [("{", "}"), ("[", "]")]:
-        first = text.find(start_char)
-        last = text.rfind(end_char)
-        if first != -1 and last > first:
-            try:
-                return json.loads(text[first : last + 1])
-            except json.JSONDecodeError:
-                continue
-
+            continue
+        if isinstance(parsed, dict | list):
+            return parsed
     raise ValueError(f"응답에서 JSON 을 찾지 못했습니다: {text[:200] or '빈 응답'}")
+
+
+def _json_candidates(text: str) -> Iterator[str]:
+    """답 전체, 코드 블록 안, 첫 괄호부터 마지막 괄호까지의 순서로 꺼낸다."""
+    yield text
+    if block := re.search(r"```(?:json)?\s*([\s\S]*?)```", text):
+        yield block.group(1).strip()
+    for opening, closing in (("{", "}"), ("[", "]")):
+        first, last = text.find(opening), text.rfind(closing)
+        if first != -1 and last > first:
+            yield text[first : last + 1]

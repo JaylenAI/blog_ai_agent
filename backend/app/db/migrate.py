@@ -100,9 +100,9 @@ def _upgrade(connection: Connection, url: str) -> None:
 
 def _database_file(url: str) -> Path | None:
     parsed = make_url(url)
-    if not parsed.drivername.startswith("sqlite") or parsed.database in (None, "", ":memory:"):
+    if not parsed.drivername.startswith("sqlite") or not parsed.database:
         return None
-    return Path(parsed.database)
+    return None if parsed.database == ":memory:" else Path(parsed.database)
 
 
 def _back_up(path: Path, revision: str) -> Path:
