@@ -40,6 +40,16 @@ describe("ToastContainer", () => {
     expect(screen.getByText("두번째")).toBeTruthy();
   });
 
+  it("같은 말은 한 번만, 셋까지만 두고 실패를 먼저 거두지 않는다", () => {
+    const { addToast } = useToastStore.getState();
+    addToast({ type: "error", message: "실패" });
+    for (const message of ["하나", "둘", "셋", "셋"]) addToast({ type: "success", message });
+    render(<ToastContainer />);
+    const shown = useToastStore.getState().toasts.map((t) => t.message);
+    expect(shown).toEqual(["실패", "둘", "셋"]);
+    expect(screen.getAllByRole("status")).toHaveLength(2);
+  });
+
   it("removes toast on close button click", async () => {
     useToastStore.getState().addToast({
       type: "info",

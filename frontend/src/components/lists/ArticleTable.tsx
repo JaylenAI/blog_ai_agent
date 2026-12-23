@@ -85,7 +85,7 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
               <td className="col-actions">
                 <IconButton
                   label={`「${title}」 지우기`}
-                  title="지우기"
+                  tip="지우기"
                   onClick={() => onDelete(article)}
                 >
                   <Icons.Trash s={14} />

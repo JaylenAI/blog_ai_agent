@@ -1,5 +1,13 @@
 export const TOAST = {
   AUTO_DISMISS_MS: 5000,
+  /** 한 번에 보여 주는 수. 넘치면 오래된 것부터 거둔다. */
+  MAX: 3,
+} as const;
+
+export const TOOLTIP = {
+  /** 지나가는 동안에는 뜨지 않게 이만큼 머물러야 보인다. */
+  DELAY_MS: 400,
+  GAP_PX: 6,
 } as const;
 
 export const DEBOUNCE = {

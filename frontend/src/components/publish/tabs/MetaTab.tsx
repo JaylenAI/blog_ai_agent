@@ -75,7 +75,7 @@ export function MetaTab({
               <IconButton
                 size="xs"
                 label={`${tag} 태그 삭제`}
-                title="삭제"
+                tip="삭제"
                 onClick={() => removeTag(tag)}
               >
                 <Icons.X s={10} w={2} />
@@ -116,7 +116,7 @@ function MetaRow({
       <span className="pk-meta-label">{label}</span>
       <span className="pk-meta-value">{value}</span>
       {onCopy && (
-        <IconButton size="xs" label={`${label} 복사`} title="복사" onClick={onCopy}>
+        <IconButton size="xs" label={`${label} 복사`} tip="복사" onClick={onCopy}>
           <Icons.Share s={12} />
         </IconButton>
       )}

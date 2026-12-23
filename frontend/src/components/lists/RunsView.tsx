@@ -145,7 +145,7 @@ function RunAction({ run }: { run: PipelineRunListItem }) {
     return (
       <Button
         size="sm"
-        title="멈춘 단계부터 이어서 하기"
+        tip="멈춘 단계부터 이어서 하기"
         aria-label={`「${run.article_title}」 이어서 하기`}
         onClick={() => void continueRun(run.article_id, run.id)}
       >
