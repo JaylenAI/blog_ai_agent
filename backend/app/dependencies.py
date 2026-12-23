@@ -10,6 +10,7 @@ from app.db.repositories.pipeline_repo import PipelineRepository
 from app.db.repositories.webhook_repo import WebhookRepository
 from app.db.session import async_session_factory
 from app.models.article import Article
+from app.services.article_index import ArticleIndex
 from app.services.article_service import ArticleService
 from app.services.content_service import ContentService
 from app.services.pipeline_service import PipelineService
@@ -59,11 +60,18 @@ def get_file_manager() -> FileManager:
     return FileManager()
 
 
+def get_article_index(
+    db: DbSession, fm: FileManager = Depends(get_file_manager)
+) -> ArticleIndex:
+    return ArticleIndex(db, fm)
+
+
 async def get_article_service(
     repo: ArticleRepository = Depends(get_article_repo),
     fm: FileManager = Depends(get_file_manager),
+    index: ArticleIndex = Depends(get_article_index),
 ) -> ArticleService:
-    return ArticleService(repo, fm)
+    return ArticleService(repo, fm, index)
 
 
 async def get_article_or_404(
@@ -91,8 +99,9 @@ async def get_content_service(
     repo: ArticleRepository = Depends(get_article_repo),
     fm: FileManager = Depends(get_file_manager),
     publish: PublishService = Depends(get_publish_service),
+    index: ArticleIndex = Depends(get_article_index),
 ) -> ContentService:
-    return ContentService(repo, fm, publish)
+    return ContentService(repo, fm, publish, index)
 
 
 async def get_pipeline_service(

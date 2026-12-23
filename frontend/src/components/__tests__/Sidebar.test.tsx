@@ -1,110 +1,38 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { Sidebar } from "../layout/Sidebar";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
 import { useArticleStore } from "../../stores/article-store";
-import { useUIStore } from "../../stores/ui-store";
 import { useNotificationStore } from "../../stores/notification-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
-import type { Article } from "../../types/article";
+import { useToastStore } from "../../stores/toast-store";
+import { useUIStore } from "../../stores/ui-store";
+import { makeArticle, makeListItem, pageOf, resetRunStores } from "../../test/run-fixtures";
+import type { ArticleListItem } from "../../types/article";
+import { Sidebar } from "../layout/Sidebar";
 
 vi.mock("../../api/client", () => ({
-  api: {
-    articles: {
-      delete: vi.fn().mockResolvedValue({ success: true }),
-    },
-  },
+  api: { articles: { list: vi.fn(), get: vi.fn(), delete: vi.fn() } },
 }));
+const list = vi.mocked(api.articles.list);
+const toasts = () => useToastStore.getState().toasts.map((t) => t.message);
 
-vi.mock("../common/ConfirmModal", () => ({
-  ConfirmModal: ({
-    title,
-    onConfirm,
-    onCancel,
-  }: {
-    title: string;
-    onConfirm: () => void;
-    onCancel: () => void;
-  }) => (
-    <div data-testid="confirm-modal">
-      <span>{title}</span>
-      <button onClick={onConfirm}>confirm</button>
-      <button onClick={onCancel}>cancel</button>
-    </div>
-  ),
-}));
-
-vi.mock("../common/Icons", () => ({
-  Icons: {
-    Search: () => <span data-testid="icon-search" />,
-    Plus: () => <span data-testid="icon-plus" />,
-    Inbox: () => <span data-testid="icon-inbox" />,
-    Folder: () => <span data-testid="icon-folder" />,
-    Doc: () => <span data-testid="icon-doc" />,
-    Send: () => <span data-testid="icon-send" />,
-    Tag: () => <span data-testid="icon-tag" />,
-    Layers: () => <span data-testid="icon-layers" />,
-    Bot: () => <span data-testid="icon-bot" />,
-    Sparkle: () => <span data-testid="icon-sparkle" />,
-    Beaker: () => <span data-testid="icon-beaker" />,
-    Hash: () => <span data-testid="icon-hash" />,
-    Globe: () => <span data-testid="icon-globe" />,
-    Cog: () => <span data-testid="icon-cog" />,
-    X: ({ s: _s, w: _w }: { s?: number; w?: number }) => (
-      <span data-testid="icon-x" />
-    ),
-    Chevron: ({
-      s: _s,
-      w: _w,
-      className: _cls,
-    }: {
-      s?: number;
-      w?: number;
-      className?: string;
-    }) => <span data-testid="icon-chevron" />,
-  },
-}));
-
-function makeArticle(overrides: Partial<Article> = {}): Article {
-  return {
-    id: 1,
-    slug: "test-slug",
-    title: "테스트 글",
-    topic: "테스트 주제",
-    category: null,
-    format_id: "standard",
-    status: "draft",
-    content_path: null,
-    word_count: 0,
-    image_count: 0,
-    tags: [],
-    reference_count: 0,
-    section_count: 0,
-    thumbnail_path: "",
-    created_at: "2026-01-01T00:00:00Z",
-    updated_at: "2026-01-01T00:00:00Z",
-    ...overrides,
-  };
+/** 묶음마다 다른 요청을 보내므로 상태로 나눠 답한다. */
+function serverHas(drafts: ArticleListItem[], published: ArticleListItem[] = [], total?: number) {
+  list.mockImplementation(async (query) =>
+    query?.status?.includes("published")
+      ? pageOf(published)
+      : pageOf(drafts, { total: total ?? drafts.length }),
+  );
 }
 
 describe("Sidebar", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    useArticleStore.setState({
-      articles: [],
-      activeArticle: null,
-      articleContent: null,
-      gateModal: null,
-      articlesLoading: false,
-    });
-    useUIStore.setState({
-      sidebarPanel: null,
-      rightPanelOpen: true,
-      rightPanelTab: "pipeline",
-    });
-    useNotificationStore.setState({
-      notifications: [],
-    });
-    usePipelineStore.getState().reset();
+    vi.resetAllMocks();
+    resetRunStores();
+    useToastStore.setState({ toasts: [] });
+    useNotificationStore.setState({ notifications: [] });
+    useUIStore.setState({ sidebarPanel: null, rightPanelOpen: true, rightPanelTab: "pipeline" });
+    serverHas([]);
   });
 
   it("브랜드 마크와 앱 이름을 렌더링한다", () => {
@@ -114,58 +42,80 @@ describe("Sidebar", () => {
     expect(screen.getByText(`v${__APP_VERSION__}`)).toBeInTheDocument();
   });
 
-  it("아티클 목록을 렌더링한다", () => {
-    const articles = [
-      makeArticle({ id: 1, title: "첫 번째 글", status: "draft" }),
-      makeArticle({ id: 2, title: "두 번째 글", status: "draft" }),
-    ];
-    useArticleStore.setState({ articles });
-
+  it("최근 글과 전체 수를 보여 주고, 나머지는 대시보드로 안내한다", async () => {
+    serverHas([makeListItem({ id: 1, title: "첫 글" }), makeListItem({ id: 2, title: "둘째 글" })], [], 1200);
     render(<Sidebar />);
-    expect(screen.getByText("첫 번째 글")).toBeInTheDocument();
-    expect(screen.getByText("두 번째 글")).toBeInTheDocument();
+    expect(await screen.findByText("둘째 글")).toBeInTheDocument();
+    expect(screen.getByText("1,200")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "1,198편 더 보기" }));
+    expect(useUIStore.getState().sidebarPanel).toBe("dashboard");
   });
 
-  it("아티클이 없을 때 Drafts 카운트가 0이다", () => {
-    useArticleStore.setState({ articles: [] });
-
+  it("Published 는 펼쳐야 보인다", async () => {
+    serverHas([], [makeListItem({ id: 2, title: "발행된 글", status: "published" })]);
     render(<Sidebar />);
-    const draftCount = screen.getByText("Drafts")
-      .closest(".sb-row")
-      ?.querySelector(".count");
-    expect(draftCount?.textContent).toBe("0");
+    await screen.findByText("아직 글이 없습니다");
+    expect(screen.queryByText("발행된 글")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Published"));
+    expect(await screen.findByText("발행된 글")).toBeInTheDocument();
   });
 
-  it("검색 필터링이 동작한다", () => {
-    const articles = [
-      makeArticle({ id: 1, title: "React 튜토리얼", topic: "react" }),
-      makeArticle({ id: 2, title: "Python 가이드", topic: "python" }),
-      makeArticle({ id: 3, title: null, topic: "react hooks" }),
-    ];
-    useArticleStore.setState({ articles });
-
+  it("검색은 서버에 맡기고 접힌 묶음의 결과도 펼친다", async () => {
     render(<Sidebar />);
-
     fireEvent.click(screen.getByText("검색"));
-
-    const searchInput = screen.getByPlaceholderText("제목 또는 주제 검색...");
-    fireEvent.change(searchInput, { target: { value: "react" } });
-
-    expect(screen.getByText("React 튜토리얼")).toBeInTheDocument();
-    expect(screen.getByText("react hooks")).toBeInTheDocument();
-    expect(screen.queryByText("Python 가이드")).not.toBeInTheDocument();
+    serverHas([], [makeListItem({ id: 2, title: "React 가이드", status: "published" })]);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "react" } });
+    expect(await screen.findByText("React", { selector: "mark" })).toBeInTheDocument();
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ q: "react" }), expect.anything());
   });
 
-  it("아티클 클릭 시 setActiveArticle이 호출된다", () => {
-    const article = makeArticle({ id: 10, title: "클릭 테스트" });
-    useArticleStore.setState({ articles: [article] });
+  it("글을 키보드로도 연다", async () => {
+    serverHas([makeListItem({ id: 10, title: "열 글" })]);
+    render(<Sidebar />);
+    fireEvent.keyDown(await screen.findByRole("button", { name: "열 글" }), { key: "Enter" });
+    expect(useArticleStore.getState().activeArticle?.id).toBe(10);
+  });
 
+  it("겹치는 태그는 한 번만 보여 준다", async () => {
+    serverHas([makeListItem({ tags: ["캐시", "캐시", "AI"] })]);
+    render(<Sidebar />);
+    expect(await screen.findAllByText("#캐시")).toHaveLength(1);
+    expect(screen.queryByText("+1")).not.toBeInTheDocument();
+  });
+
+  it("지우면 목록을 다시 읽고, 못 지우면 이유를 말한다", async () => {
+    serverHas([makeListItem({ id: 3, title: "지울 글" })]);
+    useArticleStore.getState().setActiveArticle(makeArticle({ id: 3 }));
+    vi.mocked(api.articles.delete)
+      .mockRejectedValueOnce(new ApiError(409, "생성 중인 글입니다"))
+      .mockResolvedValueOnce({ success: true, data: { deleted: true } });
     render(<Sidebar />);
 
-    fireEvent.click(screen.getByText("클릭 테스트"));
+    const remove = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "「지울 글」 삭제" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "삭제" }));
+    };
+    await remove();
+    await waitFor(() => expect(toasts()).toEqual(["「지울 글」 글을 지우지 못했습니다: 생성 중인 글입니다"]));
+    expect(useArticleStore.getState().activeArticle?.id).toBe(3);
 
-    const state = useArticleStore.getState();
-    expect(state.activeArticle?.id).toBe(10);
+    serverHas([]);
+    await remove();
+    expect(await screen.findByText("아직 글이 없습니다")).toBeInTheDocument();
+    expect(useArticleStore.getState().activeArticle).toBeNull();
+  });
+
+  it("목록에 없는 글도 알림에서 연다", async () => {
+    vi.mocked(api.articles.get).mockResolvedValue({ success: true, data: makeArticle({ id: 77 }) });
+    useNotificationStore.setState({
+      notifications: [
+        { id: "n1", type: "info", title: "검수", message: "대기", timestamp: 0, read: true, articleId: 77 },
+      ],
+    });
+    render(<Sidebar />);
+    fireEvent.click(screen.getByText("알림"));
+    fireEvent.click(screen.getByRole("button", { name: /검수/ }));
+    await waitFor(() => expect(useArticleStore.getState().activeArticle?.id).toBe(77));
   });
 
   it("unread 알림이 있을 때 배지를 표시한다", () => {
@@ -197,30 +147,10 @@ describe("Sidebar", () => {
     expect(badge?.textContent).toBe("2");
   });
 
-  it("published 아티클은 Published 섹션에 표시된다", () => {
-    const articles = [
-      makeArticle({ id: 1, title: "초안 글", status: "draft" }),
-      makeArticle({ id: 2, title: "발행된 글", status: "published" }),
-    ];
-    useArticleStore.setState({ articles });
-
+  it("'새 글 만들기' 는 열린 글을 닫는다", () => {
+    useArticleStore.getState().setActiveArticle(makeArticle());
     render(<Sidebar />);
-
-    // Published 섹션을 열기
-    fireEvent.click(screen.getByText("Published"));
-
-    expect(screen.getByText("발행된 글")).toBeInTheDocument();
-  });
-
-  it("'새 글 만들기' 클릭 시 activeArticle이 null로 설정된다", () => {
-    const article = makeArticle({ id: 1, title: "기존 글" });
-    useArticleStore.setState({ articles: [article], activeArticle: article });
-
-    render(<Sidebar />);
-
     fireEvent.click(screen.getByText("새 글 만들기"));
-
-    const state = useArticleStore.getState();
-    expect(state.activeArticle).toBeNull();
+    expect(useArticleStore.getState().activeArticle).toBeNull();
   });
 });

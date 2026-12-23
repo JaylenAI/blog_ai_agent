@@ -13,7 +13,7 @@ test.describe("페이지 새로고침 상태 복원", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
-          data: { items: [], total: 0, page: 1, limit: 20 },
+          data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
         }),
       }),
     );
@@ -35,7 +35,7 @@ test.describe("페이지 새로고침 상태 복원", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
-          data: { items: [], total: 0, page: 1, limit: 20 },
+          data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
         }),
       }),
     );

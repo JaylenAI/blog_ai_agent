@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
+from app.models.article_search import SEARCH_TABLE, ArticleSearchState
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -28,6 +29,13 @@ _LEGACY_FINGERPRINTS = (
     ("512f6dbb53f5", "tags"),
     ("cf295f11de6e", "slug"),
 )
+
+
+def is_compared(name: str | None, kind: str, _parents: object) -> bool:
+    """FTS5 가 스스로 만들고 지우는 표는 모델과 견주지 않는다."""
+    if kind != "table" or name is None or name == ArticleSearchState.__tablename__:
+        return True
+    return name != SEARCH_TABLE and not name.startswith(f"{SEARCH_TABLE}_")
 
 
 async def upgrade_database(url: str | None = None) -> None:

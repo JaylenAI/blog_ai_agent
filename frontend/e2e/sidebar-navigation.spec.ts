@@ -17,6 +17,7 @@ test.describe("사이드바 내비게이션", () => {
             total: 2,
             page: 1,
             limit: 20,
+            indexing: false,
           },
         }),
       }),
@@ -45,19 +46,13 @@ test.describe("사이드바 내비게이션", () => {
     }
   });
 
-  test("검색으로 아티클을 필터링할 수 있다", async ({ page }) => {
+  test("입력을 마치면 서버에 검색을 맡긴다", async ({ page }) => {
     await page.goto("/");
-
-    const searchBtn = page.locator("text=검색").first();
-    if (await searchBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await searchBtn.click();
-
-      const searchInput = page.locator('input[type="text"]').first();
-      if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await searchInput.fill("MCP");
-        await expect(page.locator("text=MCP 서버 구축").first()).toBeVisible();
-      }
-    }
+    await page.getByRole("button", { name: "검색", exact: true }).click();
+    const asked = page.waitForRequest((r) => new URL(r.url()).searchParams.get("q") === "MCP");
+    await page.getByRole("searchbox", { name: "글 검색" }).fill("MCP");
+    await asked;
+    await expect(page.locator(".sidebar mark", { hasText: "MCP" }).first()).toBeVisible();
   });
 });
 

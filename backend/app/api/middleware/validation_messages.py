@@ -25,6 +25,8 @@ _FIELD_LABELS = {
     "name": "이름",
     "limit": "한 번에 가져올 개수",
     "page": "페이지",
+    "q": "검색어",
+    "sort": "정렬",
 }
 _MESSAGES = {
     "missing": "값이 없습니다",

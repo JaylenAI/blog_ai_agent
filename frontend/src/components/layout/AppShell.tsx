@@ -3,7 +3,6 @@ import { useAppStore } from "../../stores/app-store";
 import { useActiveRun } from "../../stores/pipeline-store";
 import { useProfileStore } from "../../stores/profile-store";
 import { useArticleContent } from "../../hooks/use-article-content";
-import { useArticles } from "../../hooks/use-articles";
 import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
 import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
 import { reasonOf } from "../../api/errors";
@@ -61,7 +60,6 @@ export function AppShell() {
     root.style.setProperty("--accent-strong", `oklch(45% 0.16 ${accentHue})`);
   }, [theme, density, accentHue]);
 
-  const { refetch } = useArticles();
   useRestorePipeline();
 
   const loadProfile = useProfileStore((s) => s.load);
@@ -83,13 +81,12 @@ export function AppShell() {
     async (options: StartOptions) => {
       try {
         await startArticle(options);
-        void refetch();
       } catch (err) {
         const reason = reasonOf(err);
         addToast({ type: "error", message: `글 생성 실패: ${reason}` });
       }
     },
-    [refetch, addToast],
+    [addToast],
   );
 
   const error = useActiveRun().error;

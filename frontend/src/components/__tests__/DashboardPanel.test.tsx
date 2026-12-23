@@ -1,141 +1,92 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { DashboardPanel } from "../panels/DashboardPanel";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
+import { ARTICLE_STATUSES } from "../../constants/article-status";
 import { useArticleStore } from "../../stores/article-store";
+import { useToastStore } from "../../stores/toast-store";
 import { useUIStore } from "../../stores/ui-store";
-import type { Article } from "../../types/article";
+import { makeArticle, makeListItem, pageOf, resetRunStores } from "../../test/run-fixtures";
+import type { ArticleStats, ArticleStatus } from "../../types/article";
+import { DashboardPanel } from "../panels/DashboardPanel";
 
 vi.mock("../../api/client", () => ({
-  api: {
-    articles: {
-      update: vi.fn().mockResolvedValue({ success: true }),
-    },
-  },
+  api: { articles: { list: vi.fn(), stats: vi.fn(), update: vi.fn() } },
 }));
+const list = vi.mocked(api.articles.list);
+const stats = vi.mocked(api.articles.stats);
+const lastQuery = () => list.mock.calls[list.mock.calls.length - 1]?.[0];
 
-function makeArticle(overrides: Partial<Article> = {}): Article {
-  return {
-    id: 1,
-    slug: "test",
-    title: "Test",
-    topic: "test-topic",
-    category: null,
-    format_id: "standard",
-    status: "draft",
-    content_path: null,
-    word_count: 0,
-    image_count: 0,
-    tags: [],
-    reference_count: 0,
-    section_count: 0,
-    thumbnail_path: "",
-    created_at: "2026-01-01T00:00:00",
-    updated_at: "2026-01-01T00:00:00",
-    ...overrides,
-  };
+function statsOf(counts: Partial<Record<ArticleStatus, number>>, words: number): ArticleStats {
+  const zero = Object.fromEntries(ARTICLE_STATUSES.map((s) => [s, 0]));
+  const by_status = { ...zero, ...counts } as Record<ArticleStatus, number>;
+  const total = Object.values(by_status).reduce((sum, n) => sum + n, 0);
+  return { total, total_words: words, by_status };
 }
 
 describe("DashboardPanel", () => {
   beforeEach(() => {
-    useArticleStore.setState({
-      articles: [],
-      activeArticle: null,
-    });
-    useUIStore.setState({
-      sidebarPanel: "dashboard",
-    });
+    vi.resetAllMocks();
+    resetRunStores();
+    useToastStore.setState({ toasts: [] });
+    useUIStore.setState({ sidebarPanel: "dashboard" });
+    list.mockResolvedValue(pageOf([makeListItem({ id: 1, title: "첫 글" })], { total: 41 }));
+    stats.mockResolvedValue({ success: true, data: statsOf({ draft: 30, published: 11 }, 1234567) });
   });
 
-  it("renders zero statistics when no articles", () => {
+  it("통계는 지금 쪽이 아니라 서버가 센 전체를 보여 준다", async () => {
     const { container } = render(<DashboardPanel />);
-    const labels = container.querySelectorAll(".dash-stat-label");
-    const labelTexts = Array.from(labels).map((el) => el.textContent);
-    expect(labelTexts).toContain("전체");
-    expect(labelTexts).toContain("발행");
-    expect(labelTexts).toContain("초안");
-    expect(labelTexts).toContain("총 글자수");
+    await screen.findByText("1,234,567");
+    const values = [...container.querySelectorAll(".dash-stat-value")].map((v) => v.textContent);
+    expect(values).toEqual(["41", "11", "30", "1,234,567"]);
   });
 
-  it("renders correct article counts", () => {
-    useArticleStore.setState({
-      articles: [
-        makeArticle({ id: 1, status: "draft", word_count: 1000 }),
-        makeArticle({ id: 2, status: "published", word_count: 3000 }),
-        makeArticle({ id: 3, status: "draft", word_count: 500 }),
-        makeArticle({ id: 4, status: "published", word_count: 2000 }),
-      ],
+  it("조건을 바꾸면 첫 쪽부터 다시 읽는다", async () => {
+    render(<DashboardPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "2쪽" }));
+    await waitFor(() => expect(lastQuery()).toMatchObject({ page: 2, status: [] }));
+
+    fireEvent.change(screen.getByRole("combobox", { name: "상태" }), { target: { value: "failed" } });
+    await waitFor(() => expect(lastQuery()).toMatchObject({ page: 1, status: ["failed"] }));
+  });
+
+  it("검색어는 서버에 맡기고, 본문에서 찾은 문장을 보여 준다", async () => {
+    render(<DashboardPanel />);
+    await screen.findByText("첫 글");
+    list.mockResolvedValue(pageOf([makeListItem({ excerpt: "…여기 redis 가 있다…" })]));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "redis" } });
+    expect(await screen.findByText("redis", { selector: "mark" })).toBeInTheDocument();
+    expect(lastQuery()).toMatchObject({ q: "redis", page: 1 });
+  });
+
+  it("읽지 못한 것과 0건을 구분한다", async () => {
+    list.mockRejectedValueOnce(new ApiError(500, "디스크 오류"));
+    render(<DashboardPanel />);
+    expect(await screen.findByText("글 목록을 불러오지 못했습니다: 디스크 오류")).toBeInTheDocument();
+
+    list.mockResolvedValue(pageOf([]));
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("아직 만든 글이 없습니다")).toBeInTheDocument();
+  });
+
+  it("상태를 바꾸면 목록과 통계를 다시 읽는다", async () => {
+    vi.mocked(api.articles.update).mockResolvedValue({
+      success: true,
+      data: makeArticle({ id: 1, status: "published" }),
     });
-
-    const { container } = render(<DashboardPanel />);
-    const statValues = container.querySelectorAll(".dash-stat-value");
-    const values = Array.from(statValues).map((el) => el.textContent);
-
-    // total=4, published=2, draft=2, totalWords=6,500
-    expect(values[0]).toBe("4");
-    expect(values[1]).toBe("2");
-    expect(values[2]).toBe("2");
-    expect(values[3]).toBe("6,500");
-  });
-
-  it("renders total word count formatted with locale", () => {
-    useArticleStore.setState({
-      articles: [
-        makeArticle({ id: 1, word_count: 5000 }),
-        makeArticle({ id: 2, word_count: 3500 }),
-      ],
+    render(<DashboardPanel />);
+    fireEvent.change(await screen.findByRole("combobox", { name: "「첫 글」 상태 변경" }), {
+      target: { value: "published" },
     });
-
-    render(<DashboardPanel />);
-    expect(screen.getByText("8,500")).toBeInTheDocument();
+    await waitFor(() => expect(stats).toHaveBeenCalledTimes(2));
+    expect(api.articles.update).toHaveBeenCalledWith(1, { status: "published" });
+    expect(useToastStore.getState().toasts[0]?.message).toBe("상태를 「발행 완료」(으)로 바꿨습니다");
   });
 
-  it("renders search input", () => {
+  it("글을 열면 창을 닫는다", async () => {
     render(<DashboardPanel />);
-    expect(screen.getByPlaceholderText("검색...")).toBeInTheDocument();
-  });
-
-  it("renders filter and sort dropdowns", () => {
-    render(<DashboardPanel />);
-    expect(screen.getByText("전체 상태")).toBeInTheDocument();
-    expect(screen.getByText("최신순")).toBeInTheDocument();
-  });
-
-  it("renders article list with titles", () => {
-    useArticleStore.setState({
-      articles: [
-        makeArticle({ id: 1, title: "React 최적화", topic: "react" }),
-        makeArticle({ id: 2, title: null, topic: "Python 기초" }),
-      ],
-    });
-
-    render(<DashboardPanel />);
-    expect(screen.getByText("React 최적화")).toBeInTheDocument();
-    expect(screen.getByText("Python 기초")).toBeInTheDocument();
-  });
-
-  it("shows empty message when filters match nothing", () => {
-    useArticleStore.setState({
-      articles: [makeArticle({ id: 1, status: "draft", topic: "test" })],
-    });
-
-    render(<DashboardPanel />);
-    const searchInput = screen.getByPlaceholderText("검색...");
-    fireEvent.change(searchInput, { target: { value: "nonexistent-query-xyz" } });
-    expect(screen.getByText("조건에 맞는 아티클이 없습니다.")).toBeInTheDocument();
-  });
-
-  it("filters articles by search text", () => {
-    useArticleStore.setState({
-      articles: [
-        makeArticle({ id: 1, title: "React 가이드", topic: "react" }),
-        makeArticle({ id: 2, title: "Python 입문", topic: "python" }),
-      ],
-    });
-
-    render(<DashboardPanel />);
-    const searchInput = screen.getByPlaceholderText("검색...");
-    fireEvent.change(searchInput, { target: { value: "React" } });
-    expect(screen.getByText("React 가이드")).toBeInTheDocument();
-    expect(screen.queryByText("Python 입문")).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByText("첫 글"));
+    expect(useArticleStore.getState().activeArticle?.id).toBe(1);
+    expect(useUIStore.getState().sidebarPanel).toBeNull();
   });
 });

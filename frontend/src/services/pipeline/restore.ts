@@ -4,7 +4,8 @@ import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
 import { useToastStore } from "../../stores/toast-store";
 import type { PipelineRun } from "../../types/pipeline";
-import { applyRunEffects, reloadArticle } from "./run-effects";
+import { reloadArticle } from "../article-actions";
+import { applyRunEffects } from "./run-effects";
 import { fromLog, isBusy, lastEvent, waitingGate, withServerRun } from "./run-state";
 import { isFollowing, resumeListening } from "./run-stream";
 
@@ -17,6 +18,10 @@ async function restoreRun({ id, article_id: articleId }: PipelineRun): Promise<v
   const state = fromLog(log);
   setRun(articleId, state);
   if (!isBusy(state)) return;
+  // 열지 않은 글의 소식도 제목으로 알린다.
+  if (!useArticleStore.getState().names[articleId]) {
+    await reloadArticle(articleId).catch(() => undefined);
+  }
 
   resumeListening(articleId, id, lastEvent(log.events)?.id ?? 0, {
     onEvent: (event) => {

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 import app.models  # noqa: F401  모든 모델을 메타데이터에 올린다
 from app.config import settings
+from app.db.migrate import is_compared
 from app.models.base import Base
 
 config = context.config
@@ -25,6 +26,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         render_as_batch=True,
+        include_name=is_compared,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -35,6 +37,7 @@ def run_with(connection: Connection) -> None:
         connection=connection,
         target_metadata=Base.metadata,
         render_as_batch=True,
+        include_name=is_compared,
     )
     with context.begin_transaction():
         context.run_migrations()

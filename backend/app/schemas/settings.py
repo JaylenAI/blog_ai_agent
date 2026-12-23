@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, Field
 
 from app.models.article import ArticleStatus
+from app.utils.tags import Tags
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
@@ -55,5 +56,5 @@ class BrandPersona(BaseModel):
 class BatchUpdateRequest(BaseModel):
     article_ids: list[int] = Field(max_length=1000)
     category: str | None = Field(default=None, max_length=100)
-    tags: list[str] | None = None
+    tags: Tags | None = None
     status: ArticleStatus | None = None

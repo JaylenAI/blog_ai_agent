@@ -1,3 +1,5 @@
+import type { ArticleStatus } from "./article";
+
 export interface PublishKitImage {
   name: string;
   url: string;
@@ -42,5 +44,5 @@ export interface PublishKit {
   references: ReferenceItem[];
   thumbnail_url: string | null;
   word_count: number;
-  status: string;
+  status: ArticleStatus;
 }

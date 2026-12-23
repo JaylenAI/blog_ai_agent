@@ -79,13 +79,15 @@ describe("ArticleListSchema", () => {
           thumbnail_path: "",
           created_at: "",
           updated_at: "",
+          excerpt: "본문에서 찾은 문장",
         },
       ],
       total: 1,
       page: 1,
       limit: 20,
+      indexing: false,
     };
-    expect(ArticleListSchema.parse(data).items).toHaveLength(1);
+    expect(ArticleListSchema.parse(data)).toEqual(data);
   });
 });
 

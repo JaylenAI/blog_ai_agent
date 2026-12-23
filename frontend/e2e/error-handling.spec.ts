@@ -30,7 +30,7 @@ test.describe("에러 처리", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
-          data: { items: [], total: 0, page: 1, limit: 20 },
+          data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
         }),
       }),
     );

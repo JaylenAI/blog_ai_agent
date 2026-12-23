@@ -10,10 +10,10 @@ from sqlalchemy import create_engine
 import app.models  # noqa: F401
 from app.config import settings
 from app.db import migrate
-from app.db.migrate import alembic_config, upgrade_database
+from app.db.migrate import alembic_config, is_compared, upgrade_database
 from app.models.base import Base
 
-OLD_REVISIONS = ["cf295f11de6e", "512f6dbb53f5", "b0f36a26b832", "a4c9d27e1f36"]
+OLD_REVISIONS = ["cf295f11de6e", "512f6dbb53f5", "b0f36a26b832", "a4c9d27e1f36", "b7e1f04a92cd"]
 ARTICLE = (
     "INSERT INTO articles (slug, title, topic, category, status, content_path, word_count,"
     " image_count) VALUES ('rag', '글', '주제', '', 'DRAFT', '', 0, 0)"
@@ -52,7 +52,8 @@ def _build_at(path: Path, revision: str) -> None:
 def _differences(path: Path) -> list:
     engine = create_engine(f"sqlite:///{path}")
     with engine.connect() as connection:
-        found = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+        context = MigrationContext.configure(connection, opts={"include_name": is_compared})
+        found = compare_metadata(context, Base.metadata)
     engine.dispose()
     return found
 

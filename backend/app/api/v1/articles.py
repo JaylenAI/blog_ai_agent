@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.dependencies import (
@@ -11,7 +13,9 @@ from app.formats import get_format_registry
 from app.schemas.article import (
     ArticleCreate,
     ArticleListResponse,
+    ArticleQuery,
     ArticleResponse,
+    ArticleStats,
     ArticleUpdate,
 )
 from app.schemas.common import ApiResponse
@@ -53,21 +57,21 @@ async def create_article(
 
 @router.get("")
 async def list_articles(
-    page: int = 1,
-    limit: int = 20,
+    query: Annotated[ArticleQuery, Query()],
+    request: Request,
     service: ArticleService = Depends(get_article_service),
 ) -> ApiResponse[ArticleListResponse]:
-    offset = (page - 1) * limit
-    articles, total = await service.list_all(offset=offset, limit=limit)
-    return ApiResponse(
-        success=True,
-        data=ArticleListResponse(
-            items=[ArticleResponse.model_validate(a) for a in articles],
-            total=total,
-            page=page,
-            limit=limit,
-        ),
-    )
+    """제목과 본문에서 찾고, 상태로 거르고, 한 쪽씩 돌려준다."""
+    found = await service.search(query)
+    found.indexing = request.app.state.search_index.busy
+    return ApiResponse(success=True, data=found)
+
+
+@router.get("/stats")
+async def article_stats(
+    service: ArticleService = Depends(get_article_service),
+) -> ApiResponse[ArticleStats]:
+    return ApiResponse(success=True, data=await service.stats())
 
 
 @router.get("/{article_id}")

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from app.formats import get_format_registry
 from app.models.article import Article, ArticleStatus
 from app.utils.file_manager import FileManager
+from app.utils.tags import clean_tags
 from app.utils.text import count_characters
 
 MAX_TAGS = 20
@@ -35,7 +36,7 @@ def sync_from_files(article: Article, files: FileManager) -> None:
 
 def _sync_meta(article: Article, meta: dict) -> None:
     if isinstance(tags := meta.get("seo_keywords"), list):
-        article.tags = tags[:MAX_TAGS]
+        article.tags = clean_tags(tags)[:MAX_TAGS]
     article.category = article.category or meta.get("category", "")
     if meta.get("format_id") in get_format_registry().format_ids:
         article.format_id = meta["format_id"]

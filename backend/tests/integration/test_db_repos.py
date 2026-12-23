@@ -48,17 +48,16 @@ async def test_article_find_by_slug(db_session: AsyncSession) -> None:
     assert not_found is None
 
 
-async def test_article_find_by_status(db_session: AsyncSession) -> None:
+async def test_article_counts_by_status(db_session: AsyncSession) -> None:
     repo = ArticleRepository(db_session)
     await repo.create(Article(slug="draft-1", title="D1", topic="t1", status=ArticleStatus.DRAFT))
     await repo.create(Article(slug="draft-2", title="D2", topic="t2", status=ArticleStatus.DRAFT))
     await repo.create(Article(slug="pub-1", title="P1", topic="t3", status=ArticleStatus.PUBLISHED))
 
-    drafts = await repo.find_by_status(ArticleStatus.DRAFT)
-    assert len(drafts) == 2
-
-    published = await repo.find_by_status(ArticleStatus.PUBLISHED)
-    assert len(published) == 1
+    assert await repo.count_by_status() == {
+        ArticleStatus.DRAFT: (2, 0),
+        ArticleStatus.PUBLISHED: (1, 0),
+    }
 
 
 async def test_article_find_all_pagination(db_session: AsyncSession) -> None:

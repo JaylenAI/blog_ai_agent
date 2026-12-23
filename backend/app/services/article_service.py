@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Sequence
 from datetime import datetime
 
@@ -6,9 +7,19 @@ from sqlalchemy.exc import IntegrityError
 from app.db.repositories.article_repo import ArticleRepository
 from app.exceptions import ConflictError, InvalidStateError
 from app.models.article import Article, ArticleStatus
-from app.schemas.article import ArticleCreate, ArticleUpdate
+from app.schemas.article import (
+    ArticleCreate,
+    ArticleListItem,
+    ArticleListResponse,
+    ArticleQuery,
+    ArticleStats,
+    ArticleUpdate,
+)
 from app.schemas.settings import BatchUpdateRequest
+from app.services.article_index import ArticleIndex
+from app.services.publish_service import CONTENT_FILE
 from app.utils.file_manager import FileManager
+from app.utils.search_text import excerpt, missing_words
 from app.utils.slug import generate_slug
 
 SLUG_ATTEMPTS = 20
@@ -16,26 +27,32 @@ MAX_SAME_TOPIC = 10_000
 
 
 class ArticleService:
-    def __init__(self, repo: ArticleRepository, file_manager: FileManager | None = None) -> None:
+    def __init__(
+        self, repo: ArticleRepository, file_manager: FileManager, index: ArticleIndex
+    ) -> None:
         self._repo = repo
         self._fm = file_manager
+        self._index = index
 
     async def create(self, data: ArticleCreate) -> Article:
         base = generate_slug(data.topic)
         for _ in range(SLUG_ATTEMPTS):
             slug = await self._free_slug(base)
             try:
-                return await self._repo.create(self._new_article(slug, data))
+                article = await self._repo.create(self._new_article(slug, data))
             except IntegrityError:
                 # 번호를 고르는 사이에 같은 주제의 다른 요청이 그 번호를 가져갔다.
                 await self._repo.rollback()
+                continue
+            await self._index.refresh(article)
+            return article
         raise InvalidStateError("같은 주제로 만드는 요청이 몰렸습니다. 잠시 뒤 다시 시도해 주세요")
 
     async def _free_slug(self, base: str) -> str:
         taken = await self._repo.slugs_starting_with(base)
         for number in range(1, MAX_SAME_TOPIC + 1):
             slug = base if number == 1 else f"{base}-{number}"
-            if slug not in taken and not (self._fm and self._fm.has_article(slug)):
+            if slug not in taken and not self._fm.has_article(slug):
                 return slug
         raise InvalidStateError(f"같은 주제의 글이 너무 많습니다 (최대 {MAX_SAME_TOPIC}개)")
 
@@ -57,12 +74,19 @@ class ArticleService:
     async def get_by_slug(self, slug: str) -> Article | None:
         return await self._repo.find_by_slug(slug)
 
-    async def list_all(
-        self, *, offset: int = 0, limit: int = 50
-    ) -> tuple[Sequence[Article], int]:
-        articles = await self._repo.find_all(offset=offset, limit=limit)
-        total = await self._repo.count()
-        return articles, total
+    async def search(self, query: ArticleQuery) -> ArticleListResponse:
+        articles, total = await self._repo.search(query)
+        items = [ArticleListItem.model_validate(article) for article in articles]
+        if query.q.strip():
+            await asyncio.to_thread(self._add_excerpts, items, query.q)
+        return ArticleListResponse(items=items, total=total, page=query.page, limit=query.limit)
+
+    def _add_excerpts(self, items: list[ArticleListItem], query: str) -> None:
+        for item in items:
+            # 제목만 보고는 왜 찾혔는지 알 수 없을 때만 본문을 보여 준다.
+            words = missing_words(item.title, query)
+            if words and (body := self._fm.read_text(item.slug, CONTENT_FILE)):
+                item.excerpt = excerpt(body, words)
 
     async def update(
         self, article_id: int, data: ArticleUpdate
@@ -74,7 +98,20 @@ class ArticleService:
         for field, value in data.model_dump(exclude_unset=True).items():
             setattr(article, field, value)
 
-        return await self._repo.update(article)
+        await self._repo.update(article)
+        await self._index.refresh(article)
+        return article
+
+    async def stats(self) -> ArticleStats:
+        counted = await self._repo.count_by_status()
+        return ArticleStats(
+            total=sum(count for count, _ in counted.values()),
+            total_words=sum(words for _, words in counted.values()),
+            by_status={status: counted.get(status, (0, 0))[0] for status in ArticleStatus},
+        )
+
+    async def find_dated(self) -> Sequence[Article]:
+        return await self._repo.find_dated()
 
     async def schedule(self, article_id: int, at: datetime | None) -> Article | None:
         article = await self._repo.find_by_id(article_id)
@@ -101,8 +138,6 @@ class ArticleService:
         return updated, not_found
 
     def _write_tags(self, slug: str, tags: list[str]) -> None:
-        if not self._fm:
-            return
         meta = self._fm.read_json(slug, "meta.json")
         if isinstance(meta, dict):
             self._fm.write_json(slug, "meta.json", {**meta, "seo_keywords": tags})
@@ -113,7 +148,7 @@ class ArticleService:
             return False
         if await self._repo.is_running(article_id):
             raise ConflictError("지금 만들고 있는 글입니다. 먼저 생성을 취소해 주세요")
+        await self._index.remove(article_id)
         await self._repo.delete(article)
-        if self._fm:
-            self._fm.delete_article_dir(article.slug)
+        self._fm.delete_article_dir(article.slug)
         return True

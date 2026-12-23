@@ -1,14 +1,26 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 import { reasonOf } from "../../api/errors";
-import { useArticles } from "../../hooks/use-articles";
-import { useAppStore } from "../../stores/app-store";
+import { ARTICLE_STATUS, EDITABLE_STATUSES } from "../../constants/article-status";
+import { ARTICLE_LIST } from "../../constants/ui";
+import { useArticleList } from "../../hooks/use-article-list";
+import { useSearchText } from "../../hooks/use-search-text";
+import { reloadArticle } from "../../services/article-actions";
+import { articleTitle, useArticleStore } from "../../stores/article-store";
+import { useToastStore } from "../../stores/toast-store";
 import type { BatchUpdateRequest } from "../../types/settings";
+import { ArticleListNotice } from "../common/ArticleListNotice";
+import { Pager } from "../common/Pager";
 
 export function BatchEditPanel() {
-  const articles = useAppStore((s) => s.articles);
-  const addToast = useAppStore((s) => s.addToast);
-  const { refetch } = useArticles();
+  const addToast = useToastStore((s) => s.addToast);
+  const markArticlesChanged = useArticleStore((s) => s.markArticlesChanged);
+  const search = useSearchText();
+  const [position, setPosition] = useState({ term: "", page: 1 });
+  const page = position.term === search.term ? position.page : 1;
+  const list = useArticleList({ q: search.term, page, limit: ARTICLE_LIST.BATCH_LIMIT });
+  const items = list.data?.items ?? [];
+  // 고른 글은 쪽을 넘기거나 다시 검색해도 그대로 남는다.
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState("");
@@ -24,12 +36,14 @@ export function BatchEditPanel() {
     setSelected(next);
   };
 
-  const toggleAll = () => {
-    if (selected.size === articles.length) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(articles.map((a) => a.id)));
+  const allOnPage = items.length > 0 && items.every((a) => selected.has(a.id));
+  const togglePage = () => {
+    const next = new Set(selected);
+    for (const { id } of items) {
+      if (allOnPage) next.delete(id);
+      else next.add(id);
     }
+    setSelected(next);
   };
 
   const handleApply = async () => {
@@ -48,8 +62,12 @@ export function BatchEditPanel() {
           `글 ${data?.updated ?? 0}개를 고쳤습니다` +
           (missing > 0 ? `. ${missing}개는 이미 지워져 고치지 못했습니다` : ""),
       });
+      const opened = useArticleStore.getState().activeArticle?.id;
+      if (opened !== undefined && selected.has(opened)) {
+        await reloadArticle(opened).catch(() => undefined);
+      }
+      markArticlesChanged();
       setSelected(new Set());
-      await refetch();
     } catch (err) {
       const reason = reasonOf(err);
       addToast({ type: "error", message: `일괄 편집 실패: ${reason}` });
@@ -60,21 +78,36 @@ export function BatchEditPanel() {
 
   return (
     <div className="settings-form">
+      <input
+        {...search.inputProps}
+        className="settings-input"
+        placeholder="제목과 본문 검색"
+        aria-label="글 검색"
+      />
       <div className="batch-select-header">
         <label>
           <input
             type="checkbox"
-            checked={
-              selected.size === articles.length && articles.length > 0
-            }
-            onChange={toggleAll}
+            checked={allOnPage}
+            disabled={items.length === 0}
+            onChange={togglePage}
           />
-          {" "}전체 선택 ({selected.size}/{articles.length})
+          {" "}이 쪽 모두 선택
         </label>
+        {selected.size > 0 && (
+          <button className="link-btn" onClick={() => setSelected(new Set())}>
+            {selected.size.toLocaleString()}편 선택 해제
+          </button>
+        )}
       </div>
 
-      <div className="batch-list">
-        {articles.map((a) => (
+      <ArticleListNotice
+        list={list}
+        searching={search.term !== ""}
+        empty={search.term !== "" ? "찾은 글이 없습니다" : "아직 만든 글이 없습니다"}
+      />
+      <div className="batch-list" aria-busy={list.loading}>
+        {items.map((a) => (
           <label key={a.id} className="batch-item">
             <input
               type="checkbox"
@@ -82,11 +115,18 @@ export function BatchEditPanel() {
               onChange={() => toggleSelect(a.id)}
             />
             <span className="batch-item-title">
-              {a.title ?? a.topic}
+              {articleTitle(a)}
             </span>
           </label>
         ))}
       </div>
+
+      <Pager
+        page={page}
+        total={list.data?.total ?? 0}
+        limit={ARTICLE_LIST.BATCH_LIMIT}
+        onChange={(next) => setPosition({ term: search.term, page: next })}
+      />
 
       {selected.size > 0 && (
         <div className="batch-fields">
@@ -118,9 +158,9 @@ export function BatchEditPanel() {
               onChange={(e) => setStatus(e.target.value)}
             >
               <option value="">변경 안 함</option>
-              <option value="draft">초안</option>
-              <option value="review">검수 대기</option>
-              <option value="published">발행 완료</option>
+              {EDITABLE_STATUSES.map((s) => (
+                <option key={s} value={s}>{ARTICLE_STATUS[s].label}</option>
+              ))}
             </select>
           </div>
           <button
@@ -128,7 +168,7 @@ export function BatchEditPanel() {
             onClick={handleApply}
             disabled={saving || !hasChange}
           >
-            {saving ? "적용 중..." : `${selected.size}개 아티클에 적용`}
+            {saving ? "적용 중..." : `${selected.size.toLocaleString()}개 아티클에 적용`}
           </button>
         </div>
       )}

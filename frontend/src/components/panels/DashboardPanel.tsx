@@ -1,166 +1,174 @@
-import { useCallback, useState } from "react";
-import { api } from "../../api/client";
-import { useAppStore } from "../../stores/app-store";
-import type { Article } from "../../types/article";
-import { STATUS_DISPLAY } from "./shared";
+import { useState } from "react";
+import { ARTICLE_STATUS, ARTICLE_STATUSES, EDITABLE_STATUSES } from "../../constants/article-status";
+import { ARTICLE_LIST } from "../../constants/ui";
+import { useArticleList, useArticleStats } from "../../hooks/use-article-list";
+import { useSearchText } from "../../hooks/use-search-text";
+import { changeStatus } from "../../services/article-actions";
+import { articleTitle, useArticleStore } from "../../stores/article-store";
+import { useUIStore } from "../../stores/ui-store";
+import type { ArticleListItem, ArticleSort, ArticleStatus } from "../../types/article";
+import { ArticleListNotice } from "../common/ArticleListNotice";
+import { Highlight } from "../common/Highlight";
+import { Pager } from "../common/Pager";
+
+const SORTS: readonly { value: ArticleSort; label: string }[] = [
+  { value: "relevance", label: "관련순" },
+  { value: "newest", label: "최신순" },
+  { value: "oldest", label: "오래된순" },
+  { value: "name", label: "이름순" },
+];
 
 export function DashboardPanel() {
-  const articles = useAppStore((s) => s.articles);
-  const setArticles = useAppStore((s) => s.setArticles);
-  const setActiveArticle = useAppStore((s) => s.setActiveArticle);
-  const setSidebarPanel = useAppStore((s) => s.setSidebarPanel);
-  const addToast = useAppStore((s) => s.addToast);
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">(
-    "newest",
-  );
+  const search = useSearchText();
+  const [status, setStatus] = useState<ArticleStatus | "all">("all");
+  const [sort, setSort] = useState<ArticleSort>("relevance");
+  // 조건을 바꾸면 첫 쪽부터 본다. 쪽 번호를 조건과 묶어 두면 따로 되돌릴 일이 없다.
+  const condition = `${search.term}\n${status}\n${sort}`;
+  const [position, setPosition] = useState({ condition, page: 1 });
+  const page = position.condition === condition ? position.page : 1;
 
-  const filtered = articles
-    .filter((a) => {
-      if (filterStatus !== "all" && a.status !== filterStatus) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        return (
-          a.topic.toLowerCase().includes(q) ||
-          (a.title ?? "").toLowerCase().includes(q)
-        );
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === "newest")
-        return (
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        );
-      if (sortBy === "oldest")
-        return (
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-        );
-      return (a.title ?? a.topic).localeCompare(b.title ?? b.topic);
-    });
-
-  const stats = {
-    total: articles.length,
-    published: articles.filter((a) => a.status === "published").length,
-    draft: articles.filter((a) => a.status === "draft").length,
-    totalWords: articles.reduce((s, a) => s + (a.word_count ?? 0), 0),
-  };
-
-  const handleStatusChange = useCallback(
-    async (article: Article, newStatus: string) => {
-      try {
-        await api.articles.update(article.id, { status: newStatus });
-        setArticles(
-          articles.map((a) =>
-            a.id === article.id
-              ? { ...a, status: newStatus as Article["status"] }
-              : a,
-          ),
-        );
-        addToast({
-          type: "success",
-          message: `상태 변경: ${STATUS_DISPLAY[newStatus]?.label ?? newStatus}`,
-        });
-      } catch {
-        addToast({ type: "error", message: "상태 변경 실패" });
-      }
-    },
-    [articles, addToast, setArticles],
-  );
+  const list = useArticleList({
+    q: search.term,
+    status: status === "all" ? [] : [status],
+    sort,
+    page,
+    limit: ARTICLE_LIST.DASHBOARD_LIMIT,
+  });
 
   return (
     <div className="dashboard">
-      <div className="dash-stats">
-        <div className="dash-stat">
-          <div className="dash-stat-value">{stats.total}</div>
-          <div className="dash-stat-label">전체</div>
-        </div>
-        <div className="dash-stat">
-          <div className="dash-stat-value">{stats.published}</div>
-          <div className="dash-stat-label">발행</div>
-        </div>
-        <div className="dash-stat">
-          <div className="dash-stat-value">{stats.draft}</div>
-          <div className="dash-stat-label">초안</div>
-        </div>
-        <div className="dash-stat">
-          <div className="dash-stat-value">
-            {stats.totalWords.toLocaleString()}
-          </div>
-          <div className="dash-stat-label">총 글자수</div>
-        </div>
-      </div>
+      <DashboardStats />
 
       <div className="dash-controls">
         <input
+          {...search.inputProps}
           className="dash-search"
-          type="text"
-          placeholder="검색..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          placeholder="제목과 본문 검색"
+          aria-label="글 검색"
         />
         <select
           className="dash-select"
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
+          aria-label="상태"
+          value={status}
+          onChange={(e) => setStatus(e.target.value as ArticleStatus | "all")}
         >
           <option value="all">전체 상태</option>
-          <option value="draft">초안</option>
-          <option value="published">발행 완료</option>
-          <option value="failed">실패</option>
+          {ARTICLE_STATUSES.map((s) => (
+            <option key={s} value={s}>{ARTICLE_STATUS[s].label}</option>
+          ))}
         </select>
         <select
           className="dash-select"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+          aria-label="정렬"
+          value={sort}
+          onChange={(e) => setSort(e.target.value as ArticleSort)}
         >
-          <option value="newest">최신순</option>
-          <option value="oldest">오래된순</option>
-          <option value="name">이름순</option>
+          {SORTS.map((s) => (
+            <option key={s.value} value={s.value}>{s.label}</option>
+          ))}
         </select>
       </div>
 
-      <div className="dash-list">
-        {filtered.map((a) => {
-          const sd = STATUS_DISPLAY[a.status] ?? { label: a.status, cls: "" };
-          return (
-            <div key={a.id} className="dash-item">
-              <div
-                className="dash-item-main"
-                onClick={() => {
-                  setActiveArticle(a);
-                  setSidebarPanel(null);
-                }}
-              >
-                <div className="dash-item-title">{a.title ?? a.topic}</div>
-                <div className="dash-item-meta">
-                  <span className={`dash-status ${sd.cls}`}>{sd.label}</span>
-                  <span>{a.word_count?.toLocaleString() ?? 0}자</span>
-                  <span>
-                    {new Date(a.created_at).toLocaleDateString("ko-KR")}
-                  </span>
-                </div>
-              </div>
-              <select
-                className="dash-status-select"
-                value={a.status}
-                onChange={(e) => handleStatusChange(a, e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <option value="draft">초안</option>
-                <option value="review">검수 대기</option>
-                <option value="published">발행 완료</option>
-              </select>
-            </div>
-          );
-        })}
-        {filtered.length === 0 && (
-          <div className="sb-panel-empty">
-            조건에 맞는 아티클이 없습니다.
+      <ArticleListNotice
+        list={list}
+        searching={search.term !== ""}
+        empty={
+          search.term !== "" || status !== "all"
+            ? "조건에 맞는 글이 없습니다"
+            : "아직 만든 글이 없습니다"
+        }
+      />
+      {list.data && list.data.total > 0 && (
+        <>
+          <div className="dash-list" aria-busy={list.loading}>
+            {list.data.items.map((article) => (
+              <DashboardItem key={article.id} article={article} query={search.term} />
+            ))}
           </div>
+          <div className="dash-foot">
+            <span>{list.data.total.toLocaleString()}편</span>
+            <Pager
+              page={page}
+              total={list.data.total}
+              limit={ARTICLE_LIST.DASHBOARD_LIMIT}
+              onChange={(next) => setPosition({ condition, page: next })}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DashboardStats() {
+  const { data, failure, reload } = useArticleStats();
+  if (failure !== null) {
+    return (
+      <p className="list-note" role="alert">
+        통계를 불러오지 못했습니다: {failure}{" "}
+        <button className="link-btn" onClick={reload}>다시 시도</button>
+      </p>
+    );
+  }
+
+  const stats = [
+    { label: "전체", value: data?.total },
+    { label: ARTICLE_STATUS.published.label, value: data?.by_status.published },
+    { label: ARTICLE_STATUS.draft.label, value: data?.by_status.draft },
+    { label: "총 글자수", value: data?.total_words },
+  ];
+  return (
+    <div className="dash-stats">
+      {stats.map(({ label, value }) => (
+        <div key={label} className="dash-stat">
+          <div className="dash-stat-value">{value?.toLocaleString() ?? "–"}</div>
+          <div className="dash-stat-label">{label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DashboardItem({ article, query }: { article: ArticleListItem; query: string }) {
+  const setActiveArticle = useArticleStore((s) => s.setActiveArticle);
+  const setSidebarPanel = useUIStore((s) => s.setSidebarPanel);
+  const { label, tone } = ARTICLE_STATUS[article.status];
+  const editable = EDITABLE_STATUSES.includes(article.status);
+
+  const open = () => {
+    setActiveArticle(article);
+    setSidebarPanel(null);
+  };
+
+  return (
+    <div className="dash-item">
+      <button className="dash-item-main" onClick={open}>
+        <span className="dash-item-title">
+          <Highlight text={articleTitle(article)} query={query} />
+        </span>
+        {article.excerpt && (
+          <span className="dash-item-excerpt">
+            <Highlight text={article.excerpt} query={query} />
+          </span>
         )}
-      </div>
+        <span className="dash-item-meta">
+          <span className={`dash-status ${tone}`}>{label}</span>
+          <span>{article.word_count.toLocaleString()}자</span>
+          <span>{new Date(article.created_at).toLocaleDateString("ko-KR")}</span>
+        </span>
+      </button>
+      <select
+        className="dash-status-select"
+        aria-label={`「${articleTitle(article)}」 상태 변경`}
+        value={article.status}
+        onChange={(e) => void changeStatus(article, e.target.value as ArticleStatus)}
+      >
+        {/* 생성 과정이 정한 상태는 지금 값으로만 보여 준다. */}
+        {!editable && <option value={article.status} disabled>{label}</option>}
+        {EDITABLE_STATUSES.map((s) => (
+          <option key={s} value={s}>{ARTICLE_STATUS[s].label}</option>
+        ))}
+      </select>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { Article } from "../types/article";
+import type { ApiResponse, Article, ArticleListItem, ArticlePage } from "../types/article";
 import type { PipelineEvent, PipelineRun, ValidationItem, ValidationReport } from "../types/pipeline";
 import { useArticleStore } from "../stores/article-store";
 import { usePipelineStore } from "../stores/pipeline-store";
@@ -22,6 +22,21 @@ export function makeArticle(overrides: Partial<Article> = {}): Article {
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
     ...overrides,
+  };
+}
+
+export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleListItem {
+  return { ...makeArticle(overrides), excerpt: null, ...overrides };
+}
+
+/** 목록 API 의 답. */
+export function pageOf(
+  items: ArticleListItem[],
+  overrides: Partial<ArticlePage> = {},
+): ApiResponse<ArticlePage> {
+  return {
+    success: true,
+    data: { items, total: items.length, page: 1, limit: 20, indexing: false, ...overrides },
   };
 }
 
@@ -91,16 +106,16 @@ export function resetRunStores(): void {
   usePipelineStore.getState().reset();
   useArticleStore.setState({
     activeArticle: null,
-    articles: [],
     articleContent: null,
     gateModal: null,
-    articlesLoading: false,
+    revision: 0,
+    names: {},
   });
 }
 
 /** 글을 열고 그 글에 이벤트를 차례로 흘려 넣는다. */
 export function openArticleWithEvents(events: PipelineEvent[], article = makeArticle()): Article {
-  useArticleStore.setState({ activeArticle: article, articles: [article] });
+  useArticleStore.getState().setActiveArticle(article);
   for (const event of events) usePipelineStore.getState().addEvent(article.id, event);
   return article;
 }

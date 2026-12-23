@@ -15,6 +15,7 @@ from app.exceptions import DomainError
 from app.formats import get_format_registry
 from app.services.legacy_files import adopt_legacy_settings, adopt_legacy_webhooks
 from app.services.run_manager import RunManager
+from app.services.search_indexer import SearchIndexer
 from app.services.user_settings import UserSettings
 from app.services.webhook_delivery import finish_sending
 from app.utils.logger import get_logger, set_log_level, setup_logging
@@ -33,6 +34,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await adopt_legacy_webhooks(session)
     runs: RunManager = app.state.runs
     await runs.recover()
+    search_index: SearchIndexer = app.state.search_index
+    search_index.start()
     registry = get_format_registry()
     logger.info(
         "Blog AI Agent 시작 (port=%d, formats=%d)",
@@ -41,6 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     yield
     logger.info("Blog AI Agent 종료 시작 — 도는 실행을 멈춘다")
+    await search_index.stop()
     await runs.shutdown()
     await finish_sending()
     logger.info("Blog AI Agent 종료 완료")
@@ -76,6 +80,7 @@ def create_app() -> FastAPI:
     )
 
     app.state.runs = RunManager()
+    app.state.search_index = SearchIndexer()
     register_error_handlers(app)
     app.include_router(api_router, prefix="/api")
 

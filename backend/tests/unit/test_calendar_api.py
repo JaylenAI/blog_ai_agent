@@ -28,7 +28,7 @@ def _make_article(
 
 async def test_get_calendar_empty(client: AsyncClient) -> None:
     mock_service = AsyncMock()
-    mock_service.list_all = AsyncMock(return_value=([], 0))
+    mock_service.find_dated = AsyncMock(return_value=[])
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service
@@ -48,7 +48,7 @@ async def test_get_calendar_with_articles(client: AsyncClient) -> None:
         _make_article(2, "글2", "주제2", scheduled_at=datetime(2026, 6, 1, 10, 0)),
     ]
     mock_service = AsyncMock()
-    mock_service.list_all = AsyncMock(return_value=(articles, 2))
+    mock_service.find_dated = AsyncMock(return_value=articles)
 
     app = client._transport.app
     app.dependency_overrides[get_article_service] = lambda: mock_service

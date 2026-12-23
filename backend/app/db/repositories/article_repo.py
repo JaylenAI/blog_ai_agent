@@ -1,9 +1,28 @@
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from collections.abc import Sequence
+from typing import Any
 
+from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute, load_only
+
+from app.db.repositories.article_search_repo import matching_ids
 from app.db.repositories.base import BaseRepository
 from app.models.article import Article, ArticleStatus
 from app.models.pipeline_run import BUSY_STATUSES, PipelineRun
+from app.schemas.article import ArticleQuery, ArticleSort
+from app.utils.search_text import words_of
+
+_NEWEST = (Article.created_at.desc(), Article.id.desc())
+_ORDERS: dict[ArticleSort, tuple[ColumnElement[Any], ...]] = {
+    ArticleSort.RELEVANCE: _NEWEST,
+    ArticleSort.NEWEST: _NEWEST,
+    ArticleSort.OLDEST: (Article.created_at.asc(), Article.id.asc()),
+    ArticleSort.NAME: (Article.title.collate("NOCASE").asc(), Article.id.desc()),
+}
+
+
+def _has_all(column: InstrumentedAttribute[str], words: Sequence[str]) -> ColumnElement[bool]:
+    return and_(*(func.instr(func.lower(column), word) > 0 for word in words))
 
 
 class ArticleRepository(BaseRepository[Article]):
@@ -25,13 +44,66 @@ class ArticleRepository(BaseRepository[Article]):
         stmt = select(Article.slug).where(Article.slug.startswith(prefix, autoescape=True))
         return set(await self._session.scalars(stmt))
 
-    async def find_by_status(
-        self, status: ArticleStatus
-    ) -> list[Article]:
-        stmt = (
-            select(Article)
-            .where(Article.status == status)
-            .order_by(Article.created_at.desc())
-        )
-        result = await self._session.execute(stmt)
-        return list(result.scalars().all())
+    async def search(self, query: ArticleQuery) -> tuple[Sequence[Article], int]:
+        """조건에 맞는 한 쪽과 전체 수."""
+        conditions: list[ColumnElement[bool]] = []
+        order = _ORDERS[query.sort]
+        if query.status:
+            conditions.append(Article.status.in_(query.status))
+        if query.q.strip():
+            words = words_of(query.q)
+            if not words:
+                return [], 0
+            in_title = _has_all(Article.title, words)
+            # 한 글자는 거의 모든 본문에 들어 있어 찾는 뜻이 없다. 제목과 주제에서만 본다.
+            longer = [word for word in words if len(word) > 1]
+            conditions.append(
+                Article.id.in_(matching_ids(longer))
+                if longer
+                else or_(in_title, _has_all(Article.topic, words))
+            )
+            if query.sort is ArticleSort.RELEVANCE:
+                order = (in_title.desc(), *order)
+
+        count = select(func.count()).select_from(Article).where(*conditions)
+        # 검색할 때만 전체 수를 같은 문장에서 센다. 색인을 두 번 읽지 않는 대신 모든 행을
+        # 훑어야 해서, 검색어가 없으면 따로 세는 쪽이 열 배 빠르다.
+        total = func.count().over() if query.q.strip() else count.scalar_subquery()
+        page = select(Article.id, total).where(*conditions).order_by(*order)
+        rows = (
+            await self._session.execute(page.offset(query.offset).limit(query.limit))
+        ).all()
+        if rows:
+            return await self._in_order([article_id for article_id, _ in rows]), rows[0][1]
+        # 마지막 쪽을 넘어섰으면 몇 편인지는 따로 알려 준다.
+        return [], (await self._session.scalar(count) or 0) if query.offset else 0
+
+    async def _in_order(self, article_ids: Sequence[int]) -> Sequence[Article]:
+        found = await self._session.scalars(select(Article).where(Article.id.in_(article_ids)))
+        by_id = {article.id: article for article in found}
+        return [by_id[article_id] for article_id in article_ids if article_id in by_id]
+
+    async def find_dated(self) -> Sequence[Article]:
+        """발행 예정일이나 발행일이 있는 글. 날짜순."""
+        date = func.coalesce(Article.published_at, Article.scheduled_at)
+        stmt = select(Article).where(date.is_not(None)).order_by(date, Article.id)
+        return (await self._session.scalars(stmt)).all()
+
+    async def find_for_index(
+        self, article_ids: Sequence[int] | None = None
+    ) -> Sequence[Article]:
+        """색인에 넣을 항목만 담은 글. id 를 주지 않으면 모든 글."""
+        columns = (Article.slug, Article.title, Article.topic, Article.category, Article.tags)
+        stmt = select(Article).options(load_only(*columns))
+        if article_ids is not None:
+            stmt = stmt.where(Article.id.in_(article_ids))
+        fresh = stmt.execution_options(populate_existing=True)
+        return (await self._session.scalars(fresh)).all()
+
+    async def count_by_status(self) -> dict[ArticleStatus, tuple[int, int]]:
+        """상태마다 글 수와 글자 수."""
+        stmt = select(
+            Article.status, func.count(), func.coalesce(func.sum(Article.word_count), 0)
+        ).group_by(Article.status)
+        rows = (await self._session.execute(stmt)).all()
+        return {status: (count, words) for status, count, words in rows}

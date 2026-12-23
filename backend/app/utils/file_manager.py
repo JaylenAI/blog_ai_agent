@@ -50,6 +50,14 @@ class FileManager:
     def exists(self, slug: str, filename: str) -> bool:
         return (self.article_dir(slug) / filename).exists()
 
+    def stamp(self, slug: str, filename: str) -> str:
+        """파일이 바뀌었는지 가리는 값. 파일이 없으면 빈 글자."""
+        try:
+            info = (self.article_dir(slug) / filename).stat()
+        except FileNotFoundError:
+            return ""
+        return f"{info.st_mtime_ns}-{info.st_size}"
+
     def has_article(self, slug: str) -> bool:
         return self.article_dir(slug).exists()
 
