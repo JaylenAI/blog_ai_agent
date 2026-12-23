@@ -53,10 +53,6 @@ export function runIdOf(event: PipelineEvent): number | null {
   return typeof id === "number" ? id : null;
 }
 
-export function lastEvent(events: readonly PipelineEvent[]): PipelineEvent | undefined {
-  return events[events.length - 1];
-}
-
 function sectionProgressOf(event: PipelineEvent): SectionProgress {
   const { data } = event;
   const completed = Number(data.completed_sections ?? 0);
@@ -134,10 +130,10 @@ export interface Outline {
   readonly totalWords: number;
 }
 
-/** 조건에 맞는 가장 최근 이벤트. */
+/** 조건에 맞는 가장 최근 이벤트. 조건을 주지 않으면 맨 마지막 이벤트. */
 export function lastEvent(
   events: readonly PipelineEvent[],
-  matches: (event: PipelineEvent) => boolean,
+  matches: (event: PipelineEvent) => boolean = () => true,
 ): PipelineEvent | undefined {
   for (let i = events.length - 1; i >= 0; i -= 1) {
     const event = events[i];
