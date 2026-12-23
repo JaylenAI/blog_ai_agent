@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Article } from "../../types/article";
 import { api } from "../../api/client";
 import { useAppStore, useArticleStore } from "../../stores/app-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun } from "../../stores/pipeline-store";
+import type { StageKey } from "../../constants/pipeline-stages";
+import { outlineOf, runLabel, type OutlineSection } from "../../services/pipeline/run-state";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "./LazyMarkdownRenderer";
 import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
@@ -11,48 +13,28 @@ interface EditorProps {
   article: Article;
 }
 
-const MODE_LABELS: Record<string, string> = {
-  research: "Stage 2 · 자료수집",
-  outline: "Stage 3 · 아웃라인 · Gate 1 대기",
-  generate: "Stage 4 · 본문 생성",
-  validate: "Stage 5 · Validator 통과",
-  gate2: "Stage 5 → Gate 2 대기",
-  published: "Stage 6 · 발행 완료",
-};
-
-interface OutlineSection {
-  readonly section_number: number;
-  readonly heading: string;
-  readonly key_points?: readonly string[];
-  readonly estimated_words?: number;
-}
+const EARLY_STAGES: ReadonlySet<StageKey> = new Set(["router", "researcher", "outliner", "gate_one"]);
 
 export function Editor({ article }: EditorProps) {
-  const pipelineMode = useAppStore((s) => s.pipelineMode);
+  const run = useActiveRun();
   const articleContent = useAppStore((s) => s.articleContent);
   const editDraft = useAppStore((s) => s.editDrafts[article.id]);
   const setEditDraft = useAppStore((s) => s.setEditDraft);
   const discardEditDraft = useAppStore((s) => s.discardEditDraft);
   const setArticleContent = useAppStore((s) => s.setArticleContent);
   const addToast = useAppStore((s) => s.addToast);
-  const events = usePipelineStore((s) => s.events);
-  const sectionProgress = usePipelineStore((s) => s.sectionProgress);
+  const { sectionProgress } = run;
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const modeLabel = MODE_LABELS[pipelineMode];
+  const modeLabel = runLabel(run);
   const isEarlyStage =
-    pipelineMode === "research" || pipelineMode === "outline";
+    run.stage !== null && EARLY_STAGES.has(run.stage) && run.status !== "cancelled";
   const hasContent = Boolean(articleContent);
   const isEditing = editDraft !== undefined;
   const isDirty = isEditing && editDraft !== (articleContent ?? "");
 
-  const outlineEvent = events.find(
-    (e) => e.event_type === "gate_pending" && e.stage === "gate_one",
-  );
-  const outline: readonly OutlineSection[] =
-    (outlineEvent?.data as { outline?: OutlineSection[] } | undefined)
-      ?.outline ?? [];
+  const outline = outlineOf(run)?.sections ?? [];
 
   const completedSections = new Set<number>();
   if (sectionProgress) {
@@ -119,7 +101,7 @@ export function Editor({ article }: EditorProps) {
       <div className="editor-meta">
         {modeLabel && (
           <>
-            <span className="chip accent">{modeLabel}</span>
+            <span className="chip accent">{modeLabel.text}</span>
             <span>·</span>
           </>
         )}

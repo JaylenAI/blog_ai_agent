@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
-import { usePipelineSSE } from "../../hooks/use-pipeline-sse";
+import { retryRun } from "../../services/pipeline/run-actions";
 import type { PipelineRun } from "../../types/pipeline";
 import { STATUS_LABELS, formatTime } from "./shared";
 import { LoadingSpinner } from "../common/LoadingSpinner";
@@ -13,7 +13,6 @@ export function PipelinesPanel() {
   const [runs, setRuns] = useState<PipelineRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState(false);
-  const { startStream } = usePipelineSSE();
 
   const fetchRuns = useCallback(() => {
     setLoading(true);
@@ -45,11 +44,11 @@ export function PipelinesPanel() {
   );
 
   const handleRetry = useCallback(
-    (runId: number) => {
+    (run: PipelineRun) => {
       setSidebarPanel(null);
-      startStream(`/pipeline/runs/${runId}/retry/stream`);
+      void retryRun(run.article_id, run.id);
     },
-    [setSidebarPanel, startStream],
+    [setSidebarPanel],
   );
 
   if (loading) return <LoadingSpinner message="실행 이력 불러오는 중..." />;
@@ -93,7 +92,7 @@ export function PipelinesPanel() {
                 {r.status === "failed" && (
                   <button
                     className="run-retry-btn"
-                    onClick={() => handleRetry(r.id)}
+                    onClick={() => handleRetry(r)}
                     title="재시도"
                   >
                     재시도

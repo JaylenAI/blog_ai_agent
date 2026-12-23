@@ -2,11 +2,12 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Icons } from "../common/Icons";
 import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
+import type { StartOptions } from "../../services/pipeline/run-actions";
+import type { ArticleLength } from "../../types/article";
 import type { BlogFormat, FormatSuggestion } from "../../types/format";
 
 interface LauncherProps {
-  onStart: (topic: string, autoGateOne: boolean, formatId: string, length: "standard" | "long") => void;
-  disabled: boolean;
+  onStart: (options: StartOptions) => Promise<void>;
 }
 
 const SUGGESTIONS = [
@@ -36,10 +37,11 @@ const SUGGESTIONS = [
   },
 ];
 
-export function Launcher({ onStart, disabled }: LauncherProps) {
+export function Launcher({ onStart }: LauncherProps) {
+  const [submitting, setSubmitting] = useState(false);
   const [topic, setTopic] = useState("");
   const [autoGate, setAutoGate] = useState(false);
-  const [length, setLength] = useState<"standard" | "long">("standard");
+  const [length, setLength] = useState<ArticleLength>("standard");
   const [formats, setFormats] = useState<BlogFormat[]>([]);
   const [selectedFormat, setSelectedFormat] = useState<string>("auto");
   const [suggestion, setSuggestion] = useState<FormatSuggestion | null>(null);
@@ -92,10 +94,16 @@ export function Launcher({ onStart, disabled }: LauncherProps) {
   const handleSubmit = useCallback(
     (t?: string, fmt?: string) => {
       const text = (t ?? topic).trim();
-      if (!text || disabled) return;
-      onStart(text, autoGate, fmt ?? resolvedFormat, length);
+      if (!text || submitting) return;
+      setSubmitting(true);
+      void onStart({
+        topic: text,
+        autoGateOne: autoGate,
+        formatId: fmt ?? resolvedFormat,
+        length,
+      }).finally(() => setSubmitting(false));
     },
-    [topic, autoGate, disabled, onStart, resolvedFormat, length],
+    [topic, autoGate, submitting, onStart, resolvedFormat, length],
   );
 
   const handleKeyDown = useCallback(
@@ -131,7 +139,7 @@ export function Launcher({ onStart, disabled }: LauncherProps) {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           onKeyDown={handleKeyDown}
-          disabled={disabled}
+          disabled={submitting}
         />
 
         <div className="format-bar">
@@ -194,7 +202,7 @@ export function Launcher({ onStart, disabled }: LauncherProps) {
           <button
             className="go"
             onClick={() => handleSubmit()}
-            disabled={disabled || !topic.trim()}
+            disabled={submitting || !topic.trim()}
           >
             <Icons.Sparkle s={12} /> 생성 시작
             <span className="kbd">⌘ ↵</span>
@@ -216,7 +224,7 @@ export function Launcher({ onStart, disabled }: LauncherProps) {
               setSelectedFormat(s.format);
               handleSubmit(s.title, s.format);
             }}
-            disabled={disabled}
+            disabled={submitting}
           >
             <div className="sug-cat">{s.cat}</div>
             <div className="sug-title">{s.title}</div>

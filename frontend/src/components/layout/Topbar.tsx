@@ -1,23 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
 import { useUIStore } from "../../stores/ui-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
-import { usePipelineSSE } from "../../hooks/use-pipeline-sse";
+import { useActiveRun } from "../../stores/pipeline-store";
+import { cancelRun, retryRun, revalidate } from "../../services/pipeline/run-actions";
+import { isBusy, runLabel, waitingGate } from "../../services/pipeline/run-state";
 import { Icons } from "../common/Icons";
-
-const STAGE_LABELS: Record<
-  string,
-  { txt: string; cls: string }
-> = {
-  idle: { txt: "준비", cls: "" },
-  research: { txt: "Researcher · 자료수집 중", cls: "live" },
-  outline: { txt: "Gate 1 · 아웃라인 대기", cls: "live" },
-  generate: { txt: "Generator · 본문 생성 중", cls: "live" },
-  validate: { txt: "Validator · 14항목 검증", cls: "live" },
-  gate2: { txt: "Gate 2 · 최종 검수", cls: "live" },
-  published: { txt: "Tistory 발행 완료", cls: "done" },
-};
 
 export function Topbar({
   hamburger = false,
@@ -30,90 +18,22 @@ export function Topbar({
     toggleSidebar,
     toggleRightPanel,
     activeArticle,
-    pipelineMode,
     openGateModal,
     gateModal,
     theme,
     setTheme,
     setPublishKitOpen,
-    setPipelineMode,
     addToast,
-    setArticleContent,
   } = useAppStore();
 
   const workspaceName = useUIStore((s) => s.userProfile.workspaceName);
-  const currentRun = usePipelineStore((s) => s.currentRun);
-  const pipelineError = usePipelineStore((s) => s.error);
-  const { startStream } = usePipelineSSE();
-  const [retrying, setRetrying] = useState(false);
-
-  const stage = STAGE_LABELS[pipelineMode] ?? { txt: "준비", cls: "" };
-  const isGateMode = pipelineMode === "outline" || pipelineMode === "gate2";
-  const runId = useAppStore((s) => {
-    const ev = s.articles.find((a) => a.id === s.activeArticle?.id);
-    return ev?.id ?? 0;
-  });
-
-  const isFailed = currentRun?.status === "failed" || !!pipelineError;
-  const isRunning = pipelineMode !== "idle" && pipelineMode !== "published";
-
-  const handleCancel = useCallback(async () => {
-    if (!currentRun) return;
-    try {
-      await api.pipeline.cancel(currentRun.id);
-      setPipelineMode("idle");
-      usePipelineStore.getState().reset();
-      addToast({ type: "info", message: "파이프라인 취소됨" });
-    } catch {
-      addToast({ type: "error", message: "취소 실패" });
-    }
-  }, [currentRun, setPipelineMode, addToast]);
-
-  const handleRetry = useCallback(async () => {
-    if (!currentRun || !activeArticle) return;
-    setRetrying(true);
-    try {
-      setPipelineMode("research");
-      usePipelineStore.getState().reset();
-      await startStream(
-        `/pipeline/runs/${currentRun.id}/retry/stream`,
-        {},
-        {
-          onEvent: async (event) => {
-            if (
-              event.event_type === "gate_pending" &&
-              event.stage === "gate_two"
-            ) {
-              const content = await api.articles.getContent(activeArticle.id);
-              if (content) setArticleContent(content);
-            }
-          },
-        },
-      );
-    } catch {
-      addToast({ type: "error", message: "재시도 실패" });
-    } finally {
-      setRetrying(false);
-    }
-  }, [currentRun, activeArticle, setPipelineMode, startStream, setArticleContent, addToast]);
-
-  const handleRevalidate = useCallback(async () => {
-    if (!activeArticle) return;
-    try {
-      setPipelineMode("validate");
-      usePipelineStore.getState().reset();
-      await startStream(
-        "/pipeline/validate-only/stream",
-        { body: JSON.stringify({ article_id: activeArticle.id }) },
-        {},
-      );
-      addToast({ type: "success", message: "재검증 완료" });
-    } catch {
-      addToast({ type: "error", message: "재검증 실패" });
-    } finally {
-      setPipelineMode("idle");
-    }
-  }, [activeArticle, setPipelineMode, startStream, addToast]);
+  const run = useActiveRun();
+  const label = runLabel(run);
+  const gate = waitingGate(run);
+  const articleId = activeArticle?.id;
+  const { runId } = run;
+  const canRetry = run.status === "failed" && runId !== null;
+  const canCancel = (isBusy(run) || gate !== null) && runId !== null;
 
   const handleSaveObsidian = useCallback(async () => {
     if (!activeArticle) return;
@@ -156,41 +76,33 @@ export function Topbar({
       </div>
 
       <div className="topbar-right">
-        {pipelineMode !== "idle" && (
+        {label && (
           <button
-            className={`pipeline-pill ${stage.cls}`}
+            className={`pipeline-pill ${label.tone}`}
             onClick={() => {
-              if (isGateMode && gateModal === null) {
-                openGateModal(
-                  pipelineMode === "outline" ? "gate_one" : "gate_two",
-                  runId,
-                );
+              if (gate && runId !== null && articleId !== undefined && gateModal === null) {
+                openGateModal({ gate, runId, articleId });
               }
             }}
-            title={isGateMode ? "검수 모달 열기" : ""}
+            title={gate ? "검수 창 열기" : ""}
           >
-            {stage.cls === "live" && <span className="pulse" />}
-            {stage.txt}
+            {label.tone === "live" && <span className="pulse" />}
+            {label.text}
           </button>
         )}
-        {isFailed && currentRun && (
-          <button
-            className="icon-btn retry-btn"
-            onClick={handleRetry}
-            disabled={retrying}
-          >
-            <Icons.Sparkle s={13} />
-            {retrying ? "재시도 중..." : "재시도"}
+        {canRetry && articleId !== undefined && (
+          <button className="icon-btn retry-btn" onClick={() => void retryRun(articleId, runId)}>
+            <Icons.Sparkle s={13} /> 재시도
           </button>
         )}
-        {isRunning && currentRun && (
-          <button className="icon-btn cancel-btn" onClick={handleCancel}>
+        {canCancel && articleId !== undefined && (
+          <button className="icon-btn cancel-btn" onClick={() => void cancelRun(articleId, runId)}>
             <Icons.X s={13} /> 취소
           </button>
         )}
-        {hasContent && activeArticle && pipelineMode === "idle" && (
+        {hasContent && articleId !== undefined && !isBusy(run) && gate === null && (
           <>
-            <button className="icon-btn" title="재검증" onClick={handleRevalidate}>
+            <button className="icon-btn" title="재검증" onClick={() => void revalidate(articleId)}>
               <Icons.CheckCircle s={13} /> 재검증
             </button>
             <button className="icon-btn" title="Obsidian 저장" onClick={handleSaveObsidian}>

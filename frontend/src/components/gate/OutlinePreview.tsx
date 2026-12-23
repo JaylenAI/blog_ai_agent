@@ -1,33 +1,9 @@
-import { usePipelineStore } from "../../stores/pipeline-store";
-
-interface OutlineImage {
-  type: "mmd" | "svg";
-  caption?: string;
-}
-
-interface OutlineSection {
-  section_number: number;
-  heading: string;
-  key_points: string[];
-  estimated_words: number;
-  images?: OutlineImage[];
-}
+import { outlineOf } from "../../services/pipeline/run-state";
+import { useActiveRun } from "../../stores/pipeline-store";
 
 export function OutlinePreview() {
-  const events = usePipelineStore((s) => s.events);
-
-  const gateEvent = events.find(
-    (e) => e.event_type === "gate_pending" && e.stage === "gate_one",
-  );
-  const data = gateEvent?.data as
-    | {
-        outline?: OutlineSection[];
-        total_sections?: number;
-        estimated_total_words?: number;
-      }
-    | undefined;
-
-  const outline = data?.outline ?? [];
+  const data = outlineOf(useActiveRun());
+  const outline = data?.sections ?? [];
 
   if (outline.length === 0) {
     return (
@@ -42,12 +18,12 @@ export function OutlinePreview() {
       <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <div className="vstat" style={{ flex: 1 }}>
           <div className="label">섹션</div>
-          <div className="value">{data?.total_sections ?? outline.length}</div>
+          <div className="value">{outline.length}</div>
         </div>
         <div className="vstat" style={{ flex: 1 }}>
           <div className="label">예상 분량</div>
           <div className="value">
-            {((data?.estimated_total_words ?? 0) / 1000).toFixed(1)}K자
+            {((data?.totalWords ?? 0) / 1000).toFixed(1)}K자
           </div>
         </div>
       </div>
@@ -85,7 +61,9 @@ export function OutlinePreview() {
                   {img.type.toUpperCase()}
                 </span>
               ))}
-              <span className="outline-tag">~{s.estimated_words}자</span>
+              {s.estimated_words !== undefined && (
+                <span className="outline-tag">~{s.estimated_words}자</span>
+              )}
             </div>
           </div>
         ))}

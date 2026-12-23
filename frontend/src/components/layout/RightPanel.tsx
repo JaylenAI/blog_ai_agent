@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useAppStore } from "../../stores/app-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import { Icons } from "../common/Icons";
 import {
   PipelineTab,
@@ -11,16 +12,16 @@ import {
 export function RightPanel({
   className = "",
 }: { className?: string } = {}) {
-  const { rightPanelTab, setRightPanelTab, pipelineMode } =
-    useAppStore();
+  const { rightPanelTab, setRightPanelTab } = useAppStore();
+  const stage = useActiveRun().stage;
 
   useEffect(() => {
-    if (pipelineMode === "validate" || pipelineMode === "gate2") {
+    if (stage === "validator" || stage === "gate_two") {
       setRightPanelTab("validation");
-    } else if (pipelineMode === "research") {
+    } else if (stage === "router") {
       setRightPanelTab("pipeline");
     }
-  }, [pipelineMode, setRightPanelTab]);
+  }, [stage, setRightPanelTab]);
 
   return (
     <aside className={`right-panel ${className}`.trim()}>

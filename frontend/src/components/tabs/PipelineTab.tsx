@@ -1,7 +1,8 @@
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun, usePipelineStore } from "../../stores/pipeline-store";
 import { useAppStore } from "../../stores/app-store";
 import { Icons } from "../common/Icons";
-import { PIPELINE_STAGES } from "./pipeline-stages";
+import { PIPELINE_STAGES, type StageKey } from "../../constants/pipeline-stages";
+import { isBusy, waitingGate } from "../../services/pipeline/run-state";
 
 function formatTimestamp(ts: string): string {
   try {
@@ -16,7 +17,7 @@ function formatTimestamp(ts: string): string {
 }
 
 function LibrarianCards() {
-  const events = usePipelineStore((s) => s.events);
+  const { events } = useActiveRun();
   const librarians = [
     { id: "official", name: "librarian-official" },
     { id: "github", name: "librarian-github" },
@@ -55,7 +56,7 @@ function LibrarianCards() {
 }
 
 function EventLog() {
-  const events = usePipelineStore((s) => s.events);
+  const { events } = useActiveRun();
   const recentEvents = events.slice(-7);
 
   if (recentEvents.length === 0) return null;
@@ -85,7 +86,7 @@ function EventLog() {
 }
 
 function GenerateProgress() {
-  const progress = usePipelineStore((s) => s.sectionProgress);
+  const { sectionProgress: progress } = useActiveRun();
 
   if (!progress || progress.totalSections === 0) return null;
 
@@ -162,53 +163,36 @@ function ValidateInline() {
 }
 
 export function PipelineTab() {
-  const events = usePipelineStore((s) => s.events);
-  const { openGateModal, gateModal } = useAppStore();
+  const run = useActiveRun();
+  const articleId = useAppStore((s) => s.activeArticle?.id);
+  const openGateModal = useAppStore((s) => s.openGateModal);
+  const gateModal = useAppStore((s) => s.gateModal);
+  const pendingGate = waitingGate(run);
+  const { runId } = run;
 
-  const completedStages = new Set(
-    events
-      .filter((e) => e.event_type === "stage_complete")
-      .map((e) => e.stage),
-  );
-  const errorStages = new Set(
-    events
-      .filter((e) => e.event_type === "stage_error")
-      .map((e) => e.stage),
-  );
-  const pendingStages = new Set(
-    events
-      .filter((e) => e.event_type === "gate_pending")
-      .map((e) => e.stage),
-  );
-  const activeStages = new Set(
-    events
-      .filter(
-        (e) =>
-          e.event_type === "stage_start" &&
-          !completedStages.has(e.stage) &&
-          !errorStages.has(e.stage) &&
-          !pendingStages.has(e.stage),
-      )
-      .map((e) => e.stage),
-  );
+  const completedStages = new Set<string>();
+  for (const e of run.events) {
+    if (e.event_type === "stage_start") completedStages.delete(e.stage);
+    if (e.event_type === "stage_complete" && !e.data?.librarian) completedStages.add(e.stage);
+  }
+  const currentIndex = PIPELINE_STAGES.findIndex((s) => s.key === run.stage);
 
-  const runId =
-    (events.find((e) => e.data?.run_id != null)?.data
-      ?.run_id as number) ?? 0;
-
-  const stageState = (key: string) => {
-    if (completedStages.has(key)) return "done";
-    if (activeStages.has(key)) return "active";
-    if (pendingStages.has(key)) return "active";
-    if (errorStages.has(key)) return "error";
+  const stageState = (key: StageKey, index: number) => {
+    if (run.stage === key && !completedStages.has(key)) {
+      if (run.status === "failed") return "error";
+      if (isBusy(run) || pendingGate === key) return "active";
+      if (run.status === "completed") return "done";
+    }
+    // 검수 단계는 완료 이벤트를 보내지 않는다 — 뒤 단계로 넘어갔으면 통과한 것이다.
+    if (completedStages.has(key) || (currentIndex >= 0 && index < currentIndex)) return "done";
     return "queued";
   };
 
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        {PIPELINE_STAGES.map((p) => {
-          const state = stageState(p.key);
+        {PIPELINE_STAGES.map((p, index) => {
+          const state = stageState(p.key, index);
           const cls = [
             "pl-stage",
             state,
@@ -218,10 +202,10 @@ export function PipelineTab() {
             .filter(Boolean)
             .join(" ");
 
-          const isPending = pendingStages.has(p.key);
+          const isPending = pendingGate === p.key;
 
           return (
-            <div key={p.id} className={cls}>
+            <div key={p.key} className={cls}>
               <span className="pl-icon">
                 {state === "done" ? (
                   <Icons.Check s={11} w={2.5} />
@@ -243,7 +227,7 @@ export function PipelineTab() {
                 {p.desc} · {p.expected}
               </div>
 
-              {isPending && p.gate && runId > 0 && (
+              {pendingGate && isPending && runId !== null && articleId !== undefined && (
                 <div
                   className="pl-detail"
                   style={{ display: "block" }}
@@ -255,10 +239,7 @@ export function PipelineTab() {
                       justifyContent: "center",
                     }}
                     onClick={() =>
-                      openGateModal(
-                        p.key as "gate_one" | "gate_two",
-                        runId,
-                      )
+                      openGateModal({ gate: pendingGate, runId, articleId })
                     }
                     disabled={gateModal !== null}
                   >

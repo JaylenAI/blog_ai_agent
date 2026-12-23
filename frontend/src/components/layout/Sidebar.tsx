@@ -3,7 +3,7 @@ import { api } from "../../api/client";
 import { useAppStore } from "../../stores/app-store";
 import type { SidebarPanel } from "../../stores/app-store";
 import { useUIStore } from "../../stores/ui-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import { useNotificationStore } from "../../stores/notification-store";
 import { ConfirmModal } from "../common/ConfirmModal";
 import { Icons } from "../common/Icons";
@@ -12,7 +12,7 @@ import type { Article } from "../../types/article";
 export function Sidebar({ className = "" }: { className?: string }) {
   const { articles, activeArticle, setActiveArticle, setSidebarPanel, setArticles, addToast } = useAppStore();
   const userProfile = useUIStore((s) => s.userProfile);
-  const events = usePipelineStore((s) => s.events);
+  const { events } = useActiveRun();
   const [openDrafts, setOpenDrafts] = useState(true);
   const [openPub, setOpenPub] = useState(false);
   const [showSearch, setShowSearch] = useState(false);

@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAppStore } from "../../stores/app-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import { useArticles } from "../../hooks/use-articles";
-import { usePipelineSSE } from "../../hooks/use-pipeline-sse";
 import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
 import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
 import { api } from "../../api/client";
@@ -12,8 +11,7 @@ import { Topbar } from "./Topbar";
 import { Launcher } from "../editor/Launcher";
 import { ToastContainer } from "../common/ToastContainer";
 import { LoadingSpinner } from "../common/LoadingSpinner";
-import type { Article } from "../../types/article";
-import type { PipelineEvent } from "../../types/pipeline";
+import { startArticle, type StartOptions } from "../../services/pipeline/run-actions";
 
 const Editor = lazy(() =>
   import("../editor/Editor").then((m) => ({ default: m.Editor })),
@@ -36,9 +34,6 @@ export function AppShell() {
     rightPanelOpen,
     activeArticle,
     gateModal,
-    setPipelineMode,
-    setActiveArticle,
-    addArticle,
     closeGateModal,
     setArticleContent,
     addToast,
@@ -63,20 +58,19 @@ export function AppShell() {
     root.style.setProperty("--accent-strong", `oklch(45% 0.16 ${accentHue})`);
   }, [theme, density, accentHue]);
 
-  const { setError } = usePipelineStore();
   const { refetch } = useArticles();
-  const { startStream } = usePipelineSSE();
   useRestorePipeline();
 
   const [contentLoading, setContentLoading] = useState(false);
   const contentFetchId = useRef(0);
 
+  const activeArticleId = activeArticle?.id;
   useEffect(() => {
-    if (!activeArticle) return;
+    if (activeArticleId === undefined) return;
     const fetchId = ++contentFetchId.current;
     setContentLoading(true);
     api.articles
-      .getContent(activeArticle.id)
+      .getContent(activeArticleId)
       .then((content) => {
         if (fetchId !== contentFetchId.current) return;
         setArticleContent(content);
@@ -87,66 +81,22 @@ export function AppShell() {
       .finally(() => {
         if (fetchId === contentFetchId.current) setContentLoading(false);
       });
-  }, [activeArticle, setArticleContent]);
+  }, [activeArticleId, setArticleContent]);
 
   const handleStart = useCallback(
-    async (topic: string, autoGateOne: boolean, formatId: string, length: "standard" | "long" = "standard") => {
-      setPipelineMode("research");
-
+    async (options: StartOptions) => {
       try {
-        const createRes = await api.articles.create(topic, undefined, formatId);
-        if (!createRes.success || !createRes.data) {
-          throw new Error(createRes.error ?? "글 생성 실패");
-        }
-        const article = createRes.data as Article;
-        addArticle(article);
-        setActiveArticle(article);
-
-        await startStream(
-          "/pipeline/start/stream",
-          {
-            body: JSON.stringify({
-              article_id: article.id,
-              auto_gate_one: autoGateOne,
-              format_id: formatId,
-              length,
-            }),
-          },
-          {
-            onEvent: async (event: PipelineEvent) => {
-              if (
-                event.event_type === "gate_pending" &&
-                event.stage === "gate_two"
-              ) {
-                const content = await api.articles.getContent(article.id);
-                if (content) setArticleContent(content);
-              }
-            },
-          },
-        );
-
+        await startArticle(options);
         void refetch();
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "알 수 없는 오류";
-        setError(msg);
-        setPipelineMode("idle");
-        addToast({ type: "error", message: `글 생성 실패: ${msg}` });
+        const reason = err instanceof Error ? err.message : "알 수 없는 오류";
+        addToast({ type: "error", message: `글 생성 실패: ${reason}` });
       }
     },
-    [
-      setPipelineMode,
-      setActiveArticle,
-      addArticle,
-      setError,
-      setArticleContent,
-      startStream,
-      refetch,
-      addToast,
-    ],
+    [refetch, addToast],
   );
 
-  const isRunning = usePipelineStore((s) => s.isRunning);
-  const error = usePipelineStore((s) => s.error);
+  const error = useActiveRun().error;
 
   const isMobile = useIsMobile();
   const isTablet = useIsTablet();
@@ -185,7 +135,7 @@ export function AppShell() {
               <Editor article={activeArticle} />
             )
           ) : (
-            <Launcher onStart={handleStart} disabled={isRunning} />
+            <Launcher onStart={handleStart} />
           )}
         </Suspense>
       </main>
@@ -195,8 +145,10 @@ export function AppShell() {
 
         {gateModal && (
           <GateModal
+            key={gateModal.runId}
             gate={gateModal.gate}
             runId={gateModal.runId}
+            articleId={gateModal.articleId}
             onClose={closeGateModal}
           />
         )}
