@@ -26,15 +26,17 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
       <thead>
         <tr>
           <th className="col-check">
-            <input
-              ref={(box) => {
-                if (box) box.indeterminate = chosen > 0 && chosen < ids.length;
-              }}
-              type="checkbox"
-              aria-label="이 쪽 모두 고르기"
-              checked={chosen === ids.length}
-              onChange={() => onSelect(ids, chosen < ids.length)}
-            />
+            <label className="list-check">
+              <input
+                ref={(box) => {
+                  if (box) box.indeterminate = chosen > 0 && chosen < ids.length;
+                }}
+                type="checkbox"
+                aria-label="이 쪽 모두 고르기"
+                checked={chosen === ids.length}
+                onChange={() => onSelect(ids, chosen < ids.length)}
+              />
+            </label>
           </th>
           <th>제목</th>
           <th className="col-status">상태</th>
@@ -51,12 +53,14 @@ export function ArticleTable({ articles, query, selected, onSelect, onDelete }: 
           return (
             <tr key={article.id} data-selected={selected.has(article.id) || undefined}>
               <td className="col-check">
-                <input
-                  type="checkbox"
-                  aria-label={`「${title}」 고르기`}
-                  checked={selected.has(article.id)}
-                  onChange={(e) => onSelect([article.id], e.target.checked)}
-                />
+                <label className="list-check">
+                  <input
+                    type="checkbox"
+                    aria-label={`「${title}」 고르기`}
+                    checked={selected.has(article.id)}
+                    onChange={(e) => onSelect([article.id], e.target.checked)}
+                  />
+                </label>
               </td>
               <td className="col-main">
                 <ArticleLink
@@ -99,7 +103,9 @@ function StatusPicker({ article }: { article: ArticleListItem }) {
   const display = ARTICLE_STATUS[article.status];
   if (!EDITABLE_STATUSES.includes(article.status)) return <StatusBadge {...display} />;
   return (
-    <span className="status-badge pickable" data-tone={display.tone}>
+    <span className="status-pick">
+      <StatusBadge {...display} />
+      <Icons.Chevron s={11} />
       <select
         aria-label={`「${articleTitle(article)}」 상태 변경`}
         value={article.status}

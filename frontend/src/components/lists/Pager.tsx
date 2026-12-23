@@ -21,8 +21,9 @@ export function Pager({ page, total, limit, compact = false, onChange }: PagerPr
   const last = Math.max(1, Math.ceil(total / limit));
   if (last === 1) return null;
 
-  const step = (label: string, mark: string, to: number, disabled: boolean) => (
+  const step = (label: string, mark: string, to: number, disabled: boolean, className?: string) => (
     <Button
+      className={className}
       tone="ghost"
       size="sm"
       disabled={disabled}
@@ -35,7 +36,7 @@ export function Pager({ page, total, limit, compact = false, onChange }: PagerPr
 
   return (
     <nav className="pager" aria-label="쪽 이동">
-      {!compact && step("첫 쪽", "«", 1, page <= 1)}
+      {!compact && step("첫 쪽", "«", 1, page <= 1, "pager-edge")}
       {step("이전 쪽", "‹", page - 1, page <= 1)}
       {compact ? (
         <span className="pager-now" aria-current="page">
@@ -56,7 +57,7 @@ export function Pager({ page, total, limit, compact = false, onChange }: PagerPr
         ))
       )}
       {step("다음 쪽", "›", page + 1, page >= last)}
-      {!compact && step("마지막 쪽", "»", last, page >= last)}
+      {!compact && step("마지막 쪽", "»", last, page >= last, "pager-edge")}
     </nav>
   );
 }

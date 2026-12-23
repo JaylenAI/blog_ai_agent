@@ -46,10 +46,10 @@ export function LibraryFilters({ shape, stats, found }: LibraryFiltersProps) {
 
   return (
     <>
-      <div className="list-search">
+      <label className="list-search">
         <Icons.Search s={14} />
         <input {...search.inputProps} placeholder="제목과 본문 검색" aria-label="글 검색" />
-      </div>
+      </label>
       {shape === "table" ? (
         <>
           <SortSelect />
