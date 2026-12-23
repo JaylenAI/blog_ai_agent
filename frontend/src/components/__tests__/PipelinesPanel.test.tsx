@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { PipelinesPanel } from "../panels/PipelinesPanel";
-import type { PipelineRun } from "../../types/pipeline";
+import { makeServerRun as makeRun } from "../../test/run-fixtures";
 
 const mockListRuns = vi.fn();
 const mockCancel = vi.fn();
@@ -14,23 +14,6 @@ vi.mock("../../api/client", () => ({
     },
   },
 }));
-
-const mockStartStream = vi.fn();
-vi.mock("../../hooks/use-pipeline-sse", () => ({
-  usePipelineSSE: () => ({ startStream: mockStartStream }),
-}));
-
-function makeRun(overrides: Partial<PipelineRun> = {}): PipelineRun {
-  return {
-    id: 1,
-    article_id: 1,
-    current_stage: "router",
-    status: "running",
-    started_at: "2026-01-01T00:00:00",
-    completed_at: null,
-    ...overrides,
-  };
-}
 
 describe("PipelinesPanel", () => {
   beforeEach(() => {
@@ -93,8 +76,8 @@ describe("PipelinesPanel", () => {
       expect(screen.getByText("#10")).toBeInTheDocument();
       expect(screen.getByText("#11")).toBeInTheDocument();
     });
-    expect(screen.getByText("researcher")).toBeInTheDocument();
-    expect(screen.getByText("publisher")).toBeInTheDocument();
+    expect(screen.getByText("Researcher")).toBeInTheDocument();
+    expect(screen.getByText("Publisher")).toBeInTheDocument();
   });
 
   it("renders status labels in Korean", async () => {
@@ -132,15 +115,20 @@ describe("PipelinesPanel", () => {
     });
   });
 
-  it("renders retry button for failed runs", async () => {
+  it("멈춘 글만 이어서 할 수 있다", async () => {
     mockListRuns.mockResolvedValue({
       success: true,
-      data: [makeRun({ id: 5, status: "failed" })],
+      data: [
+        makeRun({ id: 5, status: "failed" }),
+        makeRun({ id: 6, status: "interrupted" }),
+        makeRun({ id: 7, status: "failed", kind: "validation" }),
+        makeRun({ id: 8, status: "completed" }),
+      ],
     });
 
     render(<PipelinesPanel />);
     await waitFor(() => {
-      expect(screen.getByText("재시도")).toBeInTheDocument();
+      expect(screen.getAllByText("이어서")).toHaveLength(2);
     });
   });
 

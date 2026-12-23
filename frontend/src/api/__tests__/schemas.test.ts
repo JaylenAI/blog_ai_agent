@@ -90,43 +90,34 @@ describe("ArticleListSchema", () => {
 });
 
 describe("PipelineRunSchema", () => {
-  it("accepts valid run", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "running",
-      started_at: "2026-01-01T00:00:00",
-      completed_at: null,
-    };
-    expect(PipelineRunSchema.parse(run).id).toBe(1);
+  const run = {
+    id: 1,
+    article_id: 2,
+    kind: "article",
+    current_stage: "researcher",
+    status: "running",
+    started_at: "2026-01-01T00:00:00",
+    completed_at: null,
+  };
+
+  it("서버가 보내는 상태를 모두 받는다", () => {
+    for (const status of ["pending", "running", "paused", "completed", "failed", "cancelled", "interrupted"]) {
+      expect(PipelineRunSchema.parse({ ...run, status }).status).toBe(status);
+    }
+    expect(PipelineRunSchema.safeParse({ ...run, status: "unknown" }).success).toBe(false);
   });
 
-  it("accepts nullable completed_at", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "running",
-      started_at: "2026-01-01",
-      completed_at: "2026-01-01T01:00:00",
-    };
-    expect(PipelineRunSchema.parse(run).completed_at).toBe(
-      "2026-01-01T01:00:00",
-    );
+  it("아직 차례를 기다리는 실행은 시작 시각이 없다", () => {
+    expect(PipelineRunSchema.parse({ ...run, status: "pending", started_at: null }).started_at).toBeNull();
   });
 
-  it("accepts optional error_message", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "failed",
-      error_message: "timeout",
-      started_at: "2026-01-01",
-      completed_at: null,
-    };
-    expect(PipelineRunSchema.parse(run).error_message).toBe("timeout");
+  it("끝난 시각과 실패 이유를 그대로 둔다", () => {
+    const failed = { ...run, completed_at: "2026-01-01T01:00:00", error_message: "timeout" };
+    expect(PipelineRunSchema.parse(failed)).toMatchObject(failed);
+  });
+
+  it("글 작성인지 재검증인지 알 수 없으면 받지 않는다", () => {
+    expect(PipelineRunSchema.safeParse({ ...run, kind: undefined }).success).toBe(false);
   });
 });
 

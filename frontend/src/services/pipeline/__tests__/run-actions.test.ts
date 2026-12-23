@@ -9,8 +9,8 @@ import {
   makeReport,
   openArticleWithEvents,
   resetRunStores,
+  sseResponse as sse,
 } from "../../../test/run-fixtures";
-import type { PipelineEvent } from "../../../types/pipeline";
 import { approveGate, cancelRun, rejectGate, retryRun, revalidate, startArticle } from "../run-actions";
 
 vi.mock("../../../api/client", () => ({
@@ -24,22 +24,6 @@ import { api } from "../../../api/client";
 const fetchMock = vi.fn();
 const run = (articleId: number) => usePipelineStore.getState().runs[articleId];
 const toasts = () => useToastStore.getState().toasts.map((t) => [t.type, t.message]);
-
-/** 서버가 보내는 SSE 응답. 이벤트 하나를 두 조각으로 잘라 보내 이어 붙이는지도 본다. */
-function sse(events: PipelineEvent[]): Response {
-  const text = events.map((e) => `event: ${e.event_type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
-  const bytes = new TextEncoder().encode(text);
-  const half = Math.floor(bytes.length / 2);
-  return new Response(
-    new ReadableStream({
-      start(c) {
-        c.enqueue(bytes.slice(0, half));
-        c.enqueue(bytes.slice(half));
-        c.close();
-      },
-    }),
-  );
-}
 
 function refusal(status: number, error: string): Response {
   return new Response(JSON.stringify({ success: false, error }), { status });
@@ -168,7 +152,7 @@ describe("revalidate", () => {
       sse([makeEvent({ event_type: "stage_error", stage: "validator", message: "본문이 없습니다" })]),
     );
     await revalidate(4);
-    expect(toasts()).toEqual([["error", "재검증 실패: 본문이 없습니다"]]);
+    expect(toasts()).toEqual([["error", "재검증을 마치지 못했습니다: 본문이 없습니다"]]);
   });
 });
 
@@ -185,7 +169,9 @@ describe("검증 결과", () => {
   });
 
   it("재검증이 끝나면 새 결과를 읽는다", async () => {
-    fetchMock.mockResolvedValue(sse([validated]));
+    fetchMock.mockResolvedValue(
+      sse([validated, makeEvent({ event_type: "pipeline_complete", stage: "validator" })]),
+    );
     await revalidate(7);
     await vi.waitFor(() => expect(resultOf(7)).toMatchObject({ status: "ready" }));
   });

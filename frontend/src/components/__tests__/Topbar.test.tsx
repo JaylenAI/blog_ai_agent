@@ -161,6 +161,16 @@ describe("Topbar", () => {
     expect(retryRun).toHaveBeenCalledWith(7, 5);
   });
 
+  it("서버가 꺼져 멈췄으면 이어서 할 수 있다", () => {
+    openArticleWithEvents(
+      [makeEvent({ event_type: "pipeline_interrupted", stage: "generator", data: { run_id: 5 } })],
+      makeArticle({ id: 7 }),
+    );
+    render(<Topbar />);
+    fireEvent.click(screen.getByText("이어서 하기"));
+    expect(retryRun).toHaveBeenCalledWith(7, 5);
+  });
+
   it("검수 대기 상태를 누르면 검수 창을 연다", () => {
     openArticleWithEvents(
       [makeEvent({ event_type: "gate_pending", stage: "gate_two", data: { run_id: 9 } })],

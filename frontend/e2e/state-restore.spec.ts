@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockFormatsAPI } from "./fixtures";
+import { mockFormatsAPI, mockRunsAPI } from "./fixtures";
 
 test.describe("페이지 새로고침 상태 복원", () => {
   test.beforeEach(async ({ page }) => {
@@ -18,13 +18,7 @@ test.describe("페이지 새로고침 상태 복원", () => {
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: null }),
-      }),
-    );
+    await mockRunsAPI(page);
 
     await page.goto("/");
 
@@ -46,23 +40,17 @@ test.describe("페이지 새로고침 상태 복원", () => {
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: true,
-          data: {
-            id: 1,
-            article_id: 1,
-            current_stage: "gate_one",
-            status: "paused",
-            started_at: "2026-05-21T00:00:00",
-            completed_at: null,
-          },
-        }),
-      }),
-    );
+    await mockRunsAPI(page, [
+      {
+        id: 1,
+        article_id: 1,
+        kind: "article",
+        current_stage: "gate_one",
+        status: "paused",
+        started_at: "2026-05-21T00:00:00",
+        completed_at: null,
+      },
+    ]);
 
     await page.route("**/api/v1/articles/1", (route) =>
       route.fulfill({

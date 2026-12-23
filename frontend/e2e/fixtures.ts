@@ -68,15 +68,22 @@ export async function mockArticleAPIs(page: Page) {
     return route.continue();
   });
 
-  await page.route("**/api/v1/pipeline/runs/active", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ success: true, data: null }),
-    }),
-  );
-
+  await mockRunsAPI(page);
   await mockFormatsAPI(page);
+}
+
+/** 서버에 남아 있는 실행. 화면은 새로고침 뒤 목록과 진행 기록을 차례로 읽는다. */
+export async function mockRunsAPI(page: Page, runs: object[] = []) {
+  const reply = (data: unknown) => ({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ success: true, data }),
+  });
+  await page.route("**/api/v1/pipeline/runs?*", (route) => route.fulfill(reply(runs)));
+  await page.route("**/api/v1/pipeline/runs/active", (route) => route.fulfill(reply(runs)));
+  await page.route("**/api/v1/pipeline/runs/*/log", (route) =>
+    route.fulfill(reply({ run: runs[0], events: [] })),
+  );
 }
 
 export async function mockFormatsAPI(page: Page) {
