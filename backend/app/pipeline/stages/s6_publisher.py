@@ -3,6 +3,7 @@ from pathlib import Path
 
 from app.exceptions import DomainError
 from app.images.mermaid_renderer import render_diagrams
+from app.images.thumbnail import draw_thumbnail
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
 from app.services.obsidian_service import ObsidianService
 from app.services.publish_service import EXPORT_FILE, PublishService
@@ -63,6 +64,7 @@ class PublisherStage(Stage):
                 error=f"Tistory HTML 변환 실패: {e}",
             )
 
+        await self._redraw_thumbnail(stage_input)
         note, obsidian_error = await self._save_note(stage_input)
         logger.info(
             "Publisher 완료: obsidian=%s, diagrams=%d, html=생성됨", note, rendered_count
@@ -80,6 +82,21 @@ class PublisherStage(Stage):
                 "diagrams_rendered": rendered_count,
             },
         )
+
+    async def _redraw_thumbnail(self, stage_input: StageInput) -> None:
+        """검수하면서 제목이나 분류를 고쳤으면 대표 그림도 맞춘다. 못 그려도 글은 준비됐다."""
+        try:
+            meta = self._fm.read_json(stage_input.slug, "meta.json")
+            await draw_thumbnail(
+                self._fm,
+                stage_input.slug,
+                title=stage_input.title or stage_input.topic,
+                category=meta.get("category", "") if isinstance(meta, dict) else "",
+                topic=stage_input.topic,
+                profile=self._user_settings.profile,
+            )
+        except OSError as e:
+            logger.warning("썸네일을 다시 그리지 못했습니다: %s", e)
 
     async def _save_note(self, stage_input: StageInput) -> tuple[Path | None, str]:
         """노트를 저장하지 못해도 글은 이미 준비됐다. 이유만 화면에 넘긴다."""

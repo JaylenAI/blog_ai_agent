@@ -20,12 +20,11 @@ from app.schemas.publish import (
 from app.services.article_metadata import tags_of
 from app.services.user_settings import UserSettings
 from app.utils.clock import blog_time
-from app.utils.file_manager import CONTENT_FILE, FileManager
+from app.utils.file_manager import CONTENT_FILE, THUMBNAIL_FILE, FileManager
 from app.utils.markdown import strip_wrapping_code_fence
 from app.utils.text import count_characters
 
 EXPORT_FILE = "tistory.html"
-THUMBNAIL_FILE = "thumbnail.png"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 _IMAGE_PREFIX = "images/"
