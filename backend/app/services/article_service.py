@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 
 from app.db.repositories.article_repo import ArticleRepository
-from app.exceptions import InvalidStateError
+from app.exceptions import ConflictError, InvalidStateError
 from app.models.article import Article, ArticleStatus
 from app.schemas.article import ArticleCreate, ArticleUpdate
 from app.schemas.settings import BatchUpdateRequest
@@ -111,6 +111,8 @@ class ArticleService:
         article = await self._repo.find_by_id(article_id)
         if not article:
             return False
+        if await self._repo.is_running(article_id):
+            raise ConflictError("지금 만들고 있는 글입니다. 먼저 생성을 취소해 주세요")
         await self._repo.delete(article)
         if self._fm:
             self._fm.delete_article_dir(article.slug)
