@@ -10,6 +10,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## EN v0.2.0 — Runs That Survive, a New UI, and a Docker Image That Works
+
+> Release date: 2026-12-24
+
+### Added
+- **Resumable runs** — a run is no longer tied to the browser tab. Reloading replays missed events; a server restart marks the run as stopped, tells you on the next visit, and resumes from the unfinished stage without rewriting finished sections.
+- **Automatic rewrite** — when validation falls below the threshold, only the failing sections are rewritten, up to twice, and only improvements are kept.
+- **Outline and section-level revision** — Gate 1 redraws the outline from your note, lists each section's points and shows what changed. Gate 2 rewrites only the sections you select.
+- **Library and run history** — server-side search over titles and bodies (SQLite FTS5), status filters, sorting, pagination fitted to the window, bulk edit, and undo after delete.
+- **Version history** — earlier bodies are kept, compared side by side and restorable. Unsaved edits survive a reload.
+- **Publish kit** — diagrams and SVGs become PNGs, images are embedded or listed for upload, and entering the Tistory URL marks the post as published.
+- **Thumbnail** — drawn with the installed Chrome from the title and category.
+- **Quick open** (<kbd>Ctrl</kbd> <kbd>K</kbd>), full keyboard access, dark theme transitions, and motion that switches off with the OS "reduce motion" setting.
+- **Working Docker image** — Claude Code CLI, mermaid-cli, Chromium and Korean fonts included. Non-root, bound to 127.0.0.1.
+
+### Fixed
+- 50 backend defects found in a full review: lost gate decisions, runs stuck after a cancel, webhooks lost on restart, images placed inside code blocks, dates shifted by time zone, and others.
+- Publish HTML is sanitized, and its structured data follows the style guide (`TechArticle`, a 100–150 character description).
+- Personal Claude instructions and MCP tools are no longer loaded into every call, which cuts the fixed input of a call from about 42,000 to 2,400 tokens.
+- Article length is counted the way a reader reads it. Code, table tags, images and link targets used to count, so table-heavy articles were rewritten for being "too long". Existing articles are recounted on start.
+- Sections follow the length approved at Gate 1, headings carry the SEO keywords, and later sections reuse names and values from earlier code.
+
+### Changed
+- One entry point: `uv run python -m app`. The two `.env.example` files are merged into `backend/.env.example`.
+- `GET /api/v1/pipeline/runs` returns a page object. `PATCH /api/v1/articles/{id}` no longer accepts server-counted fields. Some health response fields were renamed.
+- The dashboard, run history and bulk edit dialogs are replaced by the library and run history screens.
+- First load is about 137 KB gzipped (was 380 KB), excluding web fonts.
+
+### Removed
+- Unused Tistory and WordPress auto-publishing code. Posting is done by you.
+
+### Upgrade
+- The database migrates itself on start.
+- Docker volumes from v0.1.x belong to root. Run `docker compose run --rm --no-deps --user root backend chown -R blog:blog data .sisyphus` once.
+- Docker Compose 2.24 or later is required.
+
+---
+
+## KR v0.2.0 — 끊기지 않는 실행, 새 화면, 쓸 수 있는 Docker 이미지
+
+> 릴리스 날짜: 2026-12-24
+
+### 추가
+- **이어 하기** — 실행이 브라우저 탭과 따로 돈다. 새로 고치면 놓친 이벤트부터 다시 받고, 서버가 꺼졌다 켜지면 다시 들어왔을 때 알려 주고 멈춘 단계부터 이어 한다. 다 쓴 섹션은 다시 쓰지 않는다.
+- **자동 고쳐 쓰기** — 검증이 기준에 못 미치면 걸린 섹션만 최대 2번 고쳐 쓰고, 나아진 것만 받아들인다.
+- **검수에서 수정 요청** — 아웃라인은 섹션마다 다룰 내용을 보여 주고, 적은 내용대로 다시 짠 뒤 달라진 곳을 표시한다. 최종 검수에서는 고른 섹션만 다시 쓴다.
+- **글 보관함과 실행 기록** — 제목과 본문 검색(SQLite FTS5), 상태 필터, 정렬, 화면에 맞춘 쪽 넘김, 한꺼번에 고치기, 지운 뒤 되돌리기.
+- **이전 본문** — 바뀌기 전 본문을 남겨 나란히 비교하고 되돌린다. 저장하지 않은 글은 새로 고쳐도 남는다.
+- **발행 준비** — 다이어그램과 SVG 를 PNG 로 바꾸고, 그림을 글에 넣거나 올릴 자리를 표시한다. Tistory 주소를 적으면 발행 완료가 된다.
+- **대표 그림** — 설치된 Chrome 으로 제목과 분류를 그린다.
+- **빠른 이동**(<kbd>Ctrl</kbd> <kbd>K</kbd>), 키보드만으로 쓰기, 테마 전환, 모션. 운영체제의 「동작 줄이기」를 켜면 움직이지 않는다.
+- **쓸 수 있는 Docker 이미지** — Claude Code CLI, mermaid-cli, Chromium, 한글 글꼴이 들어 있다. root 가 아닌 사용자로 돌고 127.0.0.1 에만 연다.
+
+### 수정
+- 전수 점검에서 찾은 백엔드 결함 50건: 검수 결정이 사라짐, 취소한 뒤 DB 가 잠김, 재시작하면 웹훅이 사라짐, 그림이 코드 블록에 들어감, 시간대에 따라 날짜가 밀림 등.
+- 발행 HTML 을 걸러 내고, 구조화 데이터를 양식 표준에 맞춘다(`TechArticle`, 100~150자 설명).
+- 개인 Claude 지침과 MCP 도구가 모든 호출에 실리던 문제. 호출마다 고정으로 드는 입력이 약 42,000 에서 2,400 토큰으로 줄었다.
+- 분량을 독자가 읽는 글자로 센다. 코드와 표 태그, 그림, 링크 주소까지 세어, 표가 많은 글이 길다는 이유로 다시 쓰이던 문제를 고쳤다. 있던 글은 서버가 켜질 때 다시 센다.
+- 섹션은 아웃라인 검수에서 승인한 분량을 따르고, 제목에 SEO 키워드가 들어가며, 뒤 섹션이 앞 코드의 이름과 값을 이어 쓴다.
+
+### 변경
+- 띄우는 명령은 `uv run python -m app` 하나다. `.env.example` 두 개를 `backend/.env.example` 로 합쳤다.
+- `GET /api/v1/pipeline/runs` 는 쪽 단위로 답한다. `PATCH /api/v1/articles/{id}` 는 서버가 세는 값을 받지 않는다. 상태 확인 응답의 필드 이름이 바뀌었다.
+- 대시보드 · 실행 이력 · 일괄 편집 창을 글 보관함과 실행 기록 화면으로 바꿨다.
+- 첫 화면이 받는 양은 gzip 기준 약 137KB 다(전에는 380KB, 웹 글꼴 제외).
+
+### 제거
+- 쓰지 않던 Tistory · WordPress 자동 게시 코드. 올리는 일은 사람이 한다.
+
+### 올리는 방법
+- DB 는 시작할 때 스스로 바뀐다.
+- v0.1.x 의 Docker 볼륨은 root 소유다. `docker compose run --rm --no-deps --user root backend chown -R blog:blog data .sisyphus` 를 한 번 실행한다.
+- Docker Compose 2.24 이상이 필요하다.
+
+---
+
 ## EN v0.1.1 — Markdown Fence Fix + E2E Stabilization + Dependency Cleanup
 
 > Release date: 2026-06-01

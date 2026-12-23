@@ -6,7 +6,7 @@
   <a href="https://github.com/JaylenAI/blog_ai_agent/actions"><img src="https://github.com/JaylenAI/blog_ai_agent/actions/workflows/ci.yml/badge.svg?branch=dev" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/cost%2Fpost-%240-success" alt="Cost: $0/post">
-  <img src="https://img.shields.io/badge/version-v0.1.1-blue" alt="Version: v0.1.1">
+  <img src="https://img.shields.io/badge/version-v0.2.0-blue" alt="Version: v0.2.0">
   <img src="https://img.shields.io/badge/lang-한국어-red" alt="Language: Korean">
 </p>
 
