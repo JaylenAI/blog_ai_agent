@@ -10,8 +10,8 @@ Blog AI Agent에 관심을 가져 주셔서 감사합니다. 이 문서는 프�
 
 - Python 3.12+ / [uv](https://docs.astral.sh/uv/)
 - Node.js 22+ / [pnpm](https://pnpm.io/)
-- [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) (Max 구독 인증 완료)
-- (선택) [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — 다이어그램 렌더링용
+- [Claude Code CLI](https://docs.anthropic.com/en/docs/claude-code) — 로그인되어 있고, `claude --help` 에 `--safe-mode` 가 나오는 판
+- (선택) Chrome 또는 Chromium, [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) — 대표 그림과 다이어그램
 
 ### 설치
 
@@ -21,12 +21,20 @@ cd blog_ai_agent
 
 # 백엔드
 cd backend
-cp ../.env.example .env
-uv sync --all-extras --all-groups
+cp .env.example .env              # 바꿀 값이 있을 때만
+uv sync
+uv run python -m app --reload
 
 # 프론트엔드
 cd ../frontend
 pnpm install
+pnpm dev
+```
+
+Claude 를 부르지 않고 화면을 고칠 때는 가짜 CLI 로 서버를 띄웁니다. 쓰던 글은 건드리지 않습니다.
+
+```bash
+cd backend && uv run python scripts/serve_fake.py --port 8000
 ```
 
 ---
@@ -80,18 +88,18 @@ chore/*   ← 빌드/도구/설정
 PR을 보내기 전에 모든 테스트가 통과하는지 확인해 주세요.
 
 ```bash
-# 백엔드 — 502 tests, 90% coverage
-cd backend && uv run pytest tests/ -x -q
+# 백엔드
+cd backend
+uv run ruff check app/ tests/ && uv run mypy app
+uv run pytest tests/ -x -q
 
-# 프론트엔드 — 344 tests
-cd frontend && pnpm test
+# 프론트엔드
+cd frontend
+pnpm typecheck && pnpm typecheck:test && pnpm lint
+pnpm test
 
-# E2E — 16 scenarios
-cd frontend && pnpm test:e2e
-
-# 린트 + 타입체크
-cd backend && uv run ruff check app/ tests/
-cd frontend && pnpm lint && pnpm typecheck
+# E2E — 백엔드와 화면을 스스로 띄운다
+pnpm test:e2e
 ```
 
 ---
@@ -100,14 +108,14 @@ cd frontend && pnpm lint && pnpm typecheck
 
 ### Python (백엔드)
 
-- 포매터/린터: [Ruff](https://docs.astral.sh/ruff/)
+- 린터: [Ruff](https://docs.astral.sh/ruff/)
 - 비동기: `async/await` 기반 (SQLAlchemy async, aiosqlite)
-- 타입 힌트 필수
+- 타입 힌트 필수 — `mypy app` 이 CI 에서 막는다
 
 ### TypeScript (프론트엔드)
 
 - `strict: true`
-- Prettier + ESLint
+- ESLint
 - Zustand 상태 관리 — 불변성 패턴 준수
 - zod 런타임 검증
 
@@ -138,7 +146,7 @@ Router → Researcher → Outliner → [Gate 1] → Generator → Validator → 
 
 ## 의존성 정책
 
-- **외부 유료 API 사용 금지** — Claude Max 구독 이외 추가 비용 $0
+- **외부 유료 API 사용 금지** — Claude 구독 이외 추가 비용 $0
 - Python 의존성: `uv add` 사용 (pip/poetry 금지)
 - Node 의존성: `pnpm add` 사용
 - 새 의존성 추가 시 PR 설명에 사유를 명시해 주세요

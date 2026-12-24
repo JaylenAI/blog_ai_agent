@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-24
 aliases:
   - 팀 빌딩
   - Phase 3
@@ -20,6 +20,8 @@ related:
 ---
 
 # Phase 3 · 팀 빌딩 및 역할 분담
+
+> 📌 **2026년 5월의 기획 문서입니다.** 그때 정한 내용을 그대로 둡니다. 지금 무엇이 되는지는 [[CURRENT_STATUS|현재 상태]]와 [[05-architecture/README|아키텍처]]를 보세요.
 
 > 💡 부록 E Phase 3 "누가 뭘 하는지"가 불명확한 팀은 반드시 갈등이 생긴다. 1인 프로젝트라도 역할을 분리해서 사고한다.
 

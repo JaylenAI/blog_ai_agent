@@ -1,8 +1,20 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ReferencesTab } from "../tabs/ReferencesTab";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useArticleStore } from "../../stores/article-store";
+import {
+  makeArticle,
+  makeGuide,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../test/run-fixtures";
 import type { PipelineEvent } from "../../types/pipeline";
+
+vi.mock("../../api/client", () => ({
+  api: { articles: { getReferences: vi.fn() }, pipeline: { guide: vi.fn() } },
+}));
+import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
 
 interface Reference {
   url: string;
@@ -18,6 +30,7 @@ function makeResearchCompleteEvent(references: Reference[]): PipelineEvent {
     stage: "researcher",
     message: "Research complete",
     data: { references },
+    created_at: "2026-05-21T00:00:00Z",
   };
 }
 
@@ -47,31 +60,45 @@ const sampleReferences: Reference[] = [
 
 describe("ReferencesTab", () => {
   beforeEach(() => {
-    usePipelineStore.setState({ events: [] });
+    resetRunStores();
+    vi.mocked(api.articles.getReferences).mockResolvedValue({ success: true, data: [] });
+    vi.mocked(api.pipeline.guide).mockResolvedValue({ success: true, data: makeGuide() });
   });
 
-  it("renders empty state when no references", () => {
+  it("연 글이 없으면 무엇을 하면 되는지 말한다", () => {
     render(<ReferencesTab />);
-    expect(
-      screen.getByText("파이프라인 실행 후 자료가 표시됩니다"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("글을 열면 모은 자료가 보입니다")).toBeInTheDocument();
   });
 
-  it("renders empty state when research event has no references", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent([])],
-    });
+  it("읽지 못한 것과 0건을 구분한다", async () => {
+    vi.mocked(api.articles.getReferences).mockRejectedValueOnce(new ApiError(500, "디스크 오류"));
+    useArticleStore.setState({ activeArticle: makeArticle() });
+    render(<ReferencesTab />);
+    expect(await screen.findByText("모은 자료를 불러오지 못했습니다: 디스크 오류")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByText("아직 모은 자료가 없습니다")).toBeInTheDocument();
+  });
+
+  it("renders empty state when research event has no references", async () => {
+    openArticleWithEvents([makeResearchCompleteEvent([])]);
 
     render(<ReferencesTab />);
-    expect(
-      screen.getByText("파이프라인 실행 후 자료가 표시됩니다"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("아직 모은 자료가 없습니다")).toBeInTheDocument();
+  });
+
+  it("다른 글로 옮기면 앞 글의 자료가 남지 않는다", async () => {
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)], makeArticle({ id: 1 }));
+    render(<ReferencesTab />);
+    expect(screen.getByText("React 성능 최적화 가이드")).toBeInTheDocument();
+
+    await act(async () => useArticleStore.setState({ activeArticle: makeArticle({ id: 2 }) }));
+    expect(screen.queryByText("React 성능 최적화 가이드")).not.toBeInTheDocument();
+    expect(api.articles.getReferences).toHaveBeenCalledWith(2);
   });
 
   it("renders reference list with titles", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("React 성능 최적화 가이드")).toBeInTheDocument();
@@ -80,18 +107,14 @@ describe("ReferencesTab", () => {
   });
 
   it("renders total reference count", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("3건")).toBeInTheDocument();
   });
 
   it("renders reference links with correct href and target", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     const links = screen.getAllByRole("link");
@@ -101,21 +124,17 @@ describe("ReferencesTab", () => {
     expect(links[0]).toHaveAttribute("rel", "noopener noreferrer");
   });
 
-  it("renders source type labels", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+  it("자료를 찾은 곳을 서버가 정한 이름으로 보여 준다", async () => {
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
-    expect(screen.getByText("blog")).toBeInTheDocument();
-    expect(screen.getByText("official")).toBeInTheDocument();
-    expect(screen.getByText("github")).toBeInTheDocument();
+    expect(await screen.findByText("영문 블로그")).toBeInTheDocument();
+    expect(screen.getByText("공식 문서")).toBeInTheDocument();
+    expect(screen.getByText("GitHub")).toBeInTheDocument();
   });
 
   it("renders hostname from URL", () => {
-    usePipelineStore.setState({
-      events: [makeResearchCompleteEvent(sampleReferences)],
-    });
+    openArticleWithEvents([makeResearchCompleteEvent(sampleReferences)]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("example.com")).toBeInTheDocument();
@@ -124,8 +143,7 @@ describe("ReferencesTab", () => {
   });
 
   it("renders relevance scores scaled to 5", () => {
-    usePipelineStore.setState({
-      events: [
+    openArticleWithEvents([
         makeResearchCompleteEvent([
           {
             url: "https://example.com",
@@ -135,8 +153,7 @@ describe("ReferencesTab", () => {
             source_type: "blog",
           },
         ]),
-      ],
-    });
+      ]);
 
     render(<ReferencesTab />);
     expect(screen.getByText("5")).toBeInTheDocument();

@@ -1,0 +1,93 @@
+/* ===== 단추 =====
+   세기(primary · subtle · ghost · link)와 뜻(accent · danger)을 섞어 쓴다. */
+.btn {
+  --h: var(--control-h);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  height: var(--h); padding: 0 14px;
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  font-size: var(--fs-sm); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap;
+  transition: background-color var(--t-color), border-color var(--t-color), color var(--t-color), opacity var(--t-color);
+}
+.btn.sm { --h: var(--control-sm); padding: 0 10px; }
+.btn.xs { --h: var(--control-xs); padding: 0 6px; font-size: var(--fs-xs); }
+.btn.square { width: var(--h); padding: 0; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn[aria-busy] { opacity: 0.8; cursor: progress; }
+.btn-spin {
+  width: 12px; height: 12px; border: 1.5px solid; border-right-color: transparent; border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.btn.primary { background: var(--text); color: var(--bg); }
+.btn.primary:hover:not(:disabled) { background: var(--text-soft); }
+.btn.primary.danger { background: var(--danger-fill); color: var(--on-fill); }
+.btn.primary.danger:hover { background: var(--danger); }
+
+.btn.subtle { border-color: var(--border-strong); background: var(--bg-elev); color: var(--text-soft); }
+.btn.ghost { color: var(--text-muted); }
+.btn:is(.subtle, .ghost):hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+.btn:is(.subtle, .ghost).accent { color: var(--accent); }
+.btn:is(.subtle, .ghost).accent:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+.btn:is(.subtle, .ghost).danger { color: var(--danger); }
+.btn:is(.subtle, .ghost).danger:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger); }
+.btn.ghost[aria-current] { background: var(--text); color: var(--bg); font-weight: 600; }
+
+/* 글 사이에 끼우는 단추 */
+.btn.link { --h: var(--control-xs); padding: 0; font-size: inherit; color: var(--accent); }
+.btn.link:hover:not(:disabled) { text-decoration: underline; }
+
+.kbd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  background: var(--bg-elev);
+}
+
+/* ===== Tabs ===== */
+.tabs { display: flex; flex: 1; min-width: 0; }
+.tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: var(--control-h); padding: 10px 12px; font-size: var(--fs-sm); font-weight: 500; white-space: nowrap;
+  color: var(--text-muted);
+  position: relative; margin-bottom: -1px;
+  transition: color var(--t-color);
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); }
+/* 고른 표시. 다른 것을 고르면 use-sliding-mark 가 이전 자리에서 옮겨 온다. */
+.tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--text); transform-origin: left; }
+.tab-icon { display: inline-flex; }
+[data-layout="narrow"] .tab { flex: 1 1 auto; padding: 12px 4px; }
+[data-layout="narrow"] .tab-icon { display: none; }
+
+/* ===== Segmented control ===== */
+.segmented { isolation: isolate; display: inline-flex; gap: 2px; height: var(--control-sm); padding: 2px; border-radius: var(--radius-sm); background: var(--bg-sub); }
+.segment {
+  padding: 0 10px; font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
+  position: relative; border-radius: var(--radius-xs); color: var(--text-muted);
+  transition: color var(--t-color);
+}
+.segment:hover { color: var(--text); }
+.segment[aria-pressed="true"] { color: var(--text); }
+.segment[aria-pressed="true"]::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: var(--bg-elev); box-shadow: var(--shadow-sm); transform-origin: left;
+}
+
+/* ===== Menu ===== */
+.menu {
+  position: fixed; inset: auto; margin: 0; padding: 4px; min-width: 168px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-lg);
+}
+.menu:popover-open { --from: translateY(-4px); animation: enter var(--t-color); }
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h); padding: 0 10px;
+  border-radius: var(--radius-sm); font-size: var(--fs-sm); text-align: left; color: var(--text-soft);
+}
+.menu-item:hover:not(:disabled), .menu-item:focus-visible { background: var(--bg-hover); color: var(--text); }
+.menu-item:disabled { opacity: 0.4; cursor: not-allowed; }

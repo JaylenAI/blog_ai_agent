@@ -1,129 +1,91 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ValidationTab } from "../tabs/ValidationTab";
+import { revalidate } from "../../services/pipeline/run-actions";
+import { loadValidations, type ValidationState } from "../../services/pipeline/validations";
+import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
-import type { ValidationItem, ValidationSummary } from "../../types/pipeline";
+import { makeArticle, makeReport, makeValidation, resetRunStores } from "../../test/run-fixtures";
 
-function makeSummary(overrides: Partial<ValidationSummary> = {}): ValidationSummary {
-  return {
-    total: 10,
-    passed: 8,
-    failed: 2,
-    score: 0.85,
-    by_category: {},
-    ...overrides,
-  };
-}
+vi.mock("../../services/pipeline/validations", () => ({ loadValidations: vi.fn() }));
+vi.mock("../../services/pipeline/run-actions", () => ({ revalidate: vi.fn() }));
 
-function makeValidation(overrides: Partial<ValidationItem> = {}): ValidationItem {
-  return {
-    category: "seo",
-    item: "제목 길이",
-    passed: true,
-    score: 0.9,
-    message: "적절한 길이",
-    ...overrides,
-  };
+const ARTICLE_ID = 3;
+
+function show(state?: ValidationState) {
+  useArticleStore.setState({ activeArticle: makeArticle({ id: ARTICLE_ID }) });
+  if (state) usePipelineStore.getState().setValidation(ARTICLE_ID, state);
+  return render(<ValidationTab />);
 }
 
 describe("ValidationTab", () => {
   beforeEach(() => {
-    usePipelineStore.setState({
-      validations: [],
-      validationSummary: null,
-    });
+    vi.clearAllMocks();
+    resetRunStores();
   });
 
-  it("renders empty state when no validation summary", () => {
+  it("글을 열지 않았으면 안내를 보여 준다", () => {
     render(<ValidationTab />);
-    expect(screen.getByText("검증 결과 없음")).toBeInTheDocument();
+    expect(screen.getByText("글을 열면 검증 결과가 보입니다")).toBeInTheDocument();
   });
 
-  it("renders empty state container with correct class", () => {
-    const { container } = render(<ValidationTab />);
-    expect(container.querySelector(".empty")).toBeInTheDocument();
+  it("읽는 중 · 검증 전 · 읽기 실패를 서로 다르게 말한다", () => {
+    const { unmount } = show();
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    unmount();
+
+    const empty = show({ status: "ready", report: null });
+    expect(screen.getByText("아직 검증하지 않은 글입니다")).toBeInTheDocument();
+    empty.unmount();
+
+    show({ status: "failed", report: null, error: "서버에 연결할 수 없습니다" });
+    expect(screen.getByRole("alert")).toHaveTextContent("서버에 연결할 수 없습니다");
+    fireEvent.click(screen.getByText("다시 시도"));
+    expect(loadValidations).toHaveBeenCalledWith(ARTICLE_ID);
   });
 
-  it("renders summary scores when validation summary exists", () => {
-    usePipelineStore.setState({
-      validations: [],
-      validationSummary: makeSummary({ passed: 8, failed: 2, score: 0.85 }),
-    });
-
-    render(<ValidationTab />);
-    expect(screen.getByText("8")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText("85%")).toBeInTheDocument();
-  });
-
-  it("renders PASS and WARN labels", () => {
-    usePipelineStore.setState({
-      validations: [],
-      validationSummary: makeSummary(),
-    });
-
-    render(<ValidationTab />);
-    expect(screen.getByText("PASS")).toBeInTheDocument();
-    expect(screen.getByText("WARN")).toBeInTheDocument();
-  });
-
-  it("renders validation items grouped by category", () => {
-    usePipelineStore.setState({
-      validations: [
-        makeValidation({ category: "seo", item: "메타 디스크립션", passed: true, score: 1.0 }),
-        makeValidation({ category: "seo", item: "H1 태그", passed: false, score: 0.3 }),
-        makeValidation({ category: "aeo", item: "FAQ 구조", passed: true, score: 0.95 }),
-      ],
-      validationSummary: makeSummary(),
-    });
-
-    render(<ValidationTab />);
-    expect(screen.getByText("SEO")).toBeInTheDocument();
-    expect(screen.getByText("AEO")).toBeInTheDocument();
-    expect(screen.getByText("메타 디스크립션")).toBeInTheDocument();
+  it("다시 읽는 동안에도 전에 읽은 결과를 그대로 둔다", () => {
+    show({ status: "loading", report: makeReport([makeValidation({ item: "H1 태그" })]) });
     expect(screen.getByText("H1 태그")).toBeInTheDocument();
-    expect(screen.getByText("FAQ 구조")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("renders pass and warn classes for validation items", () => {
-    usePipelineStore.setState({
-      validations: [
-        makeValidation({ category: "seo", item: "통과 항목", passed: true, score: 1.0 }),
-        makeValidation({ category: "seo", item: "경고 항목", passed: false, score: 0.2 }),
-      ],
-      validationSummary: makeSummary(),
+  it("요약과 분류별 항목을 보여 준다", () => {
+    const { container } = show({
+      status: "ready",
+      report: makeReport([
+        makeValidation({ category: "geo", item: "출처 수", score: 0.72 }),
+        makeValidation({ category: "style", item: "격식체" }),
+        makeValidation({ category: "seo", item: "메타 설명" }),
+        makeValidation({ category: "seo", item: "H1 태그", passed: false, score: 0.3 }),
+      ]),
     });
-
-    const { container } = render(<ValidationTab />);
-    const passRows = container.querySelectorAll(".vl-row.pass");
-    const warnRows = container.querySelectorAll(".vl-row.warn");
-    expect(passRows.length).toBe(1);
-    expect(warnRows.length).toBe(1);
-  });
-
-  it("renders individual score percentages", () => {
-    usePipelineStore.setState({
-      validations: [
-        makeValidation({ category: "geo", item: "키워드 밀도", passed: true, score: 0.72 }),
-      ],
-      validationSummary: makeSummary(),
-    });
-
-    render(<ValidationTab />);
+    const titles = [...container.querySelectorAll(".vl-section-title")].map((el) => el.textContent);
+    expect(titles).toEqual([
+      expect.stringContaining("글 양식"),
+      expect.stringContaining("SEO"),
+      expect.stringContaining("GEO"),
+    ]);
+    expect(screen.getByText("1/2")).toBeInTheDocument();
+    expect(screen.getByText("75%")).toBeInTheDocument();
     expect(screen.getByText("72%")).toBeInTheDocument();
   });
 
-  it("renders style category with item count pill", () => {
-    usePipelineStore.setState({
-      validations: [
-        makeValidation({ category: "style", item: "글자수", passed: true, score: 1.0 }),
-        makeValidation({ category: "style", item: "톤", passed: true, score: 0.9 }),
-      ],
-      validationSummary: makeSummary(),
+  it("통과하지 못한 항목에만 이유를 붙인다", () => {
+    show({
+      status: "ready",
+      report: makeReport([
+        makeValidation({ item: "통과", message: "좋습니다" }),
+        makeValidation({ item: "실패", passed: false, message: "소제목이 없습니다" }),
+      ]),
     });
+    expect(screen.getByText("소제목이 없습니다")).toBeInTheDocument();
+    expect(screen.queryByText("좋습니다")).not.toBeInTheDocument();
+  });
 
-    render(<ValidationTab />);
-    expect(screen.getByText("STYLE.MD 양식")).toBeInTheDocument();
-    expect(screen.getByText("2항목")).toBeInTheDocument();
+  it("검증한 뒤 본문이 바뀌었으면 알리고 다시 검증할 수 있다", () => {
+    show({ status: "ready", report: { ...makeReport(), outdated: true } });
+    fireEvent.click(screen.getByRole("button", { name: "다시 검증" }));
+    expect(revalidate).toHaveBeenCalledWith(ARTICLE_ID);
   });
 });

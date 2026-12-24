@@ -1,0 +1,65 @@
+import { useSourceLabel } from "../../../hooks/use-pipeline-guide";
+import type { ReferenceItem } from "../../../types/publish";
+import { Badge } from "../../common/Badge";
+import { CopyButton } from "../../common/CopyButton";
+import { EmptyState } from "../../common/EmptyState";
+import { Icons } from "../../common/Icons";
+
+export function ReferencesTab({ references }: { references: ReferenceItem[] }) {
+  const sourceLabel = useSourceLabel();
+  if (references.length === 0) {
+    return (
+      <EmptyState
+        icon={<Icons.ExternalLink s={28} w={1} />}
+        description="글을 만들 때 자료 조사원이 모읍니다."
+      >
+        모은 자료가 없습니다
+      </EmptyState>
+    );
+  }
+
+  const grouped = references.reduce<Record<string, ReferenceItem[]>>((acc, ref) => {
+    const key = ref.source_type;
+    return { ...acc, [key]: [...(acc[key] ?? []), ref] };
+  }, {});
+
+  return (
+    <div className="pk-scroll">
+      <div className="pk-ref-summary">
+        총 {references.length}건의 참고자료
+        <CopyButton
+          text={references.map((r) => `- [${r.title}](${r.url})\n  ${r.summary}`).join("\n\n")}
+          name="참고자료"
+        >
+          전체 복사
+        </CopyButton>
+      </div>
+      {Object.entries(grouped).map(([type, refs]) => (
+        <div key={type} className="pk-ref-group">
+          <div className="pk-ref-group-title">
+            {sourceLabel(type)}
+            <Badge>{refs.length}</Badge>
+          </div>
+          {refs.map((ref, i) => (
+            <div key={`${ref.url}-${i}`} className="pk-ref-card">
+              <div className="pk-ref-card-head">
+                <a
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pk-ref-title"
+                >
+                  {ref.title}
+                  <Icons.ExternalLink s={11} />
+                </a>
+                <Badge tone="accent">{Math.round(ref.relevance_score * 100)}%</Badge>
+              </div>
+              <p className="pk-ref-summary-text">{ref.summary}</p>
+              <span className="pk-ref-url">{ref.url}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

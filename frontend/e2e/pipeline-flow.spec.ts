@@ -32,7 +32,7 @@ test.describe("파이프라인 SSE 플로우", () => {
     await page.getByRole("button", { name: /생성 시작/ }).click();
 
     await expect(
-      page.locator('text=GATE 1').first(),
+      page.getByRole("dialog", { name: "아웃라인 검수" }),
     ).toBeVisible({ timeout: 10000 });
   });
 
@@ -98,14 +98,14 @@ test.describe("파이프라인 SSE 플로우", () => {
     await page.getByRole("button", { name: /생성 시작/ }).click();
 
     await expect(
-      page.locator('text=GATE 1').first(),
+      page.getByRole("dialog", { name: "아웃라인 검수" }),
     ).toBeVisible({ timeout: 10000 });
 
     const approveBtn = page.locator('button:has-text("본문 생성 시작")');
     await approveBtn.click();
 
     await expect(
-      page.locator('text=GATE 2').first(),
+      page.getByRole("dialog", { name: "최종 검수" }),
     ).toBeVisible({ timeout: 10000 });
   });
 });

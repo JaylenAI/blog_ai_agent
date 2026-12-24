@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-24
 aliases:
   - 콘텐츠 양식
   - SEO AEO GEO
@@ -60,7 +60,7 @@ flowchart LR
 
 ---
 
-## SEO 규칙 (기존 SKILL.md 유지 + 정리)
+## SEO 규칙
 
 ### 제목 규칙
 
@@ -323,7 +323,7 @@ Google의 E-E-A-T(Experience, Expertise, Authoritativeness, Trustworthiness) 프
 
 ## 3대 최적화 통합 체크리스트
 
-Stage 5(Validator)에서 자동 검증할 항목:
+글을 쓸 때 지킬 항목이다. 이 가운데 무엇을 자동으로 재는지는 [[validator-design]] 과 앱의 「자동 검증 항목」을 본다.
 
 ### SEO 체크리스트 (기존)
 
@@ -352,28 +352,8 @@ Stage 5(Validator)에서 자동 검증할 항목:
 
 ---
 
-## SKILL.md 확장 포인트 요약
-
-기존 SKILL.md에 추가해야 할 규칙:
-
-```
-[기존 섹션 F: SEO 최적화 규칙]
-  + §F-7. AEO 최적화 규칙
-    - 정의문 패턴
-    - 핵심 요약 박스
-    - HowTo Schema
-    - Speakable Schema
-  + §F-8. GEO 최적화 규칙
-    - 독창적 관점 섹션
-    - 정량적 수치
-    - 인용 가능 정의문
-    - E-E-A-T 신호
-```
-
----
-
 ## 🔗 관련 문서
 
 - [[pipeline-stages#Stage 4|Stage 4 Generator]]
 - [[validator-design|품질 검증 시스템]]
-- 기존 SKILL.md §F (SEO 규칙)
+- [[../style-guide/blog-style|양식 표준]]

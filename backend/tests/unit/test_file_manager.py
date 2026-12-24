@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.config import settings
 from app.utils.file_manager import FileManager
 
 
@@ -7,21 +8,31 @@ def _make_manager(tmp_path: Path) -> FileManager:
     return FileManager(base_dir=tmp_path)
 
 
-def test_article_dir_created(tmp_path: Path) -> None:
+def test_reading_does_not_create_folders(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
-    path = fm.article_dir("test-slug")
 
-    assert path.exists()
+    assert fm.read_text("test-slug", "final.md") is None
+    assert fm.exists("test-slug", "final.md") is False
+    assert fm.list_images("test-slug") == []
+    assert fm.backup_content("test-slug") is None
+    assert fm.has_article("test-slug") is False
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_only_images_in_the_body_are_listed(tmp_path: Path) -> None:
+    fm = _make_manager(tmp_path)
+    for name in ("arch.svg", "arch-2.svg", "thumbnail.png"):
+        (fm.make_images_dir("a") / name).write_text("x", encoding="utf-8")
+    fm.write_text("a", "final.md", "![구조](images/arch-2.svg)")
+
+    assert fm.list_images("a") == ["arch-2.svg"]
+
+
+def test_make_images_dir_creates_folder(tmp_path: Path) -> None:
+    path = _make_manager(tmp_path).make_images_dir("test-slug")
+
+    assert path == tmp_path / "test-slug" / "images"
     assert path.is_dir()
-    assert path.name == "test-slug"
-
-
-def test_images_dir_created(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    path = fm.images_dir("test-slug")
-
-    assert path.exists()
-    assert path.name == "images"
 
 
 def test_write_and_read_text(tmp_path: Path) -> None:
@@ -32,19 +43,28 @@ def test_write_and_read_text(tmp_path: Path) -> None:
     assert content == "# 제목\n\n본문입니다."
 
 
-def test_write_and_read_json(tmp_path: Path) -> None:
+def test_write_and_read_object(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
     data = {"title": "테스트", "tags": ["AI", "ML"]}
     fm.write_json("my-post", "meta.json", data)
 
-    loaded = fm.read_json("my-post", "meta.json")
+    loaded = fm.read_object("my-post", "meta.json")
     assert loaded == data
 
 
-def test_read_nonexistent_returns_none(tmp_path: Path) -> None:
+def test_read_rows_keeps_only_objects(tmp_path: Path) -> None:
+    fm = _make_manager(tmp_path)
+    fm.write_json("my-post", "references.json", [{"url": "a"}, "깨진 줄"])
+
+    assert fm.read_rows("my-post", "references.json") == [{"url": "a"}]
+    assert fm.read_object("my-post", "references.json") == {}
+
+
+def test_missing_file_reads_as_empty(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
     assert fm.read_text("no-slug", "no-file.md") is None
-    assert fm.read_json("no-slug", "no-file.json") is None
+    assert fm.read_object("no-slug", "no-file.json") == {}
+    assert fm.read_rows("no-slug", "no-file.json") == []
 
 
 def test_exists(tmp_path: Path) -> None:
@@ -53,21 +73,6 @@ def test_exists(tmp_path: Path) -> None:
 
     assert fm.exists("slug", "file.txt") is True
     assert fm.exists("slug", "nope.txt") is False
-
-
-def test_list_files(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    fm.write_text("slug", "a.md", "aaa")
-    fm.write_text("slug", "b.json", "bbb")
-
-    files = fm.list_files("slug")
-    assert "a.md" in files
-    assert "b.json" in files
-
-
-def test_list_files_empty(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    assert fm.list_files("nonexistent") == []
 
 
 def test_delete_article_dir(tmp_path: Path) -> None:
@@ -93,19 +98,28 @@ def test_backup_content(tmp_path: Path) -> None:
     assert versions[0]["version_id"] == version_id
 
 
-def test_backup_content_max_versions(tmp_path: Path) -> None:
+def test_only_the_newest_versions_are_kept(tmp_path: Path) -> None:
     fm = _make_manager(tmp_path)
-    fm.write_text("slug", "final.md", "content")
+    for i in range(settings.max_article_versions + 3):
+        fm.replace_content("slug", f"# {i}")
 
-    import time
-    ids = []
-    for _ in range(12):
-        vid = fm.backup_content("slug", max_versions=10)
-        ids.append(vid)
-        time.sleep(0.002)
+    kept = [fm.get_version_content("slug", v["version_id"]) for v in fm.list_versions("slug")]
+    newest = settings.max_article_versions + 1
+    assert kept == [f"# {i}" for i in range(newest, newest - settings.max_article_versions, -1)]
 
+
+def test_replacing_the_body_keeps_the_previous_one(tmp_path: Path) -> None:
+    fm = _make_manager(tmp_path)
+    fm.replace_content("slug", "# v1")
+    assert fm.list_versions("slug") == []
+
+    fm.replace_content("slug", "# v2")
+    fm.replace_content("slug", "# v2")
     versions = fm.list_versions("slug")
-    assert len(versions) == 10
+    assert [fm.get_version_content("slug", v["version_id"]) for v in versions] == ["# v1"]
+    assert fm.read_text("slug", "final.md") == "# v2"
+    files = [path.name for path in (tmp_path / "slug").iterdir() if path.is_file()]
+    assert files == ["final.md"]
 
 
 def test_backup_content_no_final(tmp_path: Path) -> None:
@@ -147,8 +161,3 @@ def test_list_versions_empty(tmp_path: Path) -> None:
     assert fm.list_versions("no-versions") == []
 
 
-def test_diagrams_dir(tmp_path: Path) -> None:
-    fm = _make_manager(tmp_path)
-    path = fm.diagrams_dir("slug")
-    assert path.exists()
-    assert path.name == "diagrams"

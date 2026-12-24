@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-24
 aliases:
   - 기술 스택
   - Tech Stack
@@ -16,175 +16,49 @@ related:
   - "[[pipeline-stages]]"
 ---
 
-# 기술 스택 확정
+# 기술 스택
 
-> 이 문서는 Phase 5에서 확정된 기술 스택의 선택 이유와 미선택 사유를 정리한다.
-
----
-
-## 확정 스택 요약
-
-```mermaid
-flowchart LR
-    subgraph Runtime["런타임"]
-        CC["Claude Code CLI\n(Claude Max)"]
-    end
-
-    subgraph Search["자료검색"]
-        WS["WebSearch\n(내장)"]
-        WF["WebFetch\n(내장)"]
-        C7["Context7\n(MCP)"]
-        GA["grep.app\n(MCP)"]
-    end
-
-    subgraph Image["이미지"]
-        MM["mermaid-cli\n(mmdc)"]
-        MPL["matplotlib\n(Python)"]
-    end
-
-    subgraph Auto["자동화"]
-        PW["Playwright\n(Python)"]
-    end
-
-    subgraph Dev["개발 환경"]
-        UV["UV\n(Python)"]
-        Git["Git\n(GitHub Flow)"]
-    end
-
-    CC --> Search
-    CC --> Image
-    CC --> Auto
-    CC --> Dev
-```
+> 판 번호는 `backend/pyproject.toml` · `backend/uv.lock`, `frontend/package.json` · `pnpm-lock.yaml` 이 정본이다.
 
 ---
 
-## 상세 스택 비교
+## 쓰는 것
 
-### 오케스트레이션: Claude Code CLI (Max)
+| 영역 | 기술 | 고른 이유 |
+|------|------|------|
+| AI | Claude Code CLI (subprocess) | 구독만으로 글쓰기와 웹 검색을 함께 쓴다. API 키가 없다 |
+| 서버 | FastAPI · Pydantic · uvicorn | 비동기 subprocess 와 SSE 를 한 프로세스에서 다룬다 |
+| 저장 | SQLite (WAL, FTS5) · SQLAlchemy async · Alembic | 혼자 쓰는 앱에 DB 서버를 두지 않는다. 한국어 본문 검색도 색인으로 한다 |
+| 화면 | React 19 · Vite 6 · Zustand 5 | 쪼개 받는 화면, 작은 상태 저장소 |
+| 확인 | zod | 서버 응답을 화면 경계에서 한 번 확인한다 |
+| 모양 | CSS 변수와 `@layer`, Tailwind 4 의 테마 토큰 | 모션은 CSS · Web Animations · View Transitions 로 만든다. 모션 라이브러리를 두지 않는다 |
+| 그림 | Mermaid · 설치된 Chrome | 글자가 깨지지 않고, 글로 고칠 수 있고, 돈이 들지 않는다 |
+| 파이썬 환경 | uv | pip · poetry 를 섞지 않는다 |
+| 시험 | pytest · Vitest · Playwright | 가짜 CLI 로 앱 전체를 돌린다 |
+| 배포 | Docker Compose · nginx | 화면은 정적 파일, `/api` 만 서버로 넘긴다 |
 
-| 비교 | Claude Code (Max) ⭐ | LangGraph + Claude | CrewAI | AutoGen |
-|------|---------------------|---------------------|--------|---------|
-| 토큰 효율 | ✅ 최적 (단일 세션) | ⚠️ 중간 | ❌ 56% 더 소비 | ⚠️ 중간 |
-| 추가 비용 | $0 (구독 포함) | API 비용 발생 | API 비용 발생 | API 비용 발생 |
-| 학습 비용 | ✅ 0 (이미 사용 중) | ❌ 1~2주 | ✅ 30분 | ❌ 1주 |
-| Subagent 지원 | ✅ 네이티브 | ✅ 노드 기반 | ✅ Agent 기반 | ✅ Agent 기반 |
-| MCP 통합 | ✅ 네이티브 | ❌ 별도 구현 | ❌ 별도 구현 | ❌ 별도 구현 |
-| Skill 시스템 | ✅ SKILL.md | ❌ 없음 | ❌ 없음 | ❌ 없음 |
-| 별도 서버 필요 | ❌ | ✅ | ✅ | ✅ |
+Python 의존성에 Playwright 는 없다. Playwright 는 화면 시험에만 쓴다. 대표 그림과 다이어그램은 PC 에 있는 Chrome 을 명령으로 부른다.
 
-**선택 이유**: Claude Max 구독만으로 LLM + 도구 + Subagent + Skill이 모두 통합. 별도 서버/인프라 불필요. API 비용 $0.
+## 비용
 
-### 자료검색: WebSearch + WebFetch (내장)
+| 항목 | 편당 |
+|------|------|
+| Claude 구독에 포함된 사용량 | 추가 비용 없음 |
+| 웹 검색 · 그림 · 저장 | 없음 |
 
-| 비교 | WebSearch/WebFetch ⭐ | Tavily API | Exa API | Serper |
-|------|----------------------|------------|---------|--------|
-| 가격 | ✅ $0 | $0.005/쿼리 | $0.007/쿼리 | $0.001/쿼리 |
-| API 키 | ✅ 불필요 | ❌ 필요 | ❌ 필요 | ❌ 필요 |
-| 한국어 | ✅ 지원 | ✅ 지원 | △ | △ |
-| 정확도 | ✅ Exa 기반 | ✅ 93.3% | ✅ 94.9% | △ |
-| 통합 복잡도 | ✅ 0 (내장) | ❌ MCP 설정 | ❌ MCP 설정 | ❌ MCP 설정 |
+## 검토하고 쓰지 않은 것 (2026-05)
 
-**선택 이유**: $0 정책 유지 + API 키 관리 부담 없음 + 이미 내장.
-
-### 다이어그램: Mermaid + SVG
-
-| 비교 | Mermaid + SVG ⭐ | DALL-E 3 | FLUX.2 Pro | Midjourney |
-|------|-----------------|----------|------------|------------|
-| 가격 (5장) | ✅ $0 | $0.20 | $0.15 | $0.10 |
-| 한국어 텍스트 | ✅ 완벽 | ❌ 깨짐 | ❌ 깨짐 | ❌ 깨짐 |
-| 기술 다이어그램 | ✅ 강점 | ❌ 부적합 | ❌ 부적합 | ❌ 부적합 |
-| 버전 관리 | ✅ 텍스트 | ❌ 바이너리 | ❌ 바이너리 | ❌ 바이너리 |
-| 수정 용이성 | ✅ 코드 편집 | ❌ 재생성 | ❌ 재생성 | ❌ 재생성 |
-| 브랜드 일관성 | ✅ 테마 고정 | ❌ 매번 다름 | ❌ 매번 다름 | △ |
-
-**선택 이유**: 기술 블로그의 다이어그램은 아키텍처/플로우차트가 핵심. AI 이미지 생성은 부적합.
-
-### 배포 대상: Tistory
-
-| 비교 | Tistory ⭐ | Velog | Hashnode | GitHub Pages |
-|------|-----------|-------|----------|-------------|
-| 기존 자산 | ✅ 100+글 | ❌ | ❌ | ❌ |
-| 한국 SEO | ✅ Daum 강점 | ✅ 개발자 한정 | △ 글로벌 | △ |
-| 자동화 | 🟡 Playwright | 🟡 Playwright | ✅ GraphQL | ✅ Git Push |
-| 커스터마이징 | ✅ HTML 자유 | △ 제한적 | ✅ | ✅ |
-
-**선택 이유**: 기존 운영 자산(100+ 글)이 있고, Daum 검색 노출이 한국 시장에서 가장 강력.
-
-### Python 환경: UV
-
-사용자 글로벌 규칙에 따라 UV 사용. pip/venv/poetry/conda 금지.
-
----
-
-## 의존성 목록
-
-### Python (pyproject.toml)
-
-```toml
-[project]
-name = "blog-ai-agent"
-version = "0.1.0"
-requires-python = ">=3.11"
-
-dependencies = [
-    "markdown>=3.7",           # 마크다운 → HTML 변환
-    "playwright>=1.49",        # 브라우저 자동화
-    "pillow>=11.0",            # 이미지 후처리
-]
-
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-    "ruff>=0.8",
-    "matplotlib>=3.9",         # 데이터 차트 (선택)
-]
-
-[tool.ruff]
-line-length = 100
-target-version = "py311"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-```
-
-### Node.js (npm)
-
-```bash
-npm install -g @mermaid-js/mermaid-cli    # mermaid-cli (mmdc)
-```
-
-### 시스템
-
-```
-- Claude Code CLI (Claude Max 구독)
-- Git
-- Node.js 16+ (mmdc용)
-- Python 3.11+
-- UV
-```
-
----
-
-## 비용 모델
-
-| 항목 | 단가 | 편당 비용 | 월 비용 (12편) |
-|------|------|----------|---------------|
-| Claude Max 구독 | $100/월 (고정) | - | $100 |
-| WebSearch/WebFetch | 구독 포함 | $0 | $0 |
-| mermaid-cli | 무료 | $0 | $0 |
-| matplotlib | 무료 | $0 | $0 |
-| Playwright | 무료 | $0 | $0 |
-| Tistory | 무료 | $0 | $0 |
-| **편당 한계 비용** | | **$0** | |
-| **월 총 비용** | | | **$100 (구독 고정)** |
-
-> 💡 Claude Max 구독은 블로그 에이전트뿐 아니라 모든 Claude Code 작업에 사용되므로, 블로그 에이전트의 실질 한계 비용은 **$0**.
+| 기술 | 쓰지 않은 이유 |
+|------|------|
+| LangGraph · CrewAI · AutoGen | API 비용이 들고, 단계가 정해진 일에 그래프 실행기가 필요하지 않다 |
+| Tavily · Exa · Serper | 유료, API 키 관리 |
+| DALL-E · FLUX · Midjourney | 유료, 그림 속 한국어가 깨지고 기술 다이어그램에 맞지 않는다 |
+| PostgreSQL · Redis | 혼자 쓰는 앱에 서버를 더 띄울 이유가 없다 |
+| Velog · Hashnode | 이미 운영하는 글이 Tistory 에 있다 |
+| Tistory 에디터 자동 조작 | 에디터가 바뀔 때마다 깨진다 ([[publishing-strategy]]) |
 
 ---
 
 ## 🔗 관련 문서
 
-- [[README|Phase 5 아키텍처 개요]]
-- [[../02-benchmark#2-4|기술 벤치마크 (Phase 2)]]
-- ADR: [[../adr/001-claude-agent-sdk-vs-langgraph|001]], [[../adr/003-mermaid-vs-paid-image-api|003]], [[../adr/004-websearch-vs-tavily|004]]
+- [[README|아키텍처 개요]] · [[../02-benchmark|기술 벤치마크 (Phase 2)]]

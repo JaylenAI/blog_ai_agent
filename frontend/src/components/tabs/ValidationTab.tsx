@@ -1,93 +1,80 @@
-import { usePipelineStore } from "../../stores/pipeline-store";
-import { Icons } from "../common/Icons";
+import { flushSync } from "react-dom";
+import { VALIDATION_CATEGORIES } from "../../constants/validation-categories";
+import { jumpToSection } from "../../services/sections";
+import { useArticleStore } from "../../stores/article-store";
+import { useUIStore } from "../../stores/ui-store";
+import type { ValidationItem } from "../../types/pipeline";
+import { Badge } from "../common/Badge";
+import { EmptyState } from "../common/EmptyState";
+import { ValidationOverview } from "../validation/ValidationOverview";
+import { ValidationRow } from "../validation/ValidationRow";
+import { ValidationView } from "../validation/ValidationView";
 
-const CATEGORY_LABELS: Record<
-  string,
-  { title: string; pill: string }
-> = {
-  style: { title: "STYLE.MD 양식", pill: "" },
-  seo: { title: "SEO", pill: "검색엔진" },
-  aeo: { title: "AEO", pill: "답변엔진" },
-  geo: { title: "GEO", pill: "생성엔진" },
-};
+/** 본문에서 그 섹션을 보여 준다. 서랍으로 열었으면 먼저 닫아야 본문이 보인다. */
+function showInArticle(section: number): void {
+  flushSync(() => useUIStore.getState().closeDrawer());
+  jumpToSection(document.querySelector(".editor .markdown-body"), section);
+}
 
 export function ValidationTab() {
-  const { validations, validationSummary } = usePipelineStore();
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  // 고치는 중에는 본문 대신 편집 칸이 보인다.
+  const editing = useUIStore((s) => articleId !== undefined && s.editDrafts[articleId] !== undefined);
+  const onSection = editing ? undefined : showInArticle;
 
-  if (!validationSummary) {
-    return <div className="empty">검증 결과 없음</div>;
+  if (articleId === undefined) {
+    return <EmptyState>글을 열면 검증 결과가 보입니다</EmptyState>;
   }
-
-  const grouped = new Map<string, typeof validations>();
-  for (const v of validations) {
-    const list = grouped.get(v.category) ?? [];
-    list.push(v);
-    grouped.set(v.category, list);
-  }
-
-  const categoryLabels = {
-    ...CATEGORY_LABELS,
-    style: {
-      title: "STYLE.MD 양식",
-      pill: `${grouped.get("style")?.length ?? 0}항목`,
-    },
-  };
-
   return (
-    <div>
-      <div className="validate-grid">
-        <div className="vstat pass">
-          <div className="label">PASS</div>
-          <div className="value">{validationSummary.passed}</div>
-        </div>
-        <div className="vstat warn">
-          <div className="label">WARN</div>
-          <div className="value">{validationSummary.failed}</div>
-        </div>
-        <div className="vstat">
-          <div className="label">점수</div>
-          <div className="value">
-            {Math.round(validationSummary.score * 100)}%
-          </div>
-        </div>
-      </div>
+    <ValidationView articleId={articleId}>
+      {(report, just) => (
+        <>
+          <ValidationOverview articleId={articleId} report={report} just={just} onSection={onSection} />
+          {VALIDATION_CATEGORIES.map(({ key, ...category }) => (
+            <Category
+              key={key}
+              {...category}
+              items={report.validations.filter((v) => v.category === key)}
+              onSection={onSection}
+            />
+          ))}
+        </>
+      )}
+    </ValidationView>
+  );
+}
 
-      {Array.from(grouped.entries()).map(([cat, items]) => {
-        const labels = categoryLabels[
-          cat as keyof typeof categoryLabels
-        ] ?? {
-          title: cat.toUpperCase(),
-          pill: "",
-        };
-        return (
-          <div key={cat} className="vl-section">
-            <div className="vl-section-title">
-              {labels.title}{" "}
-              {labels.pill && (
-                <span className="pill">{labels.pill}</span>
-              )}
-            </div>
-            {items.map((v, i) => (
-              <div
-                key={i}
-                className={`vl-row ${v.passed ? "pass" : "warn"}`}
-              >
-                <span className="vl-ico">
-                  {v.passed ? (
-                    <Icons.Check s={9} w={2.5} />
-                  ) : (
-                    "!"
-                  )}
-                </span>
-                <span className="vl-name">{v.item}</span>
-                <span className="vl-num">
-                  {Math.round(v.score * 100)}%
-                </span>
-              </div>
-            ))}
-          </div>
-        );
-      })}
-    </div>
+interface CategoryProps {
+  title: string;
+  note: string;
+  items: readonly ValidationItem[];
+  onSection?: (section: number) => void;
+}
+
+/** 분류 하나. 고칠 것은 늘 보이고 통과한 것은 접어 둔다. */
+function Category({ title, note, items, onSection }: CategoryProps) {
+  if (items.length === 0) return null;
+  const failed = items.filter((v) => !v.passed);
+  const passed = items.filter((v) => v.passed);
+  return (
+    <section className="vl-section" aria-label={title}>
+      <h3 className="vl-section-title">
+        {title} <Badge>{note}</Badge>
+        <span className="vl-count">
+          {passed.length}/{items.length}
+        </span>
+      </h3>
+      {failed.map((v, i) => (
+        <ValidationRow key={`${v.item}-${i}`} item={v} onSection={onSection} />
+      ))}
+      {passed.length > 0 && (
+        <details className="fold">
+          <summary>통과 {passed.length}개</summary>
+          {passed.map((v, i) => (
+            <ValidationRow key={`${v.item}-${i}`} item={v} />
+          ))}
+        </details>
+      )}
+    </section>
   );
 }

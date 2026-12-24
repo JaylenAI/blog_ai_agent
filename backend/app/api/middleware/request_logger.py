@@ -25,9 +25,11 @@ class RequestLoggerMiddleware:
                 status_code = message.get("status", 0)
             await send(message)
 
-        await self.app(scope, receive, send_wrapper)
-
-        elapsed_ms = (time.monotonic() - start) * 1000
-        method = scope.get("method", "")
-        path = scope.get("path", "")
-        logger.info("%s %s → %d (%.0fms)", method, path, status_code, elapsed_ms)
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            elapsed_ms = (time.monotonic() - start) * 1000
+            method = scope.get("method", "")
+            path = scope.get("path", "")
+            # 답을 보내기 전에 난 오류는 바깥에서 500 으로 바꾼다.
+            logger.info("%s %s → %d (%.0fms)", method, path, status_code or 500, elapsed_ms)

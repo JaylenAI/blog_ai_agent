@@ -1,3 +1,4 @@
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 
 from app.pipeline.base import StageInput
@@ -51,6 +52,24 @@ async def test_router_success() -> None:
     )
 
 
+async def test_router_keeps_the_format_the_user_chose() -> None:
+    stage, mock_claude, mock_fm = _make_stage(
+        {**MOCK_ROUTER_RESPONSE, "recommended_format": "tutorial"}
+    )
+    await stage.execute(replace(_make_input(), format_id="concept", format_selected=True))
+    assert mock_fm.write_json.call_args[0][2]["format_id"] == "concept"
+    assert "[ASSIGNED FORMAT]" in mock_claude.run_json.call_args[0][0]
+
+
+async def test_router_picks_a_format_when_the_user_did_not() -> None:
+    stage, mock_claude, mock_fm = _make_stage(
+        {**MOCK_ROUTER_RESPONSE, "recommended_format": "tutorial"}
+    )
+    await stage.execute(_make_input())
+    assert mock_fm.write_json.call_args[0][2]["format_id"] == "tutorial"
+    assert "[FORMAT SELECTION]" in mock_claude.run_json.call_args[0][0]
+
+
 async def test_router_name() -> None:
     stage, _, _ = _make_stage()
     assert stage.name == "router"
@@ -69,7 +88,7 @@ async def test_router_claude_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "Claude CLI" in result.error
+    assert result.error == "주제를 분석하지 못했습니다. CLI not found"
 
 
 async def test_router_json_parse_error() -> None:
@@ -77,7 +96,7 @@ async def test_router_json_parse_error() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "파싱 실패" in result.error
+    assert "No valid JSON" in result.error
 
 
 async def test_router_saves_meta_json() -> None:

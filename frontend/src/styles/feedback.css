@@ -1,0 +1,94 @@
+/* Error banner */
+.error-banner { flex-shrink: 0; padding: 8px 16px; overflow-wrap: anywhere; font-size: var(--fs-sm); background: var(--danger-soft); color: var(--danger); }
+
+/* 보여 줄 것이 없을 때 */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; color: var(--text-muted); }
+.empty-title { margin: 0; font-size: var(--fs-sm); }
+.empty-title:not(:only-child) { font-size: var(--fs-lg); font-weight: 600; color: var(--text-soft); }
+.empty-desc { margin: 0; max-width: 300px; font-size: var(--fs-sm); line-height: 1.5; }
+
+/* ===== Error Boundary ===== */
+.error-boundary {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 200px; padding: 32px; text-align: center;
+}
+.error-boundary-title {
+  font-size: var(--fs-2xl); font-weight: 600; color: var(--danger);
+  margin: 0 0 8px;
+}
+.error-boundary-msg {
+  font-size: var(--fs-md); color: var(--text-muted); margin: 0 0 16px;
+}
+.error-boundary-reason { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.error-boundary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* ===== LoadingSpinner ===== */
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== ErrorState ===== */
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.error-state-msg {
+  color: var(--danger);
+}
+/* 다른 내용 사이에 한 줄로 끼우는 모양 */
+.error-state.inline {
+  flex-flow: row wrap; justify-content: flex-start; padding: 8px 0; text-align: left;
+}
+
+/* ===== Toasts ===== */
+.toasts {
+  position: fixed; right: 20px; bottom: calc(var(--covered, 0px) + 16px); z-index: 2;
+  display: flex; flex-direction: column; gap: 10px; width: min(400px, calc(100vw - 24px));
+}
+[data-layout="narrow"] .toasts { right: 12px; bottom: calc(var(--covered, 0px) + 12px); }
+.toast {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius); border-left: 3px solid var(--accent);
+  background: var(--bg-elev); color: var(--text); box-shadow: var(--shadow-lg);
+  font-size: var(--fs-sm); line-height: 1.5;
+  animation: enter var(--t-enter);
+}
+.toast[data-leaving] { animation: leave var(--t-exit) forwards; }
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast-icon { display: inline-flex; margin-top: 3px; color: var(--accent); }
+.toast.success .toast-icon { color: var(--success); }
+.toast.error .toast-icon { color: var(--danger); }
+.toast-message { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* ===== 설명 풍선 ===== */
+.tooltip {
+  position: fixed; inset: auto; margin: 0; padding: 4px 8px; border: 0; pointer-events: none;
+  width: max-content; max-width: min(320px, calc(100vw - 12px));
+  border-radius: var(--radius-sm); background: var(--text); color: var(--bg);
+  font-size: var(--fs-xs); line-height: 1.5; overflow-wrap: anywhere;
+}
+.tooltip:popover-open { --from: translateY(-2px); animation: enter var(--t-color); }

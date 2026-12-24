@@ -1,212 +1,146 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { GateModal } from "../gate/GateModal";
+import { checklistKey } from "../../constants/storage";
+import { approveGate, reviseContent, reviseOutline } from "../../services/pipeline/run-actions";
+import { useArticleStore } from "../../stores/article-store";
 import { usePipelineStore } from "../../stores/pipeline-store";
+import { clickBackdrop, pressEscape } from "../../test/dialog";
+import {
+  makeEvent,
+  makeGuide,
+  makeReport,
+  makeValidation,
+  openArticleWithEvents,
+  resetRunStores,
+} from "../../test/run-fixtures";
 
-const mockRejectAndRevise = vi.fn().mockResolvedValue(undefined);
-
-vi.mock("../../hooks/use-pipeline-actions", () => ({
-  usePipelineActions: () => ({
-    approveGate: mockApprove,
-    rejectGate: mockReject,
-    rejectAndRevise: mockRejectAndRevise,
-    fetchValidations: vi.fn().mockResolvedValue(undefined),
-  }),
+vi.mock("../../services/pipeline/run-actions", () => ({
+  approveGate: vi.fn().mockResolvedValue(undefined),
+  reviseContent: vi.fn().mockResolvedValue(undefined),
+  reviseOutline: vi.fn().mockResolvedValue(undefined),
+  revalidate: vi.fn(),
 }));
-
-vi.mock("../gate/OutlinePreview", () => ({
-  OutlinePreview: () => <div data-testid="outline-preview" />,
+vi.mock("../../services/pipeline/validations", () => ({ loadValidations: vi.fn() }));
+vi.mock("../../api/client", () => ({
+  api: { pipeline: { guide: vi.fn(() => Promise.resolve({ success: true, data: makeGuide() })) } },
 }));
-
 vi.mock("../gate/ContentPreview", () => ({
-  ContentPreview: ({ runId }: { runId: number }) => (
-    <div data-testid="content-preview" data-run-id={runId} />
-  ),
+  ContentPreview: ({ section }: { section?: number }) => <div>본문 {section ?? "처음"}</div>,
 }));
 
-const mockApprove = vi.fn().mockResolvedValue(undefined);
-const mockReject = vi.fn().mockResolvedValue(undefined);
-const mockOnClose = vi.fn();
+const ARTICLE_ID = 11;
+const RUN_ID = 7;
+const onClose = vi.fn();
+const show = (gate: "gate_one" | "gate_two") =>
+  render(<GateModal gate={gate} runId={RUN_ID} articleId={ARTICLE_ID} onClose={onClose} />);
+const button = (name: string) => screen.getByRole("button", { name });
+const click = (name: string) => fireEvent.click(button(name));
+const openTab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
 
-describe("GateModal", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    usePipelineStore.getState().reset();
+beforeEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+  resetRunStores();
+});
+
+describe("아웃라인 검수", () => {
+  it("승인하면 본문 생성을 시작한다", () => {
+    show("gate_one");
+    expect(screen.getByRole("dialog", { name: "아웃라인 검수" })).toBeInTheDocument();
+    click("본문 생성 시작");
+    expect(approveGate).toHaveBeenCalledWith(ARTICLE_ID, RUN_ID);
   });
 
-  it("renders gate 1 title", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    expect(screen.getByText("GATE 1")).toBeInTheDocument();
-    expect(screen.getByText("아웃라인 검수")).toBeInTheDocument();
+  it("고칠 점을 적어야 요청을 보낼 수 있다", () => {
+    show("gate_one");
+    click("수정 요청");
+    expect(button("요청 보내기")).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: " 3장을 나눠 주세요 " } });
+    click("요청 보내기");
+    expect(reviseOutline).toHaveBeenCalledWith(ARTICLE_ID, RUN_ID, "3장을 나눠 주세요");
   });
 
-  it("renders gate 2 title", () => {
-    render(<GateModal gate="gate_two" runId={2} onClose={mockOnClose} />);
-    expect(screen.getByText("GATE 2")).toBeInTheDocument();
-    expect(screen.getByText(/최종 검수/)).toBeInTheDocument();
+  it("나중에 · 바깥 · Esc 로 닫는다", () => {
+    show("gate_one");
+    click("나중에");
+    clickBackdrop(screen.getByRole("dialog"));
+    pressEscape(screen.getByRole("dialog"));
+    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(approveGate).not.toHaveBeenCalled();
   });
 
-  it("renders OutlinePreview for gate 1", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    expect(screen.getByTestId("outline-preview")).toBeInTheDocument();
+  it("실행 중에는 보내는 단추만 막는다", () => {
+    openArticleWithEvents([makeEvent({ event_type: "stage_start", stage: "generator" })]);
+    show("gate_one");
+    expect(button("본문 생성 시작")).toBeDisabled();
+    expect(button("수정 요청")).toBeDisabled();
+    expect(button("나중에")).toBeEnabled();
+  });
+});
+
+describe("최종 검수", () => {
+  const failed = makeValidation({
+    item: "표 개수",
+    passed: false,
+    message: "비교표가 1개뿐입니다",
+    sections: [2],
+  });
+  const report = (articleId: number) =>
+    usePipelineStore.getState().setValidation(articleId, {
+      status: "ready",
+      report: makeReport([makeValidation({ item: "통과한 항목" }), failed]),
+    });
+
+  it("통과하지 못한 항목과 이유를 먼저 보여 준다", () => {
+    report(ARTICLE_ID);
+    show("gate_two");
+    expect(screen.getByText("비교표가 1개뿐입니다")).toBeInTheDocument();
+    expect(screen.queryByText("통과한 항목")).not.toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+    openTab(/^통과/);
+    expect(screen.getByText("통과한 항목")).toBeInTheDocument();
   });
 
-  it("renders ContentPreview for gate 2", () => {
-    render(<GateModal gate="gate_two" runId={5} onClose={mockOnClose} />);
-    expect(screen.getByTestId("content-preview")).toBeInTheDocument();
-    expect(screen.getByTestId("content-preview")).toHaveAttribute(
-      "data-run-id",
-      "5",
-    );
+  it("다른 글의 검증 결과를 보여 주지 않는다", () => {
+    report(ARTICLE_ID + 1);
+    show("gate_two");
+    expect(screen.queryByText("비교표가 1개뿐입니다")).not.toBeInTheDocument();
   });
 
-  it("gate 1 approve button shows '본문 생성 시작'", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    expect(screen.getByText("본문 생성 시작")).toBeInTheDocument();
+  it("항목의 섹션을 누르면 본문의 그 자리를 연다", () => {
+    report(ARTICLE_ID);
+    show("gate_two");
+    click("섹션 2 보기");
+    expect(screen.getByText("본문 2")).toBeInTheDocument();
   });
 
-  it("gate 2 approve button shows 'Tistory에 발행 준비'", () => {
-    render(<GateModal gate="gate_two" runId={2} onClose={mockOnClose} />);
-    expect(screen.getByText("Tistory에 발행 준비")).toBeInTheDocument();
+  it("사람이 확인할 것을 다 확인해야 발행 준비로 넘어간다", async () => {
+    show("gate_two");
+    openTab(/발행 확인/);
+    const boxes = await screen.findAllByRole("checkbox");
+    expect(button("발행 준비")).toBeDisabled();
+    boxes.forEach((box) => fireEvent.click(box));
+    expect(JSON.parse(localStorage.getItem(checklistKey(RUN_ID))!)).toEqual(["read", "facts"]);
+    click("발행 준비");
+    expect(approveGate).toHaveBeenCalledWith(ARTICLE_ID, RUN_ID);
   });
 
-  it("calls approveGate when approve button clicked (gate 1)", async () => {
-    render(<GateModal gate="gate_one" runId={7} onClose={mockOnClose} />);
-    fireEvent.click(screen.getByText("본문 생성 시작"));
-    expect(mockApprove).toHaveBeenCalledWith(7);
+  it("창을 다시 열어도 확인한 것이 남아 있다", async () => {
+    localStorage.setItem(checklistKey(RUN_ID), JSON.stringify(["read", "facts"]));
+    show("gate_two");
+    await waitFor(() => expect(button("발행 준비")).toBeEnabled());
   });
 
-  it("calls rejectGate when reject button clicked", async () => {
-    render(<GateModal gate="gate_one" runId={3} onClose={mockOnClose} />);
-    fireEvent.click(screen.getByText("수정 요청"));
-    fireEvent.click(screen.getByText("수정 요청"));
-    expect(mockReject).toHaveBeenCalledWith(3);
-  });
-
-  it("calls onClose when '나중에' button clicked", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    fireEvent.click(screen.getByText("나중에"));
-    expect(mockOnClose).toHaveBeenCalled();
-  });
-
-  it("calls onClose when clicking scrim", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    const scrim = document.querySelector(".modal-scrim")!;
-    fireEvent.click(scrim);
-    expect(mockOnClose).toHaveBeenCalled();
-  });
-
-  it("does not call onClose when clicking modal body", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    const modal = document.querySelector(".modal")!;
-    fireEvent.click(modal);
-    expect(mockOnClose).not.toHaveBeenCalled();
-  });
-
-  it("disables buttons while running", () => {
-    usePipelineStore.setState({ isRunning: true });
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    expect(screen.getByText("처리 중...").closest("button")).toBeDisabled();
-    expect(screen.getByText("수정 요청").closest("button")).toBeDisabled();
-  });
-
-  it("gate 2 approve disabled until checklist complete", () => {
-    render(<GateModal gate="gate_two" runId={2} onClose={mockOnClose} />);
-    const approveBtn = screen.getByText("Tistory에 발행 준비").closest("button")!;
-    expect(approveBtn).toBeDisabled();
-  });
-
-  it("gate 2 approve enabled after all checklist items checked", () => {
-    render(<GateModal gate="gate_two" runId={2} onClose={mockOnClose} />);
-
-    const checklistItems = [
-      "카테고리 태그 10개 확인",
-      "JSON-LD TechArticle + HowTo schema 삽입",
-      "이미지 alt 태그 부여",
-      "마치며 3단 서사 구조 확인",
-      "OG:image 메타 확인",
-      "내부 링크 2개 이상 삽입",
-    ];
-
-    for (const item of checklistItems) {
-      fireEvent.click(screen.getByText(item));
-    }
-
-    const approveBtn = screen.getByText("Tistory에 발행 준비").closest("button")!;
-    expect(approveBtn).not.toBeDisabled();
-  });
-
-  it("closes on Escape key", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    fireEvent.keyDown(window, { key: "Escape" });
-  });
-
-  it("has proper ARIA attributes", () => {
-    render(<GateModal gate="gate_one" runId={1} onClose={mockOnClose} />);
-    const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", "gate-modal-title");
-  });
-
-  it("gate 2 checklist persists to localStorage", () => {
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
-
-    render(<GateModal gate="gate_two" runId={42} onClose={mockOnClose} />);
-
-    fireEvent.click(screen.getByText("카테고리 태그 10개 확인"));
-
-    expect(setItemSpy).toHaveBeenCalledWith(
-      "gate2-checklist-42",
-      expect.any(String),
-    );
-
-    const savedValue = JSON.parse(
-      setItemSpy.mock.calls.find(
-        (call) => call[0] === "gate2-checklist-42",
-      )![1],
-    );
-    expect(savedValue[0]).toBe(true);
-
-    setItemSpy.mockRestore();
-  });
-
-  it("gate 2 checklist restores from localStorage", () => {
-    const stored: Record<number, boolean> = {
-      0: true,
-      1: true,
-      2: true,
-      3: true,
-      4: true,
-      5: true,
-    };
-    const getItemSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(
-      (key: string) => {
-        if (key === "gate2-checklist-99") return JSON.stringify(stored);
-        return null;
-      },
-    );
-
-    render(<GateModal gate="gate_two" runId={99} onClose={mockOnClose} />);
-
-    const checklistItems = [
-      "카테고리 태그 10개 확인",
-      "JSON-LD TechArticle + HowTo schema 삽입",
-      "이미지 alt 태그 부여",
-      "마치며 3단 서사 구조 확인",
-      "OG:image 메타 확인",
-      "내부 링크 2개 이상 삽입",
-    ];
-
-    for (const item of checklistItems) {
-      const el = screen.getByText(item);
-      expect(el.closest("div")).toHaveStyle("text-decoration: line-through");
-    }
-
-    const approveBtn = screen
-      .getByText("Tistory에 발행 준비")
-      .closest("button")!;
-    expect(approveBtn).not.toBeDisabled();
-
-    getItemSpy.mockRestore();
+  it("고칠 점과 고칠 섹션을 골라 보낸다", () => {
+    useArticleStore.setState({ articleContent: "## 들어가며\n\n글\n\n## 구조\n\n글\n" });
+    report(ARTICLE_ID);
+    show("gate_two");
+    click("수정 요청");
+    expect(button("요청 보내기")).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("고칠 점"), { target: { value: "표를 더 넣어 주세요" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /구조.*비교표가 1개뿐입니다/ }));
+    click("요청 보내기");
+    expect(reviseContent).toHaveBeenCalledWith(ARTICLE_ID, RUN_ID, "표를 더 넣어 주세요", [2]);
   });
 });

@@ -1,10 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { useNotificationStore } from "../notification-store";
 import { act } from "@testing-library/react";
-
-vi.stubGlobal("crypto", {
-  randomUUID: () => `uuid-${Math.random().toString(36).slice(2, 8)}`,
-});
 
 beforeEach(() => {
   act(() => useNotificationStore.setState({ notifications: [] }));
@@ -19,17 +15,15 @@ describe("useNotificationStore", () => {
     act(() =>
       useNotificationStore.getState().addNotification({
         type: "gate",
-        title: "Gate 1",
+        title: "아웃라인 검수",
         message: "검수 대기",
       }),
     );
     const notifs = useNotificationStore.getState().notifications;
     expect(notifs).toHaveLength(1);
-    expect(notifs[0].type).toBe("gate");
-    expect(notifs[0].title).toBe("Gate 1");
-    expect(notifs[0].read).toBe(false);
-    expect(notifs[0].id).toBeTruthy();
-    expect(notifs[0].timestamp).toBeGreaterThan(0);
+    expect(notifs[0]).toMatchObject({ type: "gate", title: "아웃라인 검수", read: false });
+    expect(notifs[0]?.id).toBeTruthy();
+    expect(notifs[0]?.timestamp).toBeGreaterThan(0);
   });
 
   it("addNotification prepends (newest first)", () => {
@@ -46,8 +40,7 @@ describe("useNotificationStore", () => {
       });
     });
     const notifs = useNotificationStore.getState().notifications;
-    expect(notifs[0].title).toBe("Second");
-    expect(notifs[1].title).toBe("First");
+    expect(notifs.map((n) => n.title)).toEqual(["Second", "First"]);
   });
 
   it("caps at 50 notifications", () => {
@@ -61,38 +54,6 @@ describe("useNotificationStore", () => {
       }
     });
     expect(useNotificationStore.getState().notifications).toHaveLength(50);
-  });
-
-  it("markRead marks a single notification", () => {
-    act(() =>
-      useNotificationStore.getState().addNotification({
-        type: "error",
-        title: "Err",
-        message: "오류",
-      }),
-    );
-    const id = useNotificationStore.getState().notifications[0].id;
-    act(() => useNotificationStore.getState().markRead(id));
-    expect(useNotificationStore.getState().notifications[0].read).toBe(true);
-  });
-
-  it("markRead does not affect other notifications", () => {
-    act(() => {
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "A",
-        message: "a",
-      });
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "B",
-        message: "b",
-      });
-    });
-    const first = useNotificationStore.getState().notifications[1];
-    act(() => useNotificationStore.getState().markRead(first.id));
-    expect(useNotificationStore.getState().notifications[0].read).toBe(false);
-    expect(useNotificationStore.getState().notifications[1].read).toBe(true);
   });
 
   it("markAllRead marks everything", () => {
@@ -115,37 +76,6 @@ describe("useNotificationStore", () => {
     expect(allRead).toBe(true);
   });
 
-  it("clearAll removes all notifications", () => {
-    act(() =>
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "T",
-        message: "m",
-      }),
-    );
-    act(() => useNotificationStore.getState().clearAll());
-    expect(useNotificationStore.getState().notifications).toEqual([]);
-  });
-
-  it("unreadCount returns correct number", () => {
-    act(() => {
-      useNotificationStore.getState().addNotification({
-        type: "info",
-        title: "A",
-        message: "a",
-      });
-      useNotificationStore.getState().addNotification({
-        type: "error",
-        title: "B",
-        message: "b",
-      });
-    });
-    expect(useNotificationStore.getState().unreadCount()).toBe(2);
-    const id = useNotificationStore.getState().notifications[0].id;
-    act(() => useNotificationStore.getState().markRead(id));
-    expect(useNotificationStore.getState().unreadCount()).toBe(1);
-  });
-
   it("preserves optional fields (articleId, runId)", () => {
     act(() =>
       useNotificationStore.getState().addNotification({
@@ -156,8 +86,7 @@ describe("useNotificationStore", () => {
         runId: 10,
       }),
     );
-    const n = useNotificationStore.getState().notifications[0];
-    expect(n.articleId).toBe(5);
-    expect(n.runId).toBe(10);
+    const [saved] = useNotificationStore.getState().notifications;
+    expect(saved).toMatchObject({ articleId: 5, runId: 10 });
   });
 });

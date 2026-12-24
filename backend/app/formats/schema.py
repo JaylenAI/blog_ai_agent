@@ -2,10 +2,22 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from app.models.article import ArticleLength
+
+# 스타일 가이드의 분량 표: 표준 7~9개, 장문 9~11개.
+LONG_EXTRA_SECTIONS = 2
+
 
 class RangeSpec(BaseModel):
     min: int = 0
     max: int = 99
+
+
+class LengthPlan(BaseModel):
+    """고른 길이에 맞는 분량. 프롬프트와 검증이 같은 값을 쓴다."""
+
+    chars: tuple[int, int]
+    sections: RangeSpec
 
 
 class CharCountSpec(BaseModel):
@@ -51,12 +63,25 @@ class FormatSpec(BaseModel):
     name_en: str = ""
     description: str = ""
     icon: str = ""
+    # 새 글 화면에서 눌러 쓸 수 있는 주제. 비우면 보여 주지 않는다.
+    example_topic: str = ""
     structure: StructureSpec = Field(default_factory=StructureSpec)
     elements: ElementSpec = Field(default_factory=ElementSpec)
     validation: ValidationSpec = Field(default_factory=ValidationSpec)
     seo: SeoSpec = Field(default_factory=SeoSpec)
     prompt_instructions: str = ""
     router_signals: list[str] = Field(default_factory=list)
+
+    def plan(self, length: str = ArticleLength.STANDARD) -> LengthPlan:
+        chars, sections = self.structure.char_count, self.structure.section_count
+        if length == ArticleLength.LONG:
+            return LengthPlan(
+                chars=chars.long,
+                sections=RangeSpec(
+                    min=sections.min + LONG_EXTRA_SECTIONS, max=sections.max + LONG_EXTRA_SECTIONS
+                ),
+            )
+        return LengthPlan(chars=chars.standard, sections=sections)
 
 
 class FormatSummary(BaseModel):
@@ -65,9 +90,8 @@ class FormatSummary(BaseModel):
     name_en: str
     description: str
     icon: str
-    section_count_min: int
-    section_count_max: int
-    char_count_standard: tuple[int, int]
+    example_topic: str
+    plans: dict[ArticleLength, LengthPlan]
 
 
 class FormatSuggestion(BaseModel):

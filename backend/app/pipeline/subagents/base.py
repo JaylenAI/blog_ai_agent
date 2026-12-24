@@ -2,10 +2,12 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
 from app.claude.client import ClaudeClient
-from app.claude.prompts.base import PromptTemplate
+from app.claude.prompts.researcher import LibrarianPrompt
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+RESEARCH_TOOLS = ("WebSearch", "WebFetch")
 
 
 @dataclass(frozen=True)
@@ -30,23 +32,17 @@ class LibrarianSubagent(ABC):
     def source_type(self) -> str: ...
 
     @abstractmethod
-    def _get_prompt(self) -> PromptTemplate: ...
+    def _get_prompt(self) -> LibrarianPrompt: ...
 
-    async def search(
-        self, topic: str, queries: list[str]
-    ) -> list[Reference]:
+    async def search(self, topic: str, queries: list[str]) -> list[Reference]:
+        """찾은 자료를 돌려준다. 실패하면 이유를 던진다 — 0건과 실패는 다른 일이다."""
         prompt = self._get_prompt().render(
             topic=topic, queries="\n".join(f"- {q}" for q in queries)
         )
 
-        try:
-            result = await self._claude.run_json(
-                prompt,
-                allowed_tools=["WebSearch", "WebFetch"],
-            )
-        except (RuntimeError, ValueError) as e:
-            logger.warning("Librarian %s 실패: %s", self.name, e)
-            return []
+        result = await self._claude.run_json(
+            prompt, tools=RESEARCH_TOOLS, list_key="references"
+        )
 
         raw_refs = result.get("references", [])
         refs = []

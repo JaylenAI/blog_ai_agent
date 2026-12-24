@@ -1,95 +1,110 @@
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useMemo } from "react";
+import { compareOutlines, type OutlineChange } from "../../services/pipeline/outline-diff";
+import type { Outline, OutlineRevision, OutlineSection } from "../../services/pipeline/run-state";
+import { Badge, type Tone } from "../common/Badge";
+import { EmptyState } from "../common/EmptyState";
+import { Stat, StatGrid } from "../common/Stat";
 
-interface OutlineImage {
-  type: "mmd" | "svg";
-  caption?: string;
+const CHANGE_MARKS: Record<Exclude<OutlineChange, "same">, { label: string; tone: Tone }> = {
+  added: { label: "추가", tone: "success" },
+  renamed: { label: "제목 바뀜", tone: "accent" },
+  edited: { label: "내용 바뀜", tone: "accent" },
+  removed: { label: "빠짐", tone: "danger" },
+};
+
+interface OutlinePreviewProps {
+  outline: Outline | null;
+  /** 요청대로 다시 짠 것이면 이전 아웃라인을 나란히 놓는다. */
+  revision: OutlineRevision | null;
 }
 
-interface OutlineSection {
-  section_number: number;
-  heading: string;
-  key_points: string[];
-  estimated_words: number;
-  images?: OutlineImage[];
-}
-
-export function OutlinePreview() {
-  const events = usePipelineStore((s) => s.events);
-
-  const gateEvent = events.find(
-    (e) => e.event_type === "gate_pending" && e.stage === "gate_one",
-  );
-  const data = gateEvent?.data as
-    | {
-        outline?: OutlineSection[];
-        total_sections?: number;
-        estimated_total_words?: number;
-      }
-    | undefined;
-
-  const outline = data?.outline ?? [];
-
-  if (outline.length === 0) {
-    return (
-      <p style={{ color: "var(--text-muted)" }}>
-        아웃라인 데이터가 없습니다.
-      </p>
-    );
+export function OutlinePreview({ outline, revision }: OutlinePreviewProps) {
+  if (!outline || outline.sections.length === 0) {
+    return <EmptyState>아웃라인 데이터가 없습니다</EmptyState>;
   }
-
   return (
     <>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <div className="vstat" style={{ flex: 1 }}>
-          <div className="label">섹션</div>
-          <div className="value">{data?.total_sections ?? outline.length}</div>
+      <StatGrid>
+        <Stat label="섹션" value={`${outline.sections.length}개`} />
+        <Stat label="예상 분량" value={`${outline.totalWords.toLocaleString()}자`} />
+      </StatGrid>
+      {revision && (
+        <div className="vl-note" role="note">
+          요청하신 내용으로 다시 짰습니다.
+          <blockquote className="vl-request">{revision.request}</blockquote>
         </div>
-        <div className="vstat" style={{ flex: 1 }}>
-          <div className="label">예상 분량</div>
-          <div className="value">
-            {((data?.estimated_total_words ?? 0) / 1000).toFixed(1)}K자
-          </div>
-        </div>
-      </div>
-
-      <div className="outline-list">
-        {outline.map((s) => (
-          <div key={s.section_number} className="outline-item">
-            <div className="outline-num">{s.section_number}.</div>
-            <div>
-              <div className="outline-h2">{s.heading}</div>
-              {s.key_points.length > 0 && (
-                <div className="outline-key">
-                  {s.key_points.length <= 3
-                    ? s.key_points.join(" · ")
-                    : `${s.key_points.slice(0, 3).join(" · ")} 외 ${s.key_points.length - 3}건`}
-                </div>
-              )}
-            </div>
-            <div className="outline-tags">
-              {s.images?.map((img, j) => (
-                <span
-                  key={`img-${j}`}
-                  className="outline-tag"
-                  style={{
-                    background:
-                      img.type === "mmd"
-                        ? "var(--accent-soft)"
-                        : "var(--bg-sub)",
-                    color:
-                      img.type === "mmd"
-                        ? "var(--accent-strong)"
-                        : "var(--text-muted)",
-                  }}
-                >
-                  {img.type.toUpperCase()}
-                </span>
-              ))}
-              <span className="outline-tag">~{s.estimated_words}자</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      )}
+      {revision?.before ? (
+        <OutlineComparison before={revision.before} after={outline} />
+      ) : (
+        <ol className="outline-list">
+          {outline.sections.map((section) => (
+            <OutlineItem key={section.section_number} section={section} />
+          ))}
+        </ol>
+      )}
     </>
   );
+}
+
+function OutlineComparison({ before, after }: { before: Outline; after: Outline }) {
+  const diff = useMemo(() => compareOutlines(before, after), [before, after]);
+  return (
+    <div className="outline-compare">
+      <div className="outline-cols">
+        <section aria-label="새 아웃라인">
+          <h3 className="outline-side">새 아웃라인</h3>
+          <ol className="outline-list">
+            {diff.after.map(({ section, change }) => (
+              <OutlineItem key={section.section_number} section={section} change={change} />
+            ))}
+          </ol>
+        </section>
+        <section className="outline-before" aria-label="이전 아웃라인">
+          <h3 className="outline-side">이전 아웃라인</h3>
+          <ol className="outline-list">
+            {diff.before.map(({ section, change }) => (
+              <li key={section.section_number} className="outline-item" data-change={change}>
+                <span className="outline-num">{section.section_number}.</span>
+                <span className="outline-h2">{section.heading}</span>
+                <span className="outline-tags">
+                  <ChangeMark change={change} />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function OutlineItem({ section, change = "same" }: { section: OutlineSection; change?: OutlineChange }) {
+  const { section_number: number, heading, key_points: points, images, estimated_words: words } = section;
+  return (
+    <li className="outline-item" data-change={change}>
+      <span className="outline-num">{number}.</span>
+      <div>
+        <div className="outline-h2">{heading}</div>
+        {points.length > 0 && (
+          <ul className="outline-points">
+            {points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <span className="outline-tags">
+        <ChangeMark change={change} />
+        {images && images.length > 0 && <Badge>그림 {images.length}</Badge>}
+        {words !== undefined && <Badge>{words.toLocaleString()}자</Badge>}
+      </span>
+    </li>
+  );
+}
+
+function ChangeMark({ change }: { change: OutlineChange }) {
+  if (change === "same") return null;
+  const { label, tone } = CHANGE_MARKS[change];
+  return <Badge tone={tone}>{label}</Badge>;
 }

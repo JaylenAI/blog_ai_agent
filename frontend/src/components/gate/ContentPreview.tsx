@@ -1,47 +1,34 @@
-import { useEffect } from "react";
-import { useAppStore } from "../../stores/app-store";
-import { usePipelineActions } from "../../hooks/use-pipeline-actions";
+import { useCallback, useEffect, useState } from "react";
+import { reasonOf } from "../../api/errors";
+import { reloadContent } from "../../services/article-content";
+import { useArticleStore } from "../../stores/article-store";
+import { ErrorState } from "../common/ErrorState";
+import { LoadingSpinner } from "../common/LoadingSpinner";
 import { LazyMarkdownRenderer as MarkdownRenderer } from "../editor/LazyMarkdownRenderer";
-import { api } from "../../api/client";
 
 interface ContentPreviewProps {
-  runId: number;
+  /** 먼저 보여 줄 섹션의 번호(1부터). */
+  section?: number;
 }
 
-export function ContentPreview({ runId }: ContentPreviewProps) {
-  const articleContent = useAppStore((s) => s.articleContent);
-  const activeArticle = useAppStore((s) => s.activeArticle);
-  const setArticleContent = useAppStore((s) => s.setArticleContent);
-  const { fetchValidations } = usePipelineActions();
+export function ContentPreview({ section }: ContentPreviewProps) {
+  const content = useArticleStore((s) => s.articleContent);
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    if (articleId === undefined) return;
+    setFailure(null);
+    reloadContent(articleId).catch((err: unknown) => setFailure(reasonOf(err)));
+  }, [articleId]);
 
   useEffect(() => {
-    void fetchValidations(runId);
-  }, [runId, fetchValidations]);
+    if (!content) load();
+  }, [content, load]);
 
-  useEffect(() => {
-    if (!articleContent && activeArticle) {
-      void api.articles.getContent(activeArticle.id).then((content) => {
-        if (content) setArticleContent(content);
-      });
-    }
-  }, [activeArticle, articleContent, setArticleContent]);
-
-  return (
-    <div
-      style={{
-        maxHeight: 384,
-        overflowY: "auto",
-        border: "1px solid var(--border)",
-        borderRadius: "var(--radius)",
-        padding: 16,
-        background: "var(--bg-elev)",
-      }}
-    >
-      {articleContent ? (
-        <MarkdownRenderer content={articleContent} />
-      ) : (
-        <p style={{ color: "var(--text-faint)" }}>콘텐츠를 불러오는 중...</p>
-      )}
-    </div>
-  );
+  if (content) return <MarkdownRenderer content={content} articleId={articleId} section={section} />;
+  if (failure !== null) {
+    return <ErrorState message={`본문을 불러오지 못했습니다: ${failure}`} onRetry={load} />;
+  }
+  return <LoadingSpinner message="본문을 불러오는 중..." />;
 }

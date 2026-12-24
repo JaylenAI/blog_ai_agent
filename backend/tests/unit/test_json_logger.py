@@ -62,7 +62,7 @@ def test_setup_logging_text_format() -> None:
 
         from app.utils.logger import setup_logging
 
-        setup_logging()
+        setup_logging("INFO")
 
     root = logging.getLogger()
     assert len(root.handlers) > 0
@@ -79,18 +79,8 @@ def test_setup_logging_json_format() -> None:
 
         from app.utils.logger import setup_logging
 
-        setup_logging()
+        setup_logging("INFO")
 
     root = logging.getLogger()
     handler = root.handlers[0]
     assert isinstance(handler.formatter, JsonFormatter)
-
-
-def test_log_stage_event() -> None:
-    from app.utils.logger import log_stage_event
-
-    with patch("app.utils.logger.get_logger") as mock_get:
-        mock_logger = logging.getLogger("test")
-        mock_logger.info = lambda *a, **kw: None
-        mock_get.return_value = mock_logger
-        log_stage_event("router", "시작", topic="AI란?")

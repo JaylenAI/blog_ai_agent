@@ -3,83 +3,29 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
-import mermaid from "mermaid";
-import type { Components } from "react-markdown";
-import { useUIStore } from "../../stores/ui-store";
+import type { Components, Options } from "react-markdown";
+import { jumpToSection } from "../../services/sections";
+import { BLOCKED_ELEMENTS, rehypeDropHandlers, remarkUnknownTags } from "./markdown-safety";
+import { MarkdownImage } from "./MarkdownImage";
+import { MermaidBlock } from "./MermaidBlock";
+import { remarkKoreanEmphasis } from "./remark-korean-emphasis";
 import { stripWrappingCodeFence } from "./strip-fence";
 import "../../styles/markdown.css";
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
+// 「7~9개」의 물결표는 취소선이 아니다. 취소선은 ~~ 두 개만 받는다.
+const REMARK_PLUGINS: Options["remarkPlugins"] = [
+  [remarkGfm, { singleTilde: false }],
+  remarkKoreanEmphasis,
+  remarkUnknownTags,
+];
 
-function initMermaidTheme(theme: "light" | "dark") {
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: theme === "dark" ? "dark" : "default",
-    themeVariables:
-      theme === "dark"
-        ? {
-            primaryColor: "#3b82f6",
-            primaryTextColor: "#e2e8f0",
-            primaryBorderColor: "#475569",
-            lineColor: "#64748b",
-            secondaryColor: "#1e293b",
-            tertiaryColor: "#0f172a",
-            fontFamily: "'Pretendard', sans-serif",
-          }
-        : {
-            primaryColor: "#3b82f6",
-            primaryTextColor: "#1e293b",
-            primaryBorderColor: "#cbd5e1",
-            lineColor: "#94a3b8",
-            secondaryColor: "#f1f5f9",
-            tertiaryColor: "#e2e8f0",
-            fontFamily: "'Pretendard', sans-serif",
-          },
-  });
-}
-
-initMermaidTheme("dark");
+const REHYPE_PLUGINS: Options["rehypePlugins"] = [rehypeRaw, rehypeDropHandlers, rehypeHighlight];
 
 interface MarkdownRendererProps {
   content: string;
   articleId?: number;
-}
-
-function MermaidBlock({ code }: { code: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const theme = useUIStore((s) => s.theme);
-
-  useEffect(() => {
-    initMermaidTheme(theme);
-  }, [theme]);
-
-  useEffect(() => {
-    if (!ref.current) return;
-    const id = `mermaid-${Math.random().toString(36).slice(2, 9)}`;
-    mermaid
-      .render(id, code)
-      .then(({ svg }) => {
-        if (ref.current) ref.current.innerHTML = svg;
-      })
-      .catch(() => {
-        if (ref.current) {
-          ref.current.textContent = code;
-          ref.current.style.whiteSpace = "pre";
-        }
-      });
-  }, [code, theme]);
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        display: "flex",
-        justifyContent: "center",
-        margin: "1.5rem 0",
-        overflow: "auto",
-      }}
-    />
-  );
+  /** 본문이 그려지면 옮겨 갈 섹션의 번호(1부터). */
+  section?: number;
 }
 
 function buildComponents(articleId?: number): Partial<Components> {
@@ -93,30 +39,13 @@ function buildComponents(articleId?: number): Partial<Components> {
     },
     table({ children }) {
       return (
-        <div style={{ overflowX: "auto" }}>
+        <div className="md-table">
           <table>{children}</table>
         </div>
       );
     },
     img({ src, alt }) {
-      let resolvedSrc = src ?? "";
-      if (articleId && resolvedSrc.startsWith("images/")) {
-        const filename = resolvedSrc.slice("images/".length);
-        resolvedSrc = `${BASE_URL}/articles/${articleId}/images/${encodeURIComponent(filename)}`;
-      }
-      return (
-        <img
-          src={resolvedSrc}
-          alt={alt ?? ""}
-          loading="lazy"
-          style={{
-            maxWidth: "100%",
-            height: "auto",
-            borderRadius: "var(--radius)",
-            margin: "1rem 0",
-          }}
-        />
-      );
+      return <MarkdownImage src={src ?? ""} alt={alt ?? ""} articleId={articleId} />;
     },
     code({ className, children }) {
       const match = /language-(\w+)/.exec(className ?? "");
@@ -138,16 +67,23 @@ function buildComponents(articleId?: number): Partial<Components> {
 export const MarkdownRenderer = memo(function MarkdownRenderer({
   content,
   articleId,
+  section,
 }: MarkdownRendererProps) {
   const components = useMemo(() => buildComponents(articleId), [articleId]);
   // 이미 ```markdown 으로 감싸여 저장된 글도 정상 렌더링되도록 방어한다.
   const cleaned = useMemo(() => stripWrappingCodeFence(content), [content]);
 
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (section !== undefined) jumpToSection(root.current, section);
+  }, [section]);
+
   return (
-    <div className="markdown-body">
+    <div ref={root} className="markdown-body">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, rehypeHighlight]}
+        remarkPlugins={REMARK_PLUGINS}
+        disallowedElements={BLOCKED_ELEMENTS}
+        rehypePlugins={REHYPE_PLUGINS}
         components={components}
       >
         {cleaned}

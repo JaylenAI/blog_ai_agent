@@ -2,8 +2,10 @@ from dataclasses import dataclass
 from unittest.mock import AsyncMock, MagicMock
 
 from app.pipeline.base import StageInput
-from app.pipeline.stages.s4_generator import GeneratorStage, _extract_mermaid_blocks
+from app.pipeline.stages.s4_generator import GeneratorStage
 from app.pipeline.stages.section_writer import SectionResult
+from app.utils.file_manager import META_FILE, OUTLINE_FILE, REFERENCES_FILE
+from tests.mocks import serve_json
 
 MOCK_META = {
     "title": "AI란 무엇인가?",
@@ -92,17 +94,15 @@ def _make_stage(
     mock_claude = AsyncMock()
     mock_fm = MagicMock()
 
-    def read_json_side_effect(slug: str, filename: str) -> dict | list | None:
-        if filename == "meta.json":
-            return MOCK_META
-        if filename == "outline.json":
-            return outline if outline is not None else MOCK_OUTLINE
-        if filename == "references.json":
-            return MOCK_REFS
-        return None
-
-    mock_fm.read_json.side_effect = read_json_side_effect
-    mock_fm.images_dir.return_value = MagicMock()
+    serve_json(
+        mock_fm,
+        {
+            META_FILE: MOCK_META,
+            OUTLINE_FILE: MOCK_OUTLINE if outline is None else outline,
+            REFERENCES_FILE: MOCK_REFS,
+        },
+    )
+    mock_fm.make_images_dir.return_value = MagicMock()
 
     stage = GeneratorStage(mock_claude, mock_fm)
 
@@ -147,20 +147,17 @@ async def test_generator_saves_final_md() -> None:
     stage, _, mock_fm = _make_stage()
     await stage.execute(_make_input())
 
-    write_calls = mock_fm.write_text.call_args_list
-    final_call = next(c for c in write_calls if c[0][1] == "final.md")
-    assert "들어가며" in final_call[0][2]
-    assert "AI의 기본 개념" in final_call[0][2]
+    slug, content = mock_fm.replace_content.call_args[0]
+    assert slug == "ai란-무엇인가"
+    assert "들어가며" in content
+    assert "AI의 기본 개념" in content
 
 
-async def test_generator_saves_mermaid_diagrams() -> None:
-    stage, _, mock_fm = _make_stage()
-    await stage.execute(_make_input())
+async def test_generator_counts_diagrams() -> None:
+    stage, _, _ = _make_stage()
+    result = await stage.execute(_make_input())
 
-    write_calls = mock_fm.write_text.call_args_list
-    diagram_calls = [c for c in write_calls if "diagram" in c[0][1]]
-    assert len(diagram_calls) == 1
-    assert "flowchart TD" in diagram_calls[0][0][2]
+    assert result.data["diagram_count"] == 1
 
 
 async def test_generator_empty_outline() -> None:
@@ -185,7 +182,7 @@ async def test_generator_section_write_failure() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "섹션 1 작성 실패" in result.error
+    assert "섹션 1/" in result.error
 
 
 async def test_generator_second_section_failure() -> None:
@@ -194,7 +191,7 @@ async def test_generator_second_section_failure() -> None:
     result = await stage.execute(_make_input())
 
     assert result.success is False
-    assert "섹션 2 작성 실패" in result.error
+    assert "섹션 2/" in result.error
 
 
 async def test_generator_no_diagrams() -> None:
@@ -217,11 +214,9 @@ async def test_generator_reads_all_files() -> None:
     stage, _, mock_fm = _make_stage()
     await stage.execute(_make_input())
 
-    read_calls = mock_fm.read_json.call_args_list
-    filenames = [c[0][1] for c in read_calls]
-    assert "meta.json" in filenames
-    assert "outline.json" in filenames
-    assert "references.json" in filenames
+    objects = {call.args[1] for call in mock_fm.read_object.call_args_list}
+    assert objects == {META_FILE, OUTLINE_FILE}
+    assert [call.args[1] for call in mock_fm.read_rows.call_args_list] == [REFERENCES_FILE]
 
 
 async def test_generator_emits_progress() -> None:
@@ -247,30 +242,3 @@ async def test_generator_passes_previous_sections() -> None:
     assert len(calls[1].kwargs["previous_sections"]) == 1
 
 
-def test_extract_mermaid_empty() -> None:
-    assert _extract_mermaid_blocks("no mermaid here") == []
-
-
-def test_extract_mermaid_single() -> None:
-    content = "text\n```mermaid\nflowchart TD\n    A-->B\n```\nmore text"
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 1
-    assert "flowchart TD" in blocks[0]
-
-
-def test_extract_mermaid_multiple() -> None:
-    content = (
-        "```mermaid\nflowchart TD\n    A-->B\n```\n"
-        "text\n"
-        "```mermaid\nsequenceDiagram\n    A->>B: msg\n```"
-    )
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 2
-    assert "flowchart" in blocks[0]
-    assert "sequenceDiagram" in blocks[1]
-
-
-def test_extract_mermaid_unclosed_block() -> None:
-    content = "```mermaid\nflowchart TD\n    A-->B"
-    blocks = _extract_mermaid_blocks(content)
-    assert len(blocks) == 0

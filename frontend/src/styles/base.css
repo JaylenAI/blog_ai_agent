@@ -1,0 +1,81 @@
+/* ===== Base resets ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body { overflow: hidden; } /* 스크롤은 각 칸이 맡는다. Mermaid 가 그리는 동안 문서 끝에 붙이는 임시 칸도 가린다 */
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv11";
+}
+#root { height: 100%; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: transparent; padding: 0; }
+input, textarea, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+
+/* 자판으로 옮겨 다닐 때 지금 자리. 붙어 있거나 잘리는 줄은 안쪽에 그린다. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.sb-row, .tab, .menu-item, .notification, .ref-row, .check-row, .sug):focus-visible { outline-offset: -2px; }
+
+::placeholder { color: var(--text-faint); opacity: 1; }
+::selection { background: var(--accent-soft); color: var(--text); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: var(--radius-full); border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* 나타남과 사라짐. 어디서 오는지는 쓰는 쪽이 --from-* 으로 정한다. */
+@keyframes enter { from { opacity: var(--from-opacity, 0); transform: var(--from, translateY(8px)); } }
+@keyframes leave { to { opacity: var(--from-opacity, 0); transform: var(--from, translateY(8px)); } }
+
+/* 끝났다는 체크. 방금 끝난 것만 선이 그려진다. */
+.done-mark { display: inline-flex; }
+.done-mark[data-just] { animation: pop var(--t-done); }
+.done-mark[data-just] polyline { stroke-dasharray: 1; animation: draw var(--t-done); }
+@keyframes pop { from { transform: scale(0.6); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+/* 얼마나 찼는지 보여 주는 고리. 보는 동안 나온 값은 빈 고리에서부터 찬다. */
+.gauge { --gauge: 64px; position: relative; display: inline-grid; place-items: center; flex-shrink: 0; width: var(--gauge); height: var(--gauge); }
+.gauge[data-size="sm"] { --gauge: 22px; }
+.gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.gauge circle { fill: none; stroke-width: 3; }
+.gauge[data-size="sm"] circle { stroke-width: 4.5; r: 15px; }
+.gauge-track { stroke: var(--border-strong); }
+.gauge-fill { stroke: var(--accent); stroke-dasharray: 1; transition: stroke-dashoffset var(--t-gauge), stroke var(--t-color); }
+.gauge[data-tone="success"] .gauge-fill { stroke: var(--success-fill); }
+.gauge[data-just] .gauge-fill { animation: fill-gauge var(--t-gauge); }
+.gauge-value { position: absolute; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+@keyframes fill-gauge { from { stroke-dashoffset: 1; } }
+
+/* 접어 두는 것. 제자리에서 높이가 열린다. */
+.fold { interpolate-size: allow-keywords; }
+.fold > summary { display: flex; align-items: center; gap: 6px; min-height: var(--control-sm); padding: 0 6px; border-radius: var(--radius-xs); font-size: var(--fs-xs); color: var(--text-muted); cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; width: 6px; height: 6px; margin-right: 2px; border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform var(--t-enter); }
+.fold[open] > summary::before { transform: rotate(45deg); }
+.fold > summary:hover { background: var(--bg-sub); color: var(--text); }
+.fold::details-content { block-size: 0; overflow: clip; transition: block-size var(--t-enter), content-visibility var(--t-enter) allow-discrete; }
+.fold[open]::details-content { block-size: auto; }
+
+/* 테마는 누른 자리에서 퍼진다. 그동안에도 화면을 쓸 수 있다. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation: none; }
+::view-transition-new(root) { animation: reveal var(--t-reveal); }
+@keyframes reveal {
+  from { clip-path: circle(0 at var(--reveal-x) var(--reveal-y)); }
+  to { clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y)); }
+}
+
+/* 줄이는 것이 아니라 없앤다. 반복하는 움직임은 시간만 줄이면 오히려 번쩍인다. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,26 @@
+/* ===== App shell =====
+   배치는 services/layout-mode.ts 가 <html data-layout> 에 적은 값을 따른다. */
+.app {
+  display: grid;
+  grid-template:
+    "side top  run" var(--top-h)
+    "side main run" minmax(0, 1fr)
+    / auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: clip;
+}
+.side-panel { display: flex; flex-direction: column; min-height: 0; overflow: clip; }
+.main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg);
+  position: relative;
+  container: main / inline-size;
+  outline: none;
+}
+
+/* 자판으로 처음 누르면 나타난다. */
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 2; }
+.skip-link:not(:focus) { transform: translateY(calc(-100% - 16px)); }

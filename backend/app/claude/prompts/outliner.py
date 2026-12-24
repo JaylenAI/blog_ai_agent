@@ -1,31 +1,34 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import Any
 
 from app.claude.prompts.base import PromptTemplate
-
-if TYPE_CHECKING:
-    from app.formats.schema import FormatSpec
+from app.formats.schema import FormatSpec, LengthPlan
 
 
 class OutlinerPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
-        format_spec: FormatSpec | None = kwargs.get("format_spec")
-        format_block = self._format_block(format_spec)
-        feedback: str | None = kwargs.get("feedback")
-        previous_outline = kwargs.get("previous_outline")
+    def render(
+        self,
+        *,
+        topic: str,
+        title: str,
+        category: str,
+        target_audience: str,
+        references: str,
+        seo_keywords: str,
+        format_spec: FormatSpec,
+        plan: LengthPlan,
+        feedback: str = "",
+        previous_outline: dict[str, Any] | None = None,
+    ) -> str:
+        format_block = self._format_block(format_spec, plan)
 
-        sc = format_spec.structure.section_count if format_spec else None
-        section_min = sc.min if sc else 7
-        section_max = sc.max if sc else 9
-
-        cc = format_spec.structure.char_count if format_spec else None
-        char_min = cc.standard[0] if cc else 6000
-        char_max = cc.standard[1] if cc else 8000
+        section_min, section_max = plan.sections.min, plan.sections.max
+        char_min, char_max = plan.chars
 
         revision_block = ""
         if feedback and previous_outline:
-            import json
             prev_json = json.dumps(previous_outline, ensure_ascii=False, indent=2)
             revision_block = f"""
 [REVISION REQUEST]
@@ -49,6 +52,9 @@ class OutlinerPrompt(PromptTemplate):
 - 섹션 수: {section_min}~{section_max}개
 - 총 분량: {char_min:,}~{char_max:,}자 목표
 - 각 섹션에 다룰 핵심 포인트 3~5개
+- 대섹션 제목: 첫 번째 SEO 키워드나 그 변형에 독자의 검색 의도를 더합니다
+- 들어가며와 마치며를 뺀 제목의 절반 이상에 키워드를 넣되, 되풀이가 어색하면 뺍니다
+  예: "2. 에이전틱 RAG란? 정의와 작동 원리"
 - 참고자료 URL을 관련 섹션에 매핑
 - FAQ 섹션 제외
 - 참고 자료 목록 섹션 제외
@@ -73,13 +79,16 @@ class OutlinerPrompt(PromptTemplate):
 }}
 
 [TOPIC]
-제목: {kwargs["title"]}
-주제: {kwargs["topic"]}
-카테고리: {kwargs["category"]}
-대상 독자: {kwargs["target_audience"]}
+제목: {title}
+주제: {topic}
+카테고리: {category}
+대상 독자: {target_audience}
+
+[SEO KEYWORDS]
+{seo_keywords}
 
 [REFERENCES]
-{kwargs["references"]}
+{references}
 
 [REQUEST]
 위 주제와 참고자료를 바탕으로 블로그 글의 아웃라인을 생성하세요.

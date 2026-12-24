@@ -1,7 +1,19 @@
+/* 화면에서 쓰는 값의 주인. 스타일 파일에는 색 · 글자 크기 · 모서리 · 시간을 직접 적지 않는다.
+   어두운 테마의 색은 theme.css 가 같은 이름으로 덮는다. */
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-serif: "Iowan Old Style", Georgia, serif;
+
+  /* 글자 크기. 가장 작은 글자가 12px 이다. */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 0.9375rem;
+  --fs-xl: 1rem;
+  --fs-2xl: 1.125rem;
+  --fs-3xl: 1.375rem;
+  --fs-mark: 2rem;
 
   --bg: #FBFBFA;
   --bg-elev: #FFFFFF;
@@ -10,36 +22,75 @@
   --bg-active: #E9E8E4;
   --border: #E8E8E5;
   --border-strong: #D9D7D2;
+
+  /* 글자색은 모든 바탕(--bg* 와 *-soft)에서 4.5:1 을 넘는다. */
   --text: #1F1E1B;
   --text-soft: #3D3B36;
-  --text-muted: #6B6963;
-  --text-faint: #9C9A93;
+  --text-muted: #5F5D57;
+  --text-faint: #66645E;
 
-  --accent: oklch(55% 0.13 255);
-  --accent-soft: oklch(55% 0.13 255 / 0.10);
-  --accent-strong: oklch(45% 0.16 255);
+  /* 이름만 있으면 글자색, -soft 는 옅은 바탕, -fill 은 채운 바탕과 점. */
+  --accent: oklch(50% 0.15 255);
+  --accent-soft: oklch(50% 0.15 255 / 0.1);
+  --accent-strong: oklch(43% 0.16 255);
+  --success: oklch(45% 0.11 150);
+  --success-soft: oklch(45% 0.11 150 / 0.12);
+  --success-fill: oklch(52% 0.12 150);
+  --warn: oklch(47% 0.1 65);
+  --warn-soft: oklch(70% 0.14 70 / 0.16);
+  --warn-fill: oklch(74% 0.14 72);
+  --danger: oklch(50% 0.18 25);
+  --danger-soft: oklch(50% 0.18 25 / 0.1);
+  --danger-fill: oklch(52% 0.19 25);
 
-  --success: oklch(58% 0.12 150);
-  --success-soft: oklch(58% 0.12 150 / 0.12);
-  --warn: oklch(70% 0.14 70);
-  --warn-soft: oklch(70% 0.14 70 / 0.14);
-  --danger: oklch(58% 0.18 25);
-  --danger-soft: oklch(58% 0.18 25 / 0.12);
+  /* 채운 바탕 위의 글자 */
+  --on-fill: #FFFFFF;
+  --on-warn: #2A2200;
+
+  /* 코드 */
+  --code-keyword: oklch(45% 0.17 300);
+  --code-string: oklch(45% 0.11 150);
+  --code-number: oklch(47% 0.12 45);
+  --code-name: oklch(45% 0.15 255);
+
+  /* 글 머리 장식 */
+  --cover-from: oklch(95% 0.02 255 / 0.7);
+  --cover-to: oklch(96% 0.015 80 / 0.7);
+  --cover-glow-a: oklch(60% 0.14 255 / 0.1);
+  --cover-glow-b: oklch(70% 0.13 80 / 0.1);
 
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-full: 999px;
 
-  --sidebar-w: 260px;
-  --right-w: 360px;
+  /* 시간과 곡선. 상태가 바뀔 때만, 한 번에 한 곳만 움직인다. */
+  --t-color: 150ms ease;
+  --t-enter: 240ms cubic-bezier(0.22, 1, 0.36, 1); /* 나타남, 자리 옮김 */
+  --t-exit: 160ms ease-in; /* 사라짐은 나타남보다 짧게 */
+  --t-done: 300ms cubic-bezier(0.34, 1.56, 0.64, 1); /* 끝났다는 작은 표시에만 */
+  --t-line: 320ms cubic-bezier(0.22, 1, 0.36, 1); /* 다음 단계로 이어지는 선 */
+  --t-flash: 1200ms ease-out; /* 새로 들어온 줄의 배경 */
+  --t-gauge: 600ms cubic-bezier(0.22, 1, 0.36, 1); /* 점수만큼 차는 고리 */
+  --t-shake: 360ms ease-out; /* 받아들이지 않은 입력 */
+  --t-reveal: 420ms cubic-bezier(0.22, 1, 0.36, 1); /* 테마 */
+  --t-swap: 400ms ease-out; /* 뼈대에서 내용으로 */
+  --stagger: 30ms;
+
+  --sidebar-w: clamp(240px, 16vw, 320px);
+  --run-w: clamp(340px, 22vw, 480px);
   --top-h: 44px;
 
   --shadow-sm: 0 1px 0 rgba(15, 15, 15, 0.04), 0 1px 2px rgba(15, 15, 15, 0.06);
   --shadow: 0 2px 4px rgba(15, 15, 15, 0.05), 0 4px 12px rgba(15, 15, 15, 0.06);
   --shadow-lg: 0 12px 32px rgba(15, 15, 15, 0.12), 0 4px 12px rgba(15, 15, 15, 0.06);
 
+  /* 누르는 것의 높이. 단추와 입력칸은 모두 이 셋 가운데 하나를 쓴다. */
+  --control-h: 36px;
+  --control-sm: 30px;
+  --control-xs: 24px;
   --row-h: 28px;
-  --gap: 8px;
+  --scrim: rgba(20, 18, 14, 0.36);
 }

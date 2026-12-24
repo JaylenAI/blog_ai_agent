@@ -67,11 +67,13 @@ chore/*   ← 빌드/도구/설정
 ```
 backend/                        ← FastAPI 백엔드 (Python, uv)
 ├── app/                        ← 애플리케이션 코드
-│   ├── main.py                 ← FastAPI 진입점
+│   ├── main.py                 ← FastAPI 앱 (`python -m app` 으로 띄운다)
 │   ├── api/                    ← API 라우터
+│   ├── services/               ← 비즈니스 로직
 │   ├── pipeline/               ← 6 Stage 파이프라인
-│   ├── models/                 ← Pydantic 모델
-│   └── services/               ← 비즈니스 로직
+│   ├── claude/                 ← CLI 호출 + 프롬프트
+│   ├── models/ · schemas/      ← DB 테이블 · 요청과 응답
+│   └── config.py               ← 모든 설정과 기본값
 ├── tests/                      ← 백엔드 테스트
 └── pyproject.toml              ← uv 프로젝트 설정
 
@@ -79,6 +81,7 @@ frontend/                       ← React + Vite 프론트엔드
 ├── src/                        ← 소스 코드
 │   ├── components/             ← 3-pane 워크스페이스 컴포넌트
 │   ├── hooks/                  ← 커스텀 훅
+│   ├── services/               ← 화면과 떨어진 로직
 │   ├── stores/                 ← 상태 관리 (Zustand)
 │   └── styles/                 ← 디자인 토큰 + CSS
 ├── public/                     ← 정적 자산
@@ -89,21 +92,19 @@ docs/                           ← 기획·설계 문서 (옵시디언 vault)
 
 ### 글 생성 작업 공간 (런타임)
 
-각 블로그 글 생성마다 자동 디렉토리 생성:
+각 블로그 글 생성마다 자동 디렉토리 생성 (`backend/` 에서 띄우면 그 아래):
 
 ```
-.sisyphus/blog/<YYYY-MM-DD>_<topic-slug>/
-├── 00_plan.json
-├── references/*.md
-├── 01_research.md
-├── 02_outline.json
-├── 03_sections/*.md
-├── 04_images/*.png, *.svg
-├── 05_diagrams/*.mmd
-├── 06_final.md
-├── 07_critique.json
-├── 08_tistory.html
-└── meta.json
+.sisyphus/<topic-slug>/
+├── meta.json          ← Router
+├── references.json    ← Researcher
+├── outline.json       ← Outliner
+├── final.md           ← 지금 본문
+├── versions/*.md      ← 바뀌기 전 본문
+├── images/            ← 본문 그림 + thumbnail.png
+├── critique.json      ← Validator
+├── drawings/*.png     ← 발행용 그림
+└── tistory.html       ← Publisher
 ```
 
 - `.sisyphus/` 는 **`.gitignore`에 포함** (생성 산출물은 커밋 안 함)
@@ -119,8 +120,8 @@ docs/                           ← 기획·설계 문서 (옵시디언 vault)
 | 2 | **Researcher** | 4 Librarian 병렬 자료조사 (WebSearch/WebFetch) |
 | 3 | **Outliner** | 아웃라인 생성 → **Gate 1** (사용자 검수) |
 | 4 | **Generator** | 본문 작성 + 다이어그램/썸네일 생성 |
-| 5 | **Validator** | 14+8항목 양식 검증 + oracle → **Gate 2** (사용자 검수) |
-| 6 | **Publisher** | Tistory Playwright 배포 |
+| 5 | **Validator** | 규칙 + AI 양식 검증, 기준 미달 섹션 고쳐 쓰기 → **Gate 2** (사용자 검수) |
+| 6 | **Publisher** | Tistory 용 HTML + 그림 준비 (게시는 사람이) |
 
 상세는 `docs/05-architecture/pipeline-stages.md` 참조.
 
@@ -174,9 +175,9 @@ docs/                           ← 기획·설계 문서 (옵시디언 vault)
 | WebSearch / WebFetch | Claude Code 내장 자료조사 | $0 |
 | FastAPI | 백엔드 API 서버 | $0 |
 | React + Vite | 프론트엔드 | $0 |
-| mermaid-cli | 다이어그램 PNG 렌더링 | $0 |
-| Playwright | 썸네일 + Tistory 배포 | $0 |
-| Pillow (PIL) | 이미지 후처리 | $0 |
+| mermaid-cli | 다이어그램 렌더링 | $0 |
+| Chrome (headless) | 썸네일 + 다이어그램 PNG | $0 |
+| Playwright | 화면 E2E 시험 | $0 |
 | SQLite | 런타임 상태 저장 | $0 |
 
 ### ❌ 금지

@@ -1,7 +1,5 @@
-export { DashboardPanel } from "./DashboardPanel";
-export { PipelinesPanel } from "./PipelinesPanel";
+export { NotificationsPanel } from "./NotificationsPanel";
 export { SettingsPanel } from "./SettingsPanel";
-export { BatchEditPanel } from "./BatchEditPanel";
 export { StyleGuidePanel } from "./StyleGuidePanel";
 export { TistoryPanel } from "./TistoryPanel";
 export { SubagentsPanel } from "./SubagentsPanel";

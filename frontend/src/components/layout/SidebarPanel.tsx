@@ -1,97 +1,48 @@
-import { useEffect } from "react";
-import { useAppStore, type SidebarPanel as PanelType } from "../../stores/app-store";
-import { Icons } from "../common/Icons";
+import type { ComponentType } from "react";
+import { PANEL_TITLES, type SidebarPanel as PanelName } from "../../constants/panels";
+import { isPanelOpen, isDocked, useUIStore } from "../../stores/ui-store";
+import { Dialog, DialogHeader } from "../common/Dialog";
+import { Presence } from "../common/Presence";
 import {
-  DashboardPanel,
-  PipelinesPanel,
-  SettingsPanel,
-  StyleGuidePanel,
-  TistoryPanel,
-  SubagentsPanel,
-  SkillsPanel,
   EvalPanel,
   McpPanel,
+  NotificationsPanel,
+  SettingsPanel,
+  SkillsPanel,
+  StyleGuidePanel,
+  SubagentsPanel,
+  TistoryPanel,
 } from "../panels";
 
-const PANEL_TITLES: Record<NonNullable<PanelType>, string> = {
-  dashboard: "블로그 대시보드",
-  settings: "종합 설정",
-  pipelines: "파이프라인 실행 이력",
-  "style-guide": "STYLE.md",
-  tistory: "Tistory 연결",
-  subagents: "Subagents",
-  skills: "Skills",
-  eval: "Eval Harness",
-  mcp: "MCP & API",
+const PANELS: Record<PanelName, ComponentType> = {
+  notifications: NotificationsPanel,
+  librarians: SubagentsPanel,
+  stages: SkillsPanel,
+  checks: EvalPanel,
+  "style-guide": StyleGuidePanel,
+  tistory: TistoryPanel,
+  health: McpPanel,
+  settings: SettingsPanel,
 };
 
-function PanelContent({ panel }: { panel: NonNullable<PanelType> }) {
-  switch (panel) {
-    case "dashboard":
-      return <DashboardPanel />;
-    case "settings":
-      return <SettingsPanel />;
-    case "pipelines":
-      return <PipelinesPanel />;
-    case "style-guide":
-      return <StyleGuidePanel />;
-    case "tistory":
-      return <TistoryPanel />;
-    case "subagents":
-      return <SubagentsPanel />;
-    case "skills":
-      return <SkillsPanel />;
-    case "eval":
-      return <EvalPanel />;
-    case "mcp":
-      return <McpPanel />;
-    default:
-      return (
-        <div className="sb-panel-placeholder">
-          <Icons.Beaker s={32} w={1} />
-          <p>{PANEL_TITLES[panel]}</p>
-          <span>개발 예정</span>
-        </div>
-      );
-  }
+/** 사이드바에서 연 창. 사이드바가 붙어 있으면 그 오른쪽에 나온다. */
+export function SidebarPanel() {
+  const open = useUIStore((s) => s.sidebarPanel);
+  const close = useUIStore((s) => s.setSidebarPanel);
+
+  return <Presence>{open && <PanelDialog key={open} name={open} onClose={() => close(null)} />}</Presence>;
 }
 
-export function SidebarPanel() {
-  const { sidebarPanel, setSidebarPanel } = useAppStore();
-
-  useEffect(() => {
-    if (!sidebarPanel) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSidebarPanel(null);
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [sidebarPanel, setSidebarPanel]);
-
-  if (!sidebarPanel) return null;
+function PanelDialog({ name, onClose }: { name: PanelName; onClose: () => void }) {
+  const beside = useUIStore((s) => isDocked(s, "sidebar") && isPanelOpen(s, "sidebar"));
+  const Panel = PANELS[name];
 
   return (
-    <div
-      className="sb-panel-overlay"
-      onClick={() => setSidebarPanel(null)}
-    >
-      <div className="sb-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="sb-panel-header">
-          <span className="sb-panel-title">
-            {PANEL_TITLES[sidebarPanel]}
-          </span>
-          <button
-            className="sb-panel-close"
-            onClick={() => setSidebarPanel(null)}
-            aria-label="닫기"
-          >
-            <Icons.X s={14} />
-          </button>
-        </div>
-        <div className="sb-panel-body">
-          <PanelContent panel={sidebarPanel} />
-        </div>
+    <Dialog variant="sheet" className={beside ? "beside-sidebar" : ""} onClose={onClose}>
+      <DialogHeader>{PANEL_TITLES[name]}</DialogHeader>
+      <div className="dialog-body">
+        <Panel />
       </div>
-    </div>
+    </Dialog>
   );
 }

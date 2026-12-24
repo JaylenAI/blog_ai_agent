@@ -1,0 +1,20 @@
+/* ===== 입력칸 ===== */
+.input {
+  height: var(--control-h); min-width: 0; padding: 0 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-elev); font-size: var(--fs-sm); color: var(--text);
+  transition: border-color var(--t-color), box-shadow var(--t-color);
+}
+.input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+select.input { cursor: pointer; }
+textarea.input { display: block; width: 100%; height: auto; padding: 10px 12px; line-height: 1.6; resize: vertical; }
+
+.form { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
+.form-foot { display: flex; align-items: center; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.field .input { width: 100%; }
+.field-label { font-size: var(--fs-xs); font-weight: 600; color: var(--text-soft); }
+.field-check { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: var(--control-xs); font-size: var(--fs-sm); font-weight: 500; color: var(--text-soft); cursor: pointer; }
+.field-hint { margin: 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--text-muted); }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--accent); cursor: pointer; }

@@ -1,71 +1,81 @@
 import { create } from "zustand";
-import type { SidebarPanel, EditorMode } from "./app-store";
+import { DOCKED_SIDES, type LayoutMode, type PanelSide } from "../constants/layout";
+import type { SidebarPanel } from "../constants/panels";
 
-type Theme = "light" | "dark";
-type Density = "compact" | "default" | "spacious";
-
-export interface UserProfile {
-  displayName: string;
-  blogUrl: string;
-  workspaceName: string;
-  avatarInitials: string;
-}
+export type Theme = "light" | "dark";
+export type RunPanelTab = "pipeline" | "references" | "validation" | "history";
 
 interface UIState {
-  sidebarOpen: boolean;
-  rightPanelOpen: boolean;
-  rightPanelTab: "pipeline" | "references" | "validation" | "history";
+  layout: LayoutMode;
+  /** 본문 옆에 붙어 있을 때 펼쳐 두었는지. 서랍으로 여는 배치에서는 쓰지 않는다. */
+  docked: Readonly<Record<PanelSide, boolean>>;
+  /** 서랍으로 연 칸. 한 번에 하나만 열린다. */
+  drawer: PanelSide | null;
+  runPanelTab: RunPanelTab;
   theme: Theme;
-  density: Density;
-  accentHue: number;
-  sidebarPanel: SidebarPanel;
+  sidebarPanel: SidebarPanel | null;
   publishKitOpen: boolean;
-  editorMode: EditorMode;
-  editDraft: string | null;
-  userProfile: UserProfile;
+  /** 빠른 이동 창. */
+  quickOpen: boolean;
+  /** 편집 중인 초안. 키는 글 id — 글을 옮겨 다녀도 초안이 다른 글에 섞이지 않는다. */
+  editDrafts: Readonly<Record<number, string>>;
 
-  toggleSidebar: () => void;
-  toggleRightPanel: () => void;
-  setRightPanelTab: (tab: UIState["rightPanelTab"]) => void;
+  setLayout: (layout: LayoutMode) => void;
+  togglePanel: (side: PanelSide) => void;
+  closeDrawer: () => void;
+  setRunPanelTab: (tab: RunPanelTab) => void;
+  /** 실행 정보 칸을 열고 그 탭을 보여 준다. */
+  showRunPanel: (tab: RunPanelTab) => void;
   setTheme: (theme: Theme) => void;
-  setDensity: (density: Density) => void;
-  setAccentHue: (hue: number) => void;
-  setSidebarPanel: (panel: SidebarPanel) => void;
+  setSidebarPanel: (panel: SidebarPanel | null) => void;
   setPublishKitOpen: (open: boolean) => void;
-  setEditorMode: (mode: EditorMode) => void;
-  setEditDraft: (draft: string | null) => void;
-  setUserProfile: (profile: Partial<UserProfile>) => void;
+  setQuickOpen: (open: boolean) => void;
+  setEditDraft: (articleId: number, draft: string) => void;
+  discardEditDraft: (articleId: number) => void;
+}
+
+type PanelState = Pick<UIState, "layout" | "docked" | "drawer">;
+
+export function isDocked({ layout }: Pick<UIState, "layout">, side: PanelSide): boolean {
+  return DOCKED_SIDES[layout].includes(side);
+}
+
+export function isPanelOpen(state: PanelState, side: PanelSide): boolean {
+  return isDocked(state, side) ? state.docked[side] : state.drawer === side;
+}
+
+function setPanel(state: PanelState, side: PanelSide, open: boolean): Partial<PanelState> {
+  if (isDocked(state, side)) return { docked: { ...state.docked, [side]: open } };
+  return { drawer: open ? side : null };
 }
 
 export const useUIStore = create<UIState>((set) => ({
-  sidebarOpen: true,
-  rightPanelOpen: true,
-  rightPanelTab: "pipeline",
-  theme: (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light") as Theme,
-  density: "default" as Density,
-  accentHue: 255,
+  layout: "wide",
+  docked: { sidebar: true, run: true },
+  drawer: null,
+  runPanelTab: "pipeline",
+  theme: "light",
   sidebarPanel: null,
   publishKitOpen: false,
-  editorMode: "view" as EditorMode,
-  editDraft: null as string | null,
-  userProfile: {
-    displayName: "Jaylen H.",
-    blogUrl: "jaylenhan.tistory.com",
-    workspaceName: "AI의 정석",
-    avatarInitials: "JH",
-  },
+  quickOpen: false,
+  editDrafts: {},
 
-  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-  toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
-  setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
+  setLayout: (layout) => set((s) => (s.layout === layout ? s : { layout, drawer: null })),
+  togglePanel: (side) => set((s) => setPanel(s, side, !isPanelOpen(s, side))),
+  closeDrawer: () => set({ drawer: null }),
+  setRunPanelTab: (tab) => set({ runPanelTab: tab }),
+  showRunPanel: (tab) => set((s) => ({ runPanelTab: tab, ...setPanel(s, "run", true) })),
   setTheme: (theme) => set({ theme }),
-  setDensity: (density) => set({ density }),
-  setAccentHue: (hue) => set({ accentHue: hue }),
-  setSidebarPanel: (panel) =>
-    set((s) => ({ sidebarPanel: s.sidebarPanel === panel ? null : panel })),
+  // 창을 열면 그 창을 연 서랍은 닫는다.
+  setSidebarPanel: (panel) => set({ sidebarPanel: panel, drawer: null }),
   setPublishKitOpen: (open) => set({ publishKitOpen: open }),
-  setEditorMode: (mode) => set({ editorMode: mode, editDraft: mode === "view" ? null : undefined }),
-  setEditDraft: (draft) => set({ editDraft: draft }),
-  setUserProfile: (profile) =>
-    set((s) => ({ userProfile: { ...s.userProfile, ...profile } })),
+  setQuickOpen: (open) => set({ quickOpen: open, drawer: null }),
+  setEditDraft: (articleId, draft) =>
+    set((s) => ({ editDrafts: { ...s.editDrafts, [articleId]: draft } })),
+  discardEditDraft: (articleId) =>
+    set((s) => {
+      const rest = { ...s.editDrafts };
+      delete rest[articleId];
+      return { editDrafts: rest };
+    }),
 }));

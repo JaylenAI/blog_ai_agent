@@ -1,6 +1,8 @@
 """Repository 통합 테스트 — 실제 SQLite in-memory DB 사용."""
 
+import pytest
 import sqlalchemy
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.repositories.article_repo import ArticleRepository
@@ -11,8 +13,14 @@ from app.models.pipeline_run import (
     PipelineRun,
     PipelineStage,
     PipelineStatus,
+    RunKind,
 )
 from app.models.validation import Validation, ValidationCategory
+
+
+async def _article(session: AsyncSession, slug: str) -> Article:
+    return await ArticleRepository(session).create(Article(slug=slug, title="t", topic="t"))
+
 
 # ── ArticleRepository ──
 
@@ -28,50 +36,16 @@ async def test_article_create_and_find_by_id(db_session: AsyncSession) -> None:
     assert found.slug == "test-slug"
 
 
-async def test_article_find_by_slug(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    await repo.create(Article(slug="unique-slug", title="유니크", topic="유니크 주제"))
-
-    found = await repo.find_by_slug("unique-slug")
-    assert found is not None
-    assert found.title == "유니크"
-
-    not_found = await repo.find_by_slug("nonexistent")
-    assert not_found is None
-
-
-async def test_article_find_by_status(db_session: AsyncSession) -> None:
+async def test_article_counts_by_status(db_session: AsyncSession) -> None:
     repo = ArticleRepository(db_session)
     await repo.create(Article(slug="draft-1", title="D1", topic="t1", status=ArticleStatus.DRAFT))
     await repo.create(Article(slug="draft-2", title="D2", topic="t2", status=ArticleStatus.DRAFT))
     await repo.create(Article(slug="pub-1", title="P1", topic="t3", status=ArticleStatus.PUBLISHED))
 
-    drafts = await repo.find_by_status(ArticleStatus.DRAFT)
-    assert len(drafts) == 2
-
-    published = await repo.find_by_status(ArticleStatus.PUBLISHED)
-    assert len(published) == 1
-
-
-async def test_article_find_all_pagination(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    for i in range(5):
-        await repo.create(Article(slug=f"slug-{i}", title=f"T{i}", topic=f"topic-{i}"))
-
-    page1 = await repo.find_all(offset=0, limit=3)
-    assert len(page1) == 3
-
-    page2 = await repo.find_all(offset=3, limit=3)
-    assert len(page2) == 2
-
-
-async def test_article_count(db_session: AsyncSession) -> None:
-    repo = ArticleRepository(db_session)
-    assert await repo.count() == 0
-
-    await repo.create(Article(slug="s1", title="t", topic="t"))
-    await repo.create(Article(slug="s2", title="t", topic="t"))
-    assert await repo.count() == 2
+    assert await repo.count_by_status() == {
+        ArticleStatus.DRAFT: (2, 0),
+        ArticleStatus.PUBLISHED: (1, 0),
+    }
 
 
 async def test_article_delete(db_session: AsyncSession) -> None:
@@ -80,7 +54,6 @@ async def test_article_delete(db_session: AsyncSession) -> None:
 
     await repo.delete(article)
     assert await repo.find_by_id(article.id) is None
-    assert await repo.count() == 0
 
 
 # ── PipelineRepository ──
@@ -102,38 +75,61 @@ async def test_pipeline_create_and_find_by_id(db_session: AsyncSession) -> None:
     assert found.article_id == article.id
 
 
-async def test_pipeline_find_by_article_id(db_session: AsyncSession) -> None:
-    article_repo = ArticleRepository(db_session)
-    article = await article_repo.create(Article(slug="multi-run", title="t", topic="t"))
+async def test_latest_run_is_found_per_kind(db_session: AsyncSession) -> None:
+    article = await _article(db_session, "latest")
+    repo = PipelineRepository(db_session)
+    done = PipelineStatus.COMPLETED
+    await repo.create(PipelineRun(article_id=article.id, status=done))
+    written = await repo.create(PipelineRun(article_id=article.id, status=done))
+    checked = await repo.create(
+        PipelineRun(article_id=article.id, status=done, kind=RunKind.VALIDATION)
+    )
 
+    latest = [await repo.find_latest(article.id, kind) for kind in RunKind]
+    assert [run.id for run in latest if run] == [written.id, checked.id]
+
+
+async def test_state_changes_only_from_an_allowed_state(db_session: AsyncSession) -> None:
+    article = await _article(db_session, "once")
+    repo = PipelineRepository(db_session)
+    run = await repo.create(PipelineRun(article_id=article.id, status=PipelineStatus.PAUSED))
+
+    async def approve() -> bool:
+        return await repo.transition(
+            run.id, allowed=[PipelineStatus.PAUSED], to=PipelineStatus.PENDING
+        )
+
+    assert [await approve(), await approve()] == [True, False]
+
+
+async def test_article_has_one_busy_run_at_most(db_session: AsyncSession) -> None:
+    article = await _article(db_session, "busy")
     repo = PipelineRepository(db_session)
     await repo.create(PipelineRun(article_id=article.id))
-    await repo.create(PipelineRun(article_id=article.id))
-
-    runs = await repo.find_by_article_id(article.id)
-    assert len(runs) == 2
+    with pytest.raises(IntegrityError):
+        await repo.create(PipelineRun(article_id=article.id))
 
 
-async def test_pipeline_find_latest_by_article(db_session: AsyncSession) -> None:
-    from datetime import UTC, datetime, timedelta
+async def test_results_of_a_run_are_replaced_not_added(db_session: AsyncSession) -> None:
+    mine, other = [await _article(db_session, slug) for slug in ("mine", "other")]
+    run = await PipelineRepository(db_session).create(PipelineRun(article_id=mine.id))
+    repo = ValidationRepository(db_session)
+    for items in (["고치기 전", "그대로"], ["고친 뒤"]):
+        rows = [
+            Validation(
+                pipeline_run_id=run.id,
+                category=ValidationCategory.STYLE,
+                item=item,
+                passed=True,
+                score=1.0,
+                message="",
+            )
+            for item in items
+        ]
+        await repo.replace_for_run(run.id, rows)
 
-    article_repo = ArticleRepository(db_session)
-    article = await article_repo.create(Article(slug="latest-test", title="t", topic="t"))
-
-    repo = PipelineRepository(db_session)
-    now = datetime.now(UTC)
-    await repo.create(PipelineRun(
-        article_id=article.id,
-        started_at=now - timedelta(minutes=5),
-    ))
-    run2 = await repo.create(PipelineRun(
-        article_id=article.id,
-        started_at=now,
-    ))
-
-    latest = await repo.find_latest_by_article(article.id)
-    assert latest is not None
-    assert latest.id == run2.id
+    assert [row.item for row in await repo.find_latest_for_article(mine.id)] == ["고친 뒤"]
+    assert list(await repo.find_latest_for_article(other.id)) == []
 
 
 async def test_pipeline_status_transitions(db_session: AsyncSession) -> None:

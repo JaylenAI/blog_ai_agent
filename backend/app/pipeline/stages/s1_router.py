@@ -2,7 +2,7 @@ from app.claude.client import ClaudeClient
 from app.claude.prompts.router import RouterPrompt
 from app.formats import get_format_registry
 from app.pipeline.base import ProgressCallback, Stage, StageInput, StageOutput
-from app.utils.file_manager import FileManager
+from app.utils.file_manager import META_FILE, FileManager
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -27,12 +27,9 @@ class RouterStage(Stage):
     ) -> StageOutput:
         registry = get_format_registry()
 
-        user_selected = stage_input.format_id != "concept" or stage_input.data.get(
-            "user_selected_format"
-        )
-
-        format_spec = registry.get(stage_input.format_id) if user_selected else None
-        all_formats = None if user_selected else registry.list_all()
+        selected = stage_input.format_selected
+        format_spec = registry.get(stage_input.format_id) if selected else None
+        all_formats = None if selected else registry.list_all()
 
         prompt_text = self._prompt.render(
             topic=stage_input.topic,
@@ -47,7 +44,7 @@ class RouterStage(Stage):
             return StageOutput(
                 stage_name=self.name,
                 success=False,
-                error=f"Claude CLI 응답 파싱 실패: {e}",
+                error=f"주제를 분석하지 못했습니다. {e}",
             )
 
         missing = [f for f in REQUIRED_FIELDS if f not in result]
@@ -59,7 +56,7 @@ class RouterStage(Stage):
             )
 
         recommended = result.get("recommended_format", stage_input.format_id)
-        if recommended not in registry.format_ids:
+        if selected or recommended not in registry.format_ids:
             recommended = stage_input.format_id
 
         meta = {
@@ -73,7 +70,7 @@ class RouterStage(Stage):
             "seo_keywords": result["seo_keywords"],
             "estimated_sections": result.get("estimated_sections", 7),
         }
-        self._fm.write_json(stage_input.slug, "meta.json", meta)
+        self._fm.write_json(stage_input.slug, META_FILE, meta)
 
         logger.info(
             "Router 완료: slug=%s, title=%s, format=%s",

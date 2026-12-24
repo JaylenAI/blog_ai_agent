@@ -1,59 +1,56 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { useUIStore } from "../ui-store";
+import type { PanelSide } from "../../constants/layout";
+import { isPanelOpen, useUIStore } from "../ui-store";
 import { act } from "@testing-library/react";
 
 beforeEach(() => {
   act(() => {
     useUIStore.setState({
-      sidebarOpen: true,
-      rightPanelOpen: true,
-      rightPanelTab: "pipeline",
+      layout: "wide",
+      docked: { sidebar: true, run: true },
+      drawer: null,
+      runPanelTab: "pipeline",
       theme: "dark",
-      density: "default",
-      accentHue: 255,
       sidebarPanel: null,
       publishKitOpen: false,
-      editorMode: "view",
-      editDraft: null,
-      userProfile: {
-        displayName: "Jaylen H.",
-        blogUrl: "jaylenhan.tistory.com",
-        workspaceName: "AI의 정석",
-        avatarInitials: "JH",
-      },
+      editDrafts: {},
     });
   });
 });
 
+const isOpen = (side: PanelSide) => isPanelOpen(useUIStore.getState(), side);
+
 describe("useUIStore", () => {
-  it("initializes with default values", () => {
-    const state = useUIStore.getState();
-    expect(state.sidebarOpen).toBe(true);
-    expect(state.rightPanelOpen).toBe(true);
-    expect(state.rightPanelTab).toBe("pipeline");
-    expect(state.density).toBe("default");
-    expect(state.accentHue).toBe(255);
-    expect(state.sidebarPanel).toBeNull();
-    expect(state.publishKitOpen).toBe(false);
-    expect(state.editorMode).toBe("view");
-    expect(state.editDraft).toBeNull();
+  it("붙어 있는 칸은 접었다 펴고, 배치를 오가도 그대로다", () => {
+    act(() => useUIStore.getState().togglePanel("run"));
+    expect(isOpen("run")).toBe(false);
+    expect(isOpen("sidebar")).toBe(true);
+    act(() => useUIStore.getState().setLayout("narrow"));
+    act(() => useUIStore.getState().setLayout("wide"));
+    expect(isOpen("run")).toBe(false);
   });
 
-  it("toggleSidebar flips sidebarOpen", () => {
-    act(() => useUIStore.getState().toggleSidebar());
-    expect(useUIStore.getState().sidebarOpen).toBe(false);
-    act(() => useUIStore.getState().toggleSidebar());
-    expect(useUIStore.getState().sidebarOpen).toBe(true);
+  it("좁은 화면의 서랍은 닫힌 채 시작하고 하나만 열린다", () => {
+    act(() => useUIStore.getState().setLayout("narrow"));
+    expect(isOpen("sidebar")).toBe(false);
+    act(() => useUIStore.getState().togglePanel("sidebar"));
+    act(() => useUIStore.getState().togglePanel("run"));
+    expect(isOpen("sidebar")).toBe(false);
+    expect(isOpen("run")).toBe(true);
+    act(() => useUIStore.getState().closeDrawer());
+    expect(isOpen("run")).toBe(false);
   });
 
-  it("toggleRightPanel flips rightPanelOpen", () => {
-    act(() => useUIStore.getState().toggleRightPanel());
-    expect(useUIStore.getState().rightPanelOpen).toBe(false);
+  it("showRunPanel 은 접힌 칸을 펴고 그 탭을 보인다", () => {
+    act(() => useUIStore.getState().togglePanel("run"));
+    act(() => useUIStore.getState().showRunPanel("validation"));
+    expect(isOpen("run")).toBe(true);
+    expect(useUIStore.getState().runPanelTab).toBe("validation");
   });
 
-  it("setRightPanelTab updates tab", () => {
-    act(() => useUIStore.getState().setRightPanelTab("references"));
-    expect(useUIStore.getState().rightPanelTab).toBe("references");
+  it("setRunPanelTab updates tab", () => {
+    act(() => useUIStore.getState().setRunPanelTab("references"));
+    expect(useUIStore.getState().runPanelTab).toBe("references");
   });
 
   it("setTheme updates theme", () => {
@@ -61,29 +58,14 @@ describe("useUIStore", () => {
     expect(useUIStore.getState().theme).toBe("light");
   });
 
-  it("setDensity updates density", () => {
-    act(() => useUIStore.getState().setDensity("compact"));
-    expect(useUIStore.getState().density).toBe("compact");
-    act(() => useUIStore.getState().setDensity("spacious"));
-    expect(useUIStore.getState().density).toBe("spacious");
-  });
-
-  it("setAccentHue updates hue", () => {
-    act(() => useUIStore.getState().setAccentHue(120));
-    expect(useUIStore.getState().accentHue).toBe(120);
-  });
-
-  it("setSidebarPanel toggles panel (same value → null)", () => {
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
-    expect(useUIStore.getState().sidebarPanel).toBe("pipelines");
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
-    expect(useUIStore.getState().sidebarPanel).toBeNull();
-  });
-
-  it("setSidebarPanel switches between panels", () => {
-    act(() => useUIStore.getState().setSidebarPanel("pipelines"));
+  it("setSidebarPanel 은 창을 바꾸고, 그 창을 연 서랍은 닫는다", () => {
+    act(() => useUIStore.getState().setLayout("narrow"));
+    act(() => useUIStore.getState().togglePanel("sidebar"));
     act(() => useUIStore.getState().setSidebarPanel("settings"));
     expect(useUIStore.getState().sidebarPanel).toBe("settings");
+    expect(isOpen("sidebar")).toBe(false);
+    act(() => useUIStore.getState().setSidebarPanel(null));
+    expect(useUIStore.getState().sidebarPanel).toBeNull();
   });
 
   it("setPublishKitOpen updates state", () => {
@@ -93,59 +75,21 @@ describe("useUIStore", () => {
     expect(useUIStore.getState().publishKitOpen).toBe(false);
   });
 
-  it("setEditorMode to edit keeps editDraft undefined", () => {
-    act(() => useUIStore.getState().setEditorMode("edit"));
-    expect(useUIStore.getState().editorMode).toBe("edit");
-    expect(useUIStore.getState().editDraft).toBeUndefined();
-  });
-
-  it("setEditorMode to view clears editDraft", () => {
+  it("setEditDraft keeps one draft per article", () => {
     act(() => {
-      useUIStore.getState().setEditorMode("edit");
-      useUIStore.getState().setEditDraft("draft content");
+      useUIStore.getState().setEditDraft(1, "첫 글");
+      useUIStore.getState().setEditDraft(2, "둘째 글");
+      useUIStore.getState().setEditDraft(1, "첫 글 수정");
     });
-    expect(useUIStore.getState().editDraft).toBe("draft content");
-
-    act(() => useUIStore.getState().setEditorMode("view"));
-    expect(useUIStore.getState().editDraft).toBeNull();
+    expect(useUIStore.getState().editDrafts).toEqual({ 1: "첫 글 수정", 2: "둘째 글" });
   });
 
-  it("setEditDraft updates draft", () => {
-    act(() => useUIStore.getState().setEditDraft("새 초안"));
-    expect(useUIStore.getState().editDraft).toBe("새 초안");
-    act(() => useUIStore.getState().setEditDraft(null));
-    expect(useUIStore.getState().editDraft).toBeNull();
-  });
-
-  it("initial userProfile has correct defaults", () => {
-    const { userProfile } = useUIStore.getState();
-    expect(userProfile.displayName).toBe("Jaylen H.");
-    expect(userProfile.blogUrl).toBe("jaylenhan.tistory.com");
-    expect(userProfile.workspaceName).toBe("AI의 정석");
-    expect(userProfile.avatarInitials).toBe("JH");
-  });
-
-  it("setUserProfile partial update preserves other fields", () => {
-    act(() => useUIStore.getState().setUserProfile({ displayName: "New Name" }));
-    const { userProfile } = useUIStore.getState();
-    expect(userProfile.displayName).toBe("New Name");
-    expect(userProfile.blogUrl).toBe("jaylenhan.tistory.com");
-    expect(userProfile.workspaceName).toBe("AI의 정석");
-    expect(userProfile.avatarInitials).toBe("JH");
-  });
-
-  it("setUserProfile updates multiple fields at once", () => {
-    act(() =>
-      useUIStore.getState().setUserProfile({
-        displayName: "Alice K.",
-        blogUrl: "alice.blog.com",
-        avatarInitials: "AK",
-      }),
-    );
-    const { userProfile } = useUIStore.getState();
-    expect(userProfile.displayName).toBe("Alice K.");
-    expect(userProfile.blogUrl).toBe("alice.blog.com");
-    expect(userProfile.avatarInitials).toBe("AK");
-    expect(userProfile.workspaceName).toBe("AI의 정석");
+  it("discardEditDraft removes only that article's draft", () => {
+    act(() => {
+      useUIStore.getState().setEditDraft(1, "첫 글");
+      useUIStore.getState().setEditDraft(2, "둘째 글");
+      useUIStore.getState().discardEditDraft(1);
+    });
+    expect(useUIStore.getState().editDrafts).toEqual({ 2: "둘째 글" });
   });
 });

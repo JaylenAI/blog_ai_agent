@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
-import { useAppStore } from "../../stores/app-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
+import { useCallback, useMemo } from "react";
 import { api } from "../../api/client";
+import { dataOf } from "../../api/response";
+import { useLoaded } from "../../hooks/use-loaded";
+import { useSourceLabel } from "../../hooks/use-pipeline-guide";
+import { lastEvent } from "../../services/pipeline/run-state";
+import { useArticleStore } from "../../stores/article-store";
+import { useActiveRun } from "../../stores/pipeline-store";
 import type { ReferenceItem } from "../../types/publish";
+import { Badge } from "../common/Badge";
+import { EmptyState } from "../common/EmptyState";
 import { Icons } from "../common/Icons";
+import { LoadedView } from "../common/LoadedView";
 
 function safeHostname(url: string): string {
   try {
@@ -13,108 +20,73 @@ function safeHostname(url: string): string {
   }
 }
 
-export function ReferencesTab() {
-  const selectedArticleId = useAppStore((s) => s.activeArticle?.id);
-  const events = usePipelineStore((s) => s.events);
-  const [references, setReferences] = useState<ReferenceItem[]>([]);
-  const [loading, setLoading] = useState(false);
+function relevanceClass(score: number): string {
+  if (score >= 5) return "r5";
+  return score >= 4 ? "r4" : "r3";
+}
 
-  const sseReferences = (() => {
-    const researchEvent = events.find(
+export function ReferencesTab() {
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const { events } = useActiveRun();
+  // 방금 모은 자료는 서버에 다시 묻지 않고 보여 준다.
+  const live = useMemo(() => {
+    const researched = lastEvent(
+      events,
       (e) => e.event_type === "stage_complete" && e.stage === "researcher",
     );
-    return (researchEvent?.data?.references ?? []) as ReferenceItem[];
-  })();
+    return (researched?.data?.references ?? []) as readonly ReferenceItem[];
+  }, [events]);
 
-  useEffect(() => {
-    if (sseReferences.length > 0) {
-      setReferences(sseReferences);
-      return;
-    }
-    if (!selectedArticleId) return;
+  if (articleId === undefined) return <EmptyState>글을 열면 모은 자료가 보입니다</EmptyState>;
+  if (live.length > 0) return <ReferenceList references={live} />;
+  return <SavedReferences key={articleId} articleId={articleId} />;
+}
 
-    let cancelled = false;
-    setLoading(true);
-    api.articles
-      .getReferences(selectedArticleId)
-      .then((res) => {
-        if (!cancelled && res.data) setReferences(res.data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedArticleId, sseReferences.length]);
+function SavedReferences({ articleId }: { articleId: number }) {
+  const load = useCallback(() => dataOf(api.articles.getReferences(articleId)), [articleId]);
+  return (
+    <LoadedView loaded={useLoaded(load)} what="모은 자료를">
+      {(references) =>
+        references.length === 0 ? (
+          <EmptyState>아직 모은 자료가 없습니다</EmptyState>
+        ) : (
+          <ReferenceList references={references} />
+        )
+      }
+    </LoadedView>
+  );
+}
 
-  if (loading) {
-    return <div className="empty">자료 로딩 중...</div>;
-  }
-
-  if (references.length === 0) {
-    return (
-      <div className="empty">
-        파이프라인 실행 후 자료가 표시됩니다
-      </div>
-    );
-  }
-
-  const getRelevanceClass = (score: number) => {
-    const r = Math.round(score * 5);
-    if (r >= 5) return "r5";
-    if (r >= 4) return "r4";
-    return "r3";
-  };
-
+function ReferenceList({ references }: { references: readonly ReferenceItem[] }) {
+  const sourceLabel = useSourceLabel();
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          marginBottom: 10,
-          fontSize: 12,
-          color: "var(--text-muted)",
-        }}
-      >
-        <span>
-          총{" "}
-          <strong style={{ color: "var(--text)" }}>
-            {references.length}건
-          </strong>{" "}
-          확보 · 최소 기준 8건 충족
-        </span>
-      </div>
-      {references.map((r, i) => (
-        <a
-          key={i}
-          className="ref-row"
-          href={r.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            textDecoration: "none",
-            color: "inherit",
-            display: "flex",
-          }}
-        >
-          <div
-            className={`ref-rel ${getRelevanceClass(r.relevance_score)}`}
+      <p className="ref-summary">
+        모은 자료 <strong>{references.length}건</strong>
+      </p>
+      {references.map((reference) => {
+        const score = Math.round(reference.relevance_score * 5);
+        const source = sourceLabel(reference.source_type);
+        return (
+          <a
+            key={reference.url}
+            className="ref-row"
+            href={reference.url}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            {Math.round(r.relevance_score * 5)}
-          </div>
-          <div className="ref-body">
-            <div className="ref-title">{r.title}</div>
-            <div className="ref-source">
-              <span className="ref-type">{r.source_type}</span>
-              <span>{safeHostname(r.url)}</span>
-              <Icons.ExternalLink s={10} />
+            <div className={`ref-rel ${relevanceClass(score)}`}>{score}</div>
+            <div className="ref-body">
+              <div className="ref-title">{reference.title}</div>
+              <div className="ref-source">
+                {source && <Badge>{source}</Badge>}
+                <span>{safeHostname(reference.url)}</span>
+                <Icons.ExternalLink s={10} />
+              </div>
             </div>
-          </div>
-        </a>
-      ))}
+          </a>
+        );
+      })}
     </div>
   );
 }

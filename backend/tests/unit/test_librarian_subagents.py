@@ -1,5 +1,7 @@
 from unittest.mock import AsyncMock
 
+import pytest
+
 from app.pipeline.subagents.base import LibrarianSubagent, Reference
 from app.pipeline.subagents.librarian_blog_en import BlogEnLibrarian
 from app.pipeline.subagents.librarian_blog_kr import BlogKrLibrarian
@@ -116,20 +118,12 @@ async def test_search_skips_incomplete_references() -> None:
     assert refs[0].url == "https://example.com/valid"
 
 
-async def test_search_returns_empty_on_runtime_error() -> None:
-    lib = OfficialLibrarian(_make_claude(error=RuntimeError("CLI not found")))
+@pytest.mark.parametrize("error", [RuntimeError("CLI not found"), ValueError("형식 오류")])
+async def test_failure_is_not_reported_as_zero_results(error: Exception) -> None:
+    lib = OfficialLibrarian(_make_claude(error=error))
 
-    refs = await lib.search("테스트", ["query"])
-
-    assert refs == []
-
-
-async def test_search_returns_empty_on_value_error() -> None:
-    lib = OfficialLibrarian(_make_claude(error=ValueError("No valid JSON")))
-
-    refs = await lib.search("테스트", ["query"])
-
-    assert refs == []
+    with pytest.raises(type(error)):
+        await lib.search("테스트", ["query"])
 
 
 async def test_search_empty_references_array() -> None:

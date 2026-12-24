@@ -5,7 +5,7 @@ import {
   PipelineRunSchema,
   ValidationItemSchema,
   ValidationSummarySchema,
-  ValidationResultSchema,
+  ValidationReportSchema,
   BlogFormatSchema,
   FormatSuggestionSchema,
   PublishKitSchema,
@@ -29,6 +29,9 @@ describe("ArticleSchema", () => {
     reference_count: 0,
     section_count: 0,
     thumbnail_path: "",
+    published_at: null,
+    published_url: "",
+    scheduled_at: null,
     created_at: "2026-01-01",
     updated_at: "2026-01-01",
   };
@@ -77,56 +80,53 @@ describe("ArticleListSchema", () => {
           reference_count: 0,
           section_count: 0,
           thumbnail_path: "",
+          published_at: null,
+          published_url: "",
+          scheduled_at: null,
           created_at: "",
           updated_at: "",
+          excerpt: "본문에서 찾은 문장",
         },
       ],
       total: 1,
       page: 1,
       limit: 20,
+      indexing: false,
     };
-    expect(ArticleListSchema.parse(data).items).toHaveLength(1);
+    expect(ArticleListSchema.parse(data)).toEqual(data);
   });
 });
 
 describe("PipelineRunSchema", () => {
-  it("accepts valid run", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "running",
-      started_at: "2026-01-01T00:00:00",
-      completed_at: null,
-    };
-    expect(PipelineRunSchema.parse(run).id).toBe(1);
+  const run = {
+    id: 1,
+    article_id: 2,
+    kind: "article",
+    current_stage: "researcher",
+    status: "running",
+    started_at: "2026-01-01T00:00:00",
+    completed_at: null,
+    stage_durations: { router: 12.5 },
+  };
+
+  it("서버가 보내는 상태를 모두 받는다", () => {
+    for (const status of ["pending", "running", "paused", "completed", "failed", "cancelled", "interrupted"]) {
+      expect(PipelineRunSchema.parse({ ...run, status }).status).toBe(status);
+    }
+    expect(PipelineRunSchema.safeParse({ ...run, status: "unknown" }).success).toBe(false);
   });
 
-  it("accepts nullable completed_at", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "running",
-      started_at: "2026-01-01",
-      completed_at: "2026-01-01T01:00:00",
-    };
-    expect(PipelineRunSchema.parse(run).completed_at).toBe(
-      "2026-01-01T01:00:00",
-    );
+  it("아직 차례를 기다리는 실행은 시작 시각이 없다", () => {
+    expect(PipelineRunSchema.parse({ ...run, status: "pending", started_at: null }).started_at).toBeNull();
   });
 
-  it("accepts optional error_message", () => {
-    const run = {
-      id: 1,
-      article_id: 2,
-      current_stage: "researcher",
-      status: "failed",
-      error_message: "timeout",
-      started_at: "2026-01-01",
-      completed_at: null,
-    };
-    expect(PipelineRunSchema.parse(run).error_message).toBe("timeout");
+  it("끝난 시각과 실패 이유를 그대로 둔다", () => {
+    const failed = { ...run, completed_at: "2026-01-01T01:00:00", error_message: "timeout" };
+    expect(PipelineRunSchema.parse(failed)).toMatchObject(failed);
+  });
+
+  it("글 작성인지 재검증인지 알 수 없으면 받지 않는다", () => {
+    expect(PipelineRunSchema.safeParse({ ...run, kind: undefined }).success).toBe(false);
   });
 });
 
@@ -138,6 +138,7 @@ describe("ValidationSchemas", () => {
       passed: true,
       score: 0.95,
       message: "통과",
+      sections: [],
     };
     expect(ValidationItemSchema.parse(item).passed).toBe(true);
   });
@@ -177,6 +178,7 @@ describe("ValidationSchemas", () => {
           passed: true,
           score: 1,
           message: "OK",
+          sections: [3],
         },
       ],
       summary: {
@@ -186,8 +188,22 @@ describe("ValidationSchemas", () => {
         score: 1,
         by_category: { seo: { total: 1, passed: 1 } },
       },
+      rewrite: {
+        attempts: 1,
+        score_before: 0.8,
+        score_after: 0.96,
+        sections: [2],
+        kept_reason: "",
+      },
+      revision: { request: "예시를 더", sections: [2], figures: 1, kept_reason: "" },
+      outdated: false,
     };
-    expect(ValidationResultSchema.parse(result).validations).toHaveLength(1);
+    const report = ValidationReportSchema.parse(result);
+    expect(report.validations).toHaveLength(1);
+    expect(report.rewrite?.sections).toEqual([2]);
+    const untouched = ValidationReportSchema.parse({ ...result, rewrite: null, revision: null });
+    expect(untouched.rewrite).toBeNull();
+    expect(untouched.revision).toBeNull();
   });
 });
 
@@ -199,14 +215,16 @@ describe("BlogFormatSchema", () => {
       name_en: "Concept",
       description: "개념 해설",
       icon: "📚",
-      section_count_min: 7,
-      section_count_max: 9,
-      char_count_standard: [6000, 8000] as [number, number],
+      example_topic: "RAG 완벽 가이드",
+      plans: {
+        standard: { chars: [6000, 8000], sections: { min: 7, max: 9 } },
+        long: { chars: [10000, 13000], sections: { min: 9, max: 11 } },
+      },
     };
     expect(BlogFormatSchema.parse(format).id).toBe("concept");
   });
 
-  it("rejects invalid char_count_standard (not tuple)", () => {
+  it("rejects a format without a long plan", () => {
     expect(() =>
       BlogFormatSchema.parse({
         id: "x",
@@ -214,9 +232,8 @@ describe("BlogFormatSchema", () => {
         name_en: "x",
         description: "",
         icon: "",
-        section_count_min: 1,
-        section_count_max: 2,
-        char_count_standard: [1000],
+        example_topic: "",
+        plans: { standard: { chars: [1000, 2000], sections: { min: 1, max: 2 } } },
       }),
     ).toThrow();
   });
@@ -242,30 +259,36 @@ describe("PublishKitSchema", () => {
       category: "AI",
       tags: ["tag1"],
       markdown: "# content",
-      html: "<h1>content</h1>",
-      images: [{ name: "thumb.png", url: "/img/thumb.png" }],
-      diagrams: [{ name: "flow.mmd", content: "graph TD" }],
+      images: [{ name: "a.svg", url: "/img/a.svg", drawing_key: "k1", drawing_url: null }],
+      diagrams: [
+        { name: "다이어그램 1", content: "graph TD", drawing_key: "k2", drawing_url: "/d/k2" },
+      ],
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200, padding: 32, max_scale: 1.6 },
       references: [{ url: "https://example.com", title: "참고", summary: "요약", relevance_score: 0.9, source_type: "web" }],
       thumbnail_url: "/api/v1/articles/1/images/thumbnail.png",
       word_count: 5000,
       status: "ready",
+      published_url: "",
+      published_at: null,
     };
     expect(PublishKitSchema.parse(kit).word_count).toBe(5000);
   });
 
-  it("accepts null markdown and html", () => {
+  it("accepts null markdown", () => {
     const kit = {
       title: "",
       category: "",
       tags: [],
       markdown: null,
-      html: null,
       images: [],
       diagrams: [],
+      drawing_style: { theme: "dark", background: "#1a1a2e", width: 1200, padding: 32, max_scale: 1.6 },
       references: [],
       thumbnail_url: null,
       word_count: 0,
       status: "draft",
+      published_url: "",
+      published_at: null,
     };
     expect(PublishKitSchema.parse(kit).markdown).toBeNull();
   });
@@ -285,10 +308,10 @@ describe("ObsidianSettingsSchema", () => {
 describe("GeneralSettingsSchema", () => {
   it("accepts valid settings", () => {
     const s = {
-      tistory_blog_url: "https://jaylenhan.tistory.com",
       stage_timeout: 600,
       image_generation_enabled: true,
       max_images_per_article: 10,
+      max_rewrites: 2,
       log_level: "INFO",
     };
     expect(GeneralSettingsSchema.parse(s).stage_timeout).toBe(600);

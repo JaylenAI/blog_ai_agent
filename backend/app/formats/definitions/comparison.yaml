@@ -3,6 +3,7 @@ name: 비교 분석형
 name_en: Comparison Analysis
 description: 두 가지 이상의 기술/도구를 객관적으로 비교 분석하는 형식
 icon: "⚖️"
+example_topic: "Claude Code와 Cursor 비교"
 
 structure:
   intro_style: "~를 선택해야 하는 상황에서 어떤 기준으로 골라야 할까? → 비교 대상과 기준 제시"

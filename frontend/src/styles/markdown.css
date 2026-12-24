@@ -1,32 +1,17 @@
-@import "highlight.js/styles/github.css" layer(hljs-light);
-@import "highlight.js/styles/github-dark.css" layer(hljs-dark);
-
-@layer hljs-light {
-  .markdown-body pre code.hljs {
-    background: var(--bg-sub);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  @layer hljs-dark {
-    .markdown-body pre code.hljs {
-      background: var(--bg-sub);
-    }
-  }
-}
-
 .markdown-body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: clamp(15px, 1.5cqi, 17px);
+  overflow-wrap: break-word;
   line-height: 1.8;
   color: var(--text);
 }
+
+.markdown-body > :first-child { margin-top: 0; }
 
 .markdown-body h1,
 .markdown-body h2,
 .markdown-body h3,
 .markdown-body h4 {
-  font-family: var(--font-serif);
   font-weight: 600;
   margin-top: 1.5em;
   margin-bottom: 0.5em;
@@ -42,12 +27,13 @@
   font-size: 1.4rem;
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.25em;
+  scroll-margin-top: 16px;
 }
 .markdown-body h3 {
   font-size: 1.15rem;
 }
 .markdown-body h4 {
-  font-size: 1rem;
+  font-size: var(--fs-xl);
 }
 
 .markdown-body p {
@@ -72,7 +58,7 @@
   display: block;
   padding: 1em;
   background: var(--bg-sub);
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   line-height: 1.6;
 }
 
@@ -92,7 +78,7 @@
   width: 100%;
   border-collapse: collapse;
   margin: 1em 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-md);
 }
 
 .markdown-body th,
@@ -140,3 +126,39 @@
 .markdown-body strong {
   font-weight: 600;
 }
+
+.markdown-body .md-image { height: auto; margin: 1rem 0; }
+.markdown-body .md-table { overflow-x: auto; }
+.markdown-body .md-diagram {
+  display: flex; justify-content: center; margin: 1.5rem 0; overflow: auto;
+}
+
+/* 불러오지 못한 그림과 다이어그램 */
+.markdown-body .md-missing {
+  display: block; margin: 1rem 0; padding: 14px 16px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  color: var(--text-muted); font-size: var(--fs-md); line-height: 1.5;
+}
+.markdown-body .md-diagram-failed {
+  margin: 1.5rem 0; padding: 12px 16px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius);
+  color: var(--text-muted); font-family: var(--font-sans); font-size: var(--fs-md);
+  white-space: normal;
+}
+.markdown-body .md-diagram-failed pre {
+  margin: 8px 0; padding: 10px; background: var(--bg-sub);
+  font-size: var(--fs-sm); line-height: 1.6; white-space: pre-wrap;
+}
+.markdown-body .md-diagram-failed summary { cursor: pointer; }
+
+/* 코드 색. 이름은 highlight.js 가 붙인다. */
+.hljs { color: var(--text-soft); }
+:is(.hljs-comment, .hljs-quote, .hljs-meta) { color: var(--text-faint); }
+:is(.hljs-comment, .hljs-quote) { font-style: italic; }
+:is(.hljs-keyword, .hljs-selector-tag, .hljs-type, .hljs-template-tag, .hljs-doctag) { color: var(--code-keyword); }
+:is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-selector-attr) { color: var(--code-string); }
+:is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-variable, .hljs-template-variable) { color: var(--code-number); }
+:is(.hljs-title, .hljs-name, .hljs-attr, .hljs-attribute, .hljs-built_in, .hljs-section, .hljs-selector-class, .hljs-selector-id, .hljs-property, .hljs-link) { color: var(--code-name); }
+.hljs-deletion { color: var(--danger); }
+.hljs-strong { font-weight: 600; }
+.hljs-emphasis { font-style: italic; }

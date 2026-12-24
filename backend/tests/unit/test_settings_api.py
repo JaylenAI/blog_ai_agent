@@ -1,426 +1,240 @@
 import json
-from unittest.mock import AsyncMock, MagicMock, patch
+import logging
+from collections.abc import Iterator
+from pathlib import Path
 
+import pytest
 from httpx import AsyncClient
 
-from app.dependencies import get_article_service, get_file_manager
+from app.config import settings
+from app.dependencies import get_file_manager
+from app.services.legacy_files import adopt_legacy_settings
+from app.services.user_settings import SETTINGS_FILE, UserSettings
+from app.utils.file_manager import FileManager
 
-# --- _load_user_settings / _save_user_settings (unit) ---
-
-
-def test_load_user_settings_file_exists() -> None:
-    from app.api.v1.settings import _load_user_settings
-
-    data = {"obsidian": {"vault_path": "/test"}}
-    with patch("app.api.v1.settings.SETTINGS_FILE") as mock_file:
-        mock_file.exists.return_value = True
-        mock_file.read_text.return_value = json.dumps(data)
-        result = _load_user_settings()
-
-    assert result == data
+GENERAL = {
+    "stage_timeout": 900,
+    "image_generation_enabled": False,
+    "max_images_per_article": 2,
+    "max_rewrites": 1,
+    "log_level": "WARNING",
+}
 
 
-def test_load_user_settings_no_file() -> None:
-    from app.api.v1.settings import _load_user_settings
-
-    with patch("app.api.v1.settings.SETTINGS_FILE") as mock_file:
-        mock_file.exists.return_value = False
-        result = _load_user_settings()
-
-    assert result == {}
+@pytest.fixture(autouse=True)
+def keep_log_level() -> Iterator[None]:
+    before = logging.getLogger().level
+    yield
+    logging.getLogger().setLevel(before)
 
 
-def test_save_user_settings() -> None:
-    from app.api.v1.settings import _save_user_settings
-
-    data = {"general": {"log_level": "DEBUG"}}
-    with patch("app.api.v1.settings.SETTINGS_FILE") as mock_file:
-        mock_parent = MagicMock()
-        mock_file.parent = mock_parent
-        _save_user_settings(data)
-
-    mock_parent.mkdir.assert_called_once_with(parents=True, exist_ok=True)
-    mock_file.write_text.assert_called_once()
-    written = mock_file.write_text.call_args[0][0]
-    assert json.loads(written) == data
+def _write(data_dir: Path, data: object) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    text = data if isinstance(data, str) else json.dumps(data)
+    (data_dir / SETTINGS_FILE).write_text(text, encoding="utf-8")
 
 
 # --- style-guide ---
 
 
-async def test_get_style_guide_exists(client: AsyncClient) -> None:
-    fake_content = "# Blog Style Guide\n\nrules here"
-    with patch("app.api.v1.settings.STYLE_GUIDE_PATH") as mock_path:
-        mock_path.exists.return_value = True
-        mock_path.read_text.return_value = fake_content
-        response = await client.get("/api/v1/settings/style-guide")
+async def test_get_style_guide(
+    client: AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    guide = tmp_path / "blog-style.md"
+    monkeypatch.setattr(settings, "style_guide_path", guide)
+    missing = await client.get("/api/v1/settings/style-guide")
+    assert missing.status_code == 404
+    assert "스타일 가이드 파일이 없습니다" in missing.json()["error"]
 
-    assert response.status_code == 200
-    assert response.text == fake_content
-
-
-async def test_get_style_guide_not_found(client: AsyncClient) -> None:
-    with patch("app.api.v1.settings.STYLE_GUIDE_PATH") as mock_path:
-        mock_path.exists.return_value = False
-        response = await client.get("/api/v1/settings/style-guide")
-
-    assert response.status_code == 200
-    assert "찾을 수 없습니다" in response.text
+    guide.write_text("# Blog Style Guide", encoding="utf-8")
+    assert (await client.get("/api/v1/settings/style-guide")).text == "# Blog Style Guide"
 
 
-# --- obsidian ---
+# --- 저장과 읽기 ---
 
 
-async def test_get_obsidian_settings_default(client: AsyncClient) -> None:
-    with patch("app.api.v1.settings._load_user_settings", return_value={}):
-        response = await client.get("/api/v1/settings/obsidian")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    data = body["data"]
-    assert "vault_path" in data
-    assert data["frontmatter_tags"] == ["blog/published"]
-    assert data["auto_save"] is False
-
-
-async def test_get_obsidian_settings_with_saved(client: AsyncClient) -> None:
-    saved = {
-        "obsidian": {
-            "vault_path": "/my/vault",
-            "frontmatter_tags": ["custom/tag"],
-            "auto_save": True,
-        }
-    }
-    with patch("app.api.v1.settings._load_user_settings", return_value=saved):
-        response = await client.get("/api/v1/settings/obsidian")
-
-    body = response.json()
-    assert body["data"]["vault_path"] == "/my/vault"
-    assert body["data"]["frontmatter_tags"] == ["custom/tag"]
-    assert body["data"]["auto_save"] is True
-
-
-async def test_update_obsidian_settings(client: AsyncClient) -> None:
-    with (
-        patch("app.api.v1.settings._load_user_settings", return_value={}),
-        patch("app.api.v1.settings._save_user_settings") as mock_save,
-    ):
-        response = await client.put(
-            "/api/v1/settings/obsidian",
-            json={
-                "vault_path": "/new/vault",
-                "frontmatter_tags": ["blog/draft"],
-                "auto_save": True,
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        (
+            "profile",
+            {
+                "author": "글쓴이",
+                "blog_name": "내 블로그",
+                "blog_url": "https://my.tistory.com",
+                "avatar_initials": "MB",
             },
-        )
+        ),
+        (
+            "obsidian",
+            {"vault_path": "/my/vault", "frontmatter_tags": ["blog/draft"], "auto_save": False},
+        ),
+        ("general", GENERAL),
+    ],
+)
+async def test_saved_settings_are_read_back(client: AsyncClient, name: str, value: dict) -> None:
+    saved = await client.put(f"/api/v1/settings/{name}", json=value)
+    assert saved.status_code == 200
+    assert saved.json()["data"] == value
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    assert body["data"]["vault_path"] == "/new/vault"
-    mock_save.assert_called_once()
-    saved_data = mock_save.call_args[0][0]
-    assert saved_data["obsidian"]["vault_path"] == "/new/vault"
-
-
-# --- general ---
-
-
-async def test_get_general_settings_default(client: AsyncClient) -> None:
-    with patch("app.api.v1.settings._load_user_settings", return_value={}):
-        response = await client.get("/api/v1/settings/general")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    data = body["data"]
-    assert "tistory_blog_url" in data
-    assert "stage_timeout" in data
-    assert "image_generation_enabled" in data
-    assert "max_images_per_article" in data
-    assert "log_level" in data
+    response = await client.get(f"/api/v1/settings/{name}")
+    assert response.json()["data"] == value
 
 
-async def test_get_general_settings_with_saved(client: AsyncClient) -> None:
-    saved = {
-        "general": {
-            "tistory_blog_url": "https://myblog.tistory.com",
-            "stage_timeout": 300,
-            "image_generation_enabled": False,
-            "max_images_per_article": 2,
-            "log_level": "DEBUG",
-        }
+async def test_saving_one_section_keeps_the_others(client: AsyncClient) -> None:
+    await client.put("/api/v1/settings/obsidian", json={"vault_path": "/my/vault"})
+    await client.put("/api/v1/settings/general", json=GENERAL)
+    assert UserSettings().obsidian.vault_path == "/my/vault"
+
+
+async def test_defaults_come_from_the_environment(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "blog_author", "환경 글쓴이")
+    monkeypatch.setattr(settings, "obsidian_vault_path", "/env/vault")
+    monkeypatch.setattr(settings, "stage_timeout", 700)
+    profile = (await client.get("/api/v1/settings/profile")).json()["data"]
+    obsidian = (await client.get("/api/v1/settings/obsidian")).json()["data"]
+    general = (await client.get("/api/v1/settings/general")).json()["data"]
+    assert profile["author"] == "환경 글쓴이"
+    assert obsidian == {
+        "vault_path": "/env/vault",
+        "frontmatter_tags": ["blog/published"],
+        "auto_save": True,
     }
-    with patch("app.api.v1.settings._load_user_settings", return_value=saved):
-        response = await client.get("/api/v1/settings/general")
-
-    body = response.json()
-    assert body["data"]["tistory_blog_url"] == "https://myblog.tistory.com"
-    assert body["data"]["stage_timeout"] == 300
-    assert body["data"]["image_generation_enabled"] is False
-    assert body["data"]["max_images_per_article"] == 2
-    assert body["data"]["log_level"] == "DEBUG"
+    assert general["stage_timeout"] == 700
 
 
-async def test_update_general_settings(client: AsyncClient) -> None:
-    with (
-        patch("app.api.v1.settings._load_user_settings", return_value={}),
-        patch("app.api.v1.settings._save_user_settings") as mock_save,
-    ):
-        response = await client.put(
-            "/api/v1/settings/general",
-            json={
-                "tistory_blog_url": "https://updated.tistory.com",
-                "stage_timeout": 900,
-                "image_generation_enabled": True,
-                "max_images_per_article": 6,
-                "log_level": "WARNING",
-            },
-        )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    assert body["data"]["tistory_blog_url"] == "https://updated.tistory.com"
-    mock_save.assert_called_once()
-    saved_data = mock_save.call_args[0][0]
-    assert saved_data["general"]["log_level"] == "WARNING"
+async def test_blog_url_without_scheme_gets_https(client: AsyncClient) -> None:
+    body = {"author": "글쓴이", "blog_name": "블로그", "blog_url": " my.tistory.com/ "}
+    response = await client.put("/api/v1/settings/profile", json=body)
+    assert response.json()["data"]["blog_url"] == "https://my.tistory.com"
 
 
-# --- batch-update ---
+async def test_log_level_applies_at_once(client: AsyncClient) -> None:
+    await client.put("/api/v1/settings/general", json=GENERAL)
+    assert logging.getLogger().level == logging.WARNING
 
 
-async def test_batch_update_all_fields(client: AsyncClient) -> None:
-    """category + status + tags 모두 업데이트"""
-    mock_article = MagicMock()
-    mock_article.slug = "test-slug"
+async def test_out_of_range_value_is_refused_with_a_reason(client: AsyncClient) -> None:
+    body = {**GENERAL, "max_images_per_article": 99, "log_level": "LOUD"}
+    response = await client.put("/api/v1/settings/general", json=body)
+    assert response.status_code == 422
+    assert response.json() == {
+        "success": False,
+        "data": None,
+        "error": "글당 최대 이미지 수: 10 이하여야 합니다 · 로그 레벨: 쓸 수 없는 값입니다",
+    }
 
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-    mock_service.update = AsyncMock(return_value=mock_article)
 
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = {"seo_keywords": []}
-    mock_fm.write_json = MagicMock()
+# --- 저장 파일이 온전하지 않을 때 ---
 
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-    app.dependency_overrides[get_file_manager] = lambda: mock_fm
+
+async def test_only_the_bad_value_falls_back(isolated_data_dir: Path) -> None:
+    _write(isolated_data_dir, {"general": {**GENERAL, "stage_timeout": 5}})
+    general = UserSettings().general
+    assert general.stage_timeout == settings.stage_timeout
+    assert general.max_images_per_article == 2
+
+
+async def test_broken_file_is_reported_and_kept(
+    client: AsyncClient, isolated_data_dir: Path
+) -> None:
+    _write(isolated_data_dir, '{"general": ')
+    read = await client.get("/api/v1/settings/general")
+    assert read.status_code == 400
+    assert "설정 파일을 읽지 못했습니다" in read.json()["error"]
+
+    write = await client.put("/api/v1/settings/general", json=GENERAL)
+    assert write.status_code == 400
+    assert (isolated_data_dir / SETTINGS_FILE).read_text(encoding="utf-8") == '{"general": '
+
+
+# --- 0.1 이 남긴 파일 ---
+
+
+def test_blog_url_moves_from_general_to_profile(isolated_data_dir: Path) -> None:
+    _write(
+        isolated_data_dir,
+        {"general": {**GENERAL, "tistory_blog_url": "https://old.tistory.com"}},
+    )
+    assert UserSettings().profile.blog_url == "https://old.tistory.com"
+    assert UserSettings().general.max_images_per_article == 2
+
+
+def test_legacy_file_is_copied_once(tmp_path: Path, isolated_data_dir: Path) -> None:
+    legacy = tmp_path / "legacy"
+    _write(legacy, {"obsidian": {"vault_path": "/old/vault"}})
+    adopt_legacy_settings(legacy)
+    assert UserSettings().obsidian.vault_path == "/old/vault"
+    assert (legacy / SETTINGS_FILE).exists()
+
+    _write(legacy, {"obsidian": {"vault_path": "/changed"}})
+    adopt_legacy_settings(legacy)
+    assert UserSettings().obsidian.vault_path == "/old/vault"
+
+
+# --- 일괄 편집 ---
+
+
+@pytest.fixture
+def files(client: AsyncClient, tmp_path: Path) -> FileManager:
+    manager = FileManager(tmp_path / "articles")
+    client._transport.app.dependency_overrides[get_file_manager] = lambda: manager
+    return manager
+
+
+async def _create(client: AsyncClient, topic: str) -> dict:
+    return (await client.post("/api/v1/articles", json={"topic": topic})).json()["data"]
+
+
+async def test_batch_update_changes_the_articles_and_the_publish_tags(
+    client: AsyncClient, files: FileManager
+) -> None:
+    articles = [await _create(client, topic) for topic in ("첫 글", "둘째 글")]
+    files.write_json(articles[0]["slug"], "meta.json", {"title": "제목", "seo_keywords": ["old"]})
 
     response = await client.post(
         "/api/v1/settings/batch-update",
         json={
-            "article_ids": [1],
+            "article_ids": [articles[0]["id"], articles[1]["id"], 9999],
             "category": "AI/ML",
             "tags": ["python", "ai"],
-            "status": "review",
+            "status": "ready",
         },
     )
+    assert response.json()["data"] == {
+        "updated": 2,
+        "not_found": [9999],
+        "being_written": [],
+    }
 
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    assert body["data"]["updated"] == 1
-    mock_service.update.assert_awaited_once()
-    mock_fm.write_json.assert_called_once()
+    for article in articles:
+        saved = (await client.get(f"/api/v1/articles/{article['id']}")).json()["data"]
+        assert saved["category"] == "AI/ML"
+        assert saved["status"] == "ready"
+        assert saved["tags"] == ["python", "ai"]
+    changed = {"category": "AI/ML", "seo_keywords": ["python", "ai"]}
+    assert files.read_object(articles[0]["slug"], "meta.json") == {"title": "제목", **changed}
+    assert files.read_object(articles[1]["slug"], "meta.json") == changed
 
-    app.dependency_overrides.pop(get_article_service, None)
-    app.dependency_overrides.pop(get_file_manager, None)
 
-
-async def test_batch_update_skips_missing_articles(client: AsyncClient) -> None:
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=None)
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-
-    response = await client.post(
+async def test_batch_update_keeps_fields_that_were_not_sent(
+    client: AsyncClient, files: FileManager
+) -> None:
+    article = await _create(client, "그대로 둘 글")
+    await client.patch(f"/api/v1/articles/{article['id']}", json={"tags": ["keep"]})
+    await client.post(
         "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [9999],
-            "category": "Unknown",
-        },
+        json={"article_ids": [article["id"]], "category": "DevOps"},
     )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["data"]["updated"] == 0
-
-    app.dependency_overrides.pop(get_article_service, None)
+    saved = (await client.get(f"/api/v1/articles/{article['id']}")).json()["data"]
+    assert (saved["category"], saved["tags"], saved["status"]) == ("DevOps", ["keep"], "draft")
 
 
-async def test_batch_update_with_tags_only(client: AsyncClient) -> None:
-    mock_article = MagicMock()
-    mock_article.slug = "tags-slug"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = {"seo_keywords": ["old"]}
-    mock_fm.write_json = MagicMock()
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-    app.dependency_overrides[get_file_manager] = lambda: mock_fm
-
+async def test_batch_update_refuses_an_unknown_status(client: AsyncClient) -> None:
     response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [1],
-            "tags": ["new-tag"],
-        },
+        "/api/v1/settings/batch-update", json={"article_ids": [1], "status": "nope"}
     )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 1
-    mock_service.update.assert_not_awaited()
-    mock_fm.write_json.assert_called_once()
-
-    app.dependency_overrides.pop(get_article_service, None)
-    app.dependency_overrides.pop(get_file_manager, None)
-
-
-async def test_batch_update_tags_skips_non_dict_meta(client: AsyncClient) -> None:
-    mock_article = MagicMock()
-    mock_article.slug = "non-dict"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = None
-    mock_fm.write_json = MagicMock()
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-    app.dependency_overrides[get_file_manager] = lambda: mock_fm
-
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [1],
-            "tags": ["some-tag"],
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 1
-    mock_fm.write_json.assert_not_called()
-
-    app.dependency_overrides.pop(get_article_service, None)
-    app.dependency_overrides.pop(get_file_manager, None)
-
-
-async def test_batch_update_category_only(client: AsyncClient) -> None:
-    mock_article = MagicMock()
-    mock_article.slug = "cat-only"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-    mock_service.update = AsyncMock(return_value=mock_article)
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [1],
-            "category": "DevOps",
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 1
-    mock_service.update.assert_awaited_once()
-
-    app.dependency_overrides.pop(get_article_service, None)
-
-
-async def test_batch_update_status_only(client: AsyncClient) -> None:
-    mock_article = MagicMock()
-    mock_article.slug = "status-only"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-    mock_service.update = AsyncMock(return_value=mock_article)
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [1],
-            "status": "review",
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 1
-    mock_service.update.assert_awaited_once()
-
-    app.dependency_overrides.pop(get_article_service, None)
-
-
-async def test_batch_update_multiple_articles(client: AsyncClient) -> None:
-    mock_article = MagicMock()
-    mock_article.slug = "multi"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-    mock_service.update = AsyncMock(return_value=mock_article)
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={
-            "article_ids": [1, 2, 3],
-            "status": "review",
-        },
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 3
-    assert mock_service.get_by_id.await_count == 3
-
-    app.dependency_overrides.pop(get_article_service, None)
-
-
-async def test_batch_update_no_update_data(client: AsyncClient) -> None:
-    """category, status, tags 모두 None인 경우"""
-    mock_article = MagicMock()
-    mock_article.slug = "no-update"
-
-    mock_service = AsyncMock()
-    mock_service.get_by_id = AsyncMock(return_value=mock_article)
-    mock_service.update = AsyncMock()
-
-    app = client._transport.app
-    app.dependency_overrides[get_article_service] = lambda: mock_service
-
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={"article_ids": [1]},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 1
-    mock_service.update.assert_not_awaited()
-
-    app.dependency_overrides.pop(get_article_service, None)
-
-
-async def test_batch_update_empty_ids(client: AsyncClient) -> None:
-    response = await client.post(
-        "/api/v1/settings/batch-update",
-        json={"article_ids": [], "category": "Test"},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["data"]["updated"] == 0
+    assert response.status_code == 422
+    assert response.json()["error"] == "상태: 쓸 수 없는 값입니다"

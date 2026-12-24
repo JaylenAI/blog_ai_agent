@@ -1,414 +1,222 @@
-import asyncio
-import json
+from collections.abc import AsyncGenerator
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-from sse_starlette.sse import EventSourceResponse
+from fastapi import APIRouter, Depends, Header, Query
+from sse_starlette import EventSourceResponse, ServerSentEvent
 
-from app.db.session import async_session_factory
-from app.dependencies import create_pipeline_service, get_pipeline_service
-from app.schemas.common import ApiResponse
+from app.config import settings
+from app.dependencies import get_pipeline_service, get_run_manager, get_start_limiter
+from app.exceptions import ConflictError
+from app.models.pipeline_run import PipelineRun
+from app.schemas.common import ApiResponse, Page
 from app.schemas.pipeline import (
+    CancelledRun,
+    PipelineEventResponse,
+    PipelineGuide,
+    PipelineRunListItem,
+    PipelineRunLog,
+    PipelineRunQuery,
     PipelineRunResponse,
+    PipelineRunResult,
     PipelineStartRequest,
-    ValidationResponse,
-    ValidationSummary,
+    ReviseRequest,
+    ValidateOnlyRequest,
 )
+from app.schemas.validation import ValidationReport
+from app.services.pipeline_guide import pipeline_guide
 from app.services.pipeline_service import PipelineService
-from app.utils.logger import get_logger
-
-logger = get_logger(__name__)
+from app.services.run_manager import RunManager
+from app.services.start_limiter import StartLimiter
 
 router = APIRouter()
 
-_SUCCESS_EVENT_TYPES = {"pipeline_complete", "gate_pending"}
+Service = Annotated[PipelineService, Depends(get_pipeline_service)]
+Runs = Annotated[RunManager, Depends(get_run_manager)]
 
-_background_tasks: set[asyncio.Task] = set()
-_active_run_ids: set[int] = set()
-
-
-def _event_to_dict(event) -> dict:
-    return {
-        "event_type": event.event_type,
-        "stage": event.stage,
-        "message": event.message,
-        "data": event.data,
-    }
+_SUCCESS_EVENTS = {"pipeline_complete", "gate_pending"}
 
 
-def _collect_result(
-    events: list[dict], *, run_id: int | None = None
-) -> ApiResponse[dict]:
-    last = events[-1] if events else {}
-    success = last.get("event_type") in _SUCCESS_EVENT_TYPES
-    data: dict = {"events": events}
-    if run_id is not None:
-        data["run_id"] = run_id
-    return ApiResponse(
-        success=success,
-        data=data,
-        error=last.get("message") if not success else None,
-    )
+async def _stream(runs: RunManager, run_id: int, after: int) -> AsyncGenerator[ServerSentEvent]:
+    async for event in runs.follow(run_id, after=after):
+        yield ServerSentEvent(
+            id=str(event.id),
+            event=event.event_type,
+            data=PipelineEventResponse.model_validate(event).model_dump_json(),
+        )
+
+
+class Launcher:
+    """실행을 시작하는 요청이 모두 지나는 곳. 너무 잦으면 여기까지 오지 못한다."""
+
+    def __init__(
+        self,
+        runs: Runs,
+        limiter: Annotated[StartLimiter, Depends(get_start_limiter)],
+    ) -> None:
+        self._runs = runs
+        self._limiter = limiter
+
+    async def _launch(self, run: PipelineRun) -> int:
+        """실행을 시작하고, 이번에 생길 이벤트 바로 앞의 순번을 돌려준다."""
+        after = await self._runs.last_event_id(run.id)
+        self._runs.launch(run.id)
+        self._limiter.record()
+        return after
+
+    async def stream(self, run: PipelineRun) -> EventSourceResponse:
+        after = await self._launch(run)
+        return EventSourceResponse(
+            _stream(self._runs, run.id, after), ping=settings.sse_ping_seconds
+        )
+
+    async def wait(self, run: PipelineRun) -> ApiResponse[PipelineRunResult]:
+        after = await self._launch(run)
+        events = [
+            PipelineEventResponse.model_validate(event)
+            async for event in self._runs.follow(run.id, after=after)
+        ]
+        success = bool(events) and events[-1].event_type in _SUCCESS_EVENTS
+        reason = events[-1].message if events else "진행 기록이 없습니다"
+        return ApiResponse(
+            success=success,
+            data=PipelineRunResult(events=events, run_id=run.id),
+            error=None if success else reason,
+        )
+
+
+Launch = Annotated[Launcher, Depends()]
 
 
 @router.post("/start")
 async def start_pipeline(
-    data: PipelineStartRequest,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    events = []
-    run_id: int | None = None
-    async for event in service.start_pipeline(
-        data.article_id,
-        auto_gate_one=data.auto_gate_one,
-        format_id=data.format_id,
-    ):
-        if run_id is None and event.data.get("run_id") is not None:
-            run_id = event.data["run_id"]
-        events.append(_event_to_dict(event))
-
-    return _collect_result(events, run_id=run_id)
-
-
-@router.post("/runs/{run_id}/approve")
-async def approve_gate(
-    run_id: int,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    events = []
-    async for event in service.resume_pipeline(run_id):
-        events.append(_event_to_dict(event))
-
-    return _collect_result(events)
-
-
-class RejectRequest(BaseModel):
-    feedback: str = ""
-
-
-@router.post("/runs/{run_id}/reject")
-async def reject_gate(
-    run_id: int,
-    body: RejectRequest | None = None,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    feedback = body.feedback if body else ""
-    await service.reject_pipeline(run_id, feedback=feedback)
-    return ApiResponse(success=True, data={"status": "cancelled"})
-
-
-@router.post("/runs/{run_id}/reject-and-revise/stream")
-async def reject_and_revise_stream(
-    run_id: int,
-    body: RejectRequest | None = None,
-) -> EventSourceResponse:
-    feedback = body.feedback if body else ""
-    queue: asyncio.Queue = asyncio.Queue()
-
-    async def _revise_bg(q: asyncio.Queue, rid: int, fb: str) -> None:
-        async with async_session_factory() as session:
-            try:
-                svc = create_pipeline_service(session)
-                async for event in svc.reject_and_revise(rid, feedback=fb):
-                    await q.put(_event_to_dict(event))
-                await session.commit()
-            except Exception as e:
-                await session.rollback()
-                logger.error("아웃라인 수정 재실행 실패: %s", e, exc_info=True)
-                await q.put({
-                    "event_type": "pipeline_error",
-                    "stage": "system",
-                    "message": str(e),
-                    "data": {},
-                })
-            finally:
-                await q.put(None)
-
-    task = asyncio.create_task(_revise_bg(queue, run_id, feedback))
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-    return _sse_from_queue(queue)
-
-
-@router.post("/runs/{run_id}/cancel")
-async def cancel_run(
-    run_id: int,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    await service.cancel_run(run_id)
-    return ApiResponse(success=True, data={"status": "cancelled"})
-
-
-@router.get("/runs/{run_id}/validations")
-async def get_validations(
-    run_id: int,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[dict]:
-    validations = await service.get_validations(run_id)
-    items = [ValidationResponse.model_validate(v) for v in validations]
-
-    total = len(items)
-    passed = sum(1 for v in items if v.passed)
-
-    by_category: dict[str, dict[str, int]] = {}
-    for v in items:
-        cat = v.category.value
-        if cat not in by_category:
-            by_category[cat] = {"total": 0, "passed": 0}
-        by_category[cat]["total"] += 1
-        if v.passed:
-            by_category[cat]["passed"] += 1
-
-    summary = ValidationSummary(
-        total=total,
-        passed=passed,
-        failed=total - passed,
-        score=round(passed / total, 2) if total > 0 else 0.0,
-        by_category=by_category,
-    )
-
-    return ApiResponse(
-        success=True,
-        data={
-            "validations": [v.model_dump() for v in items],
-            "summary": summary.model_dump(),
-        },
-    )
-
-
-@router.get("/runs")
-async def list_runs(
-    article_id: int | None = None,
-    limit: int = 50,
-    offset: int = 0,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[list[PipelineRunResponse]]:
-    if article_id is not None:
-        runs = await service.get_runs_for_article(article_id)
-    else:
-        runs = await service.get_all_runs(limit=limit, offset=offset)
-    return ApiResponse(
-        success=True,
-        data=[PipelineRunResponse.model_validate(r) for r in runs],
-    )
-
-
-@router.post("/runs/{run_id}/retry/stream")
-async def retry_pipeline_stream(
-    run_id: int,
-) -> EventSourceResponse:
-    queue: asyncio.Queue = asyncio.Queue()
-
-    async def _retry_bg(q: asyncio.Queue, rid: int) -> None:
-        async with async_session_factory() as session:
-            try:
-                svc = create_pipeline_service(session)
-                async for event in svc.retry_pipeline(rid):
-                    await q.put(_event_to_dict(event))
-                await session.commit()
-            except Exception as e:
-                await session.rollback()
-                logger.error("파이프라인 재시도 실패: %s", e, exc_info=True)
-                await q.put({
-                    "event_type": "pipeline_error",
-                    "stage": "system",
-                    "message": str(e),
-                    "data": {},
-                })
-            finally:
-                await q.put(None)
-
-    task = asyncio.create_task(_retry_bg(queue, run_id))
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-    return _sse_from_queue(queue)
-
-
-@router.get("/runs/active")
-async def get_active_run(
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[PipelineRunResponse | None]:
-    run = await service.get_active_run()
-    if not run:
-        return ApiResponse(success=True, data=None)
-    return ApiResponse(
-        success=True,
-        data=PipelineRunResponse.model_validate(run),
-    )
-
-
-@router.get("/runs/{run_id}")
-async def get_run(
-    run_id: int,
-    service: PipelineService = Depends(get_pipeline_service),
-) -> ApiResponse[PipelineRunResponse]:
-    run = await service.get_run(run_id)
-    if not run:
-        raise HTTPException(status_code=404, detail="Pipeline run not found")
-    return ApiResponse(
-        success=True,
-        data=PipelineRunResponse.model_validate(run),
-    )
-
-
-async def _run_pipeline_in_background(
-    queue: asyncio.Queue,
-    article_id: int,
-    *,
-    run_id_holder: list[int],
-    auto_gate_one: bool = False,
-    format_id: str | None = None,
-) -> None:
-    try:
-        async with async_session_factory() as session:
-            try:
-                service = create_pipeline_service(session)
-                async for event in service.start_pipeline(
-                    article_id,
-                    auto_gate_one=auto_gate_one,
-                    format_id=format_id,
-                ):
-                    evt = _event_to_dict(event)
-                    if evt.get("data", {}).get("run_id") and not run_id_holder:
-                        run_id_holder.append(evt["data"]["run_id"])
-                        _active_run_ids.add(run_id_holder[0])
-                    await queue.put(evt)
-                await session.commit()
-            except Exception as e:
-                await session.rollback()
-                logger.error("파이프라인 백그라운드 실행 실패: %s", e, exc_info=True)
-                await queue.put({
-                    "event_type": "pipeline_error",
-                    "stage": "system",
-                    "message": str(e),
-                    "data": {},
-                })
-    finally:
-        if run_id_holder:
-            _active_run_ids.discard(run_id_holder[0])
-        await queue.put(None)
-
-
-async def _resume_pipeline_in_background(
-    queue: asyncio.Queue,
-    run_id: int,
-) -> None:
-    try:
-        async with async_session_factory() as session:
-            try:
-                service = create_pipeline_service(session)
-                async for event in service.resume_pipeline(run_id):
-                    await queue.put(_event_to_dict(event))
-                await session.commit()
-            except Exception as e:
-                await session.rollback()
-                logger.error("파이프라인 재개 실패: %s", e, exc_info=True)
-                await queue.put({
-                    "event_type": "pipeline_error",
-                    "stage": "system",
-                    "message": str(e),
-                    "data": {},
-                })
-    finally:
-        _active_run_ids.discard(run_id)
-        await queue.put(None)
-
-
-def _sse_from_queue(queue: asyncio.Queue) -> EventSourceResponse:
-    async def event_generator():
-        try:
-            while True:
-                try:
-                    event_dict = await asyncio.wait_for(queue.get(), timeout=15)
-                except TimeoutError:
-                    yield {"comment": "keepalive"}
-                    continue
-                if event_dict is None:
-                    break
-                yield {
-                    "event": event_dict["event_type"],
-                    "data": json.dumps(event_dict, ensure_ascii=False),
-                }
-        except asyncio.CancelledError:
-            pass
-
-    return EventSourceResponse(event_generator())
+    data: PipelineStartRequest, service: Service, launch: Launch
+) -> ApiResponse[PipelineRunResult]:
+    return await launch.wait(await _start(service, data))
 
 
 @router.post("/start/stream")
 async def start_pipeline_stream(
-    data: PipelineStartRequest,
+    data: PipelineStartRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    queue: asyncio.Queue = asyncio.Queue()
-    run_id_holder: list[int] = []
+    return await launch.stream(await _start(service, data))
 
-    task = asyncio.create_task(
-        _run_pipeline_in_background(
-            queue,
-            data.article_id,
-            run_id_holder=run_id_holder,
-            auto_gate_one=data.auto_gate_one,
-            format_id=data.format_id,
-        )
+
+async def _start(service: PipelineService, data: PipelineStartRequest) -> PipelineRun:
+    return await service.start(
+        data.article_id,
+        auto_gate_one=data.auto_gate_one,
+        format_id=data.format_id,
+        length=data.length,
     )
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-
-    return _sse_from_queue(queue)
-
-
-class ValidateOnlyRequest(BaseModel):
-    article_id: int
 
 
 @router.post("/validate-only/stream")
 async def validate_only_stream(
-    data: ValidateOnlyRequest,
+    data: ValidateOnlyRequest, service: Service, launch: Launch
 ) -> EventSourceResponse:
-    article_id = data.article_id
-    queue: asyncio.Queue = asyncio.Queue()
+    return await launch.stream(await service.validate_only(data.article_id))
 
-    async def _validate_bg(q: asyncio.Queue, aid: int) -> None:
-        async with async_session_factory() as session:
-            try:
-                svc = create_pipeline_service(session)
-                async for event in svc.validate_only(aid):
-                    await q.put(_event_to_dict(event))
-                await session.commit()
-            except Exception as e:
-                await session.rollback()
-                logger.error("재검증 실패: %s", e, exc_info=True)
-                await q.put({
-                    "event_type": "pipeline_error",
-                    "stage": "system",
-                    "message": str(e),
-                    "data": {},
-                })
-            finally:
-                await q.put(None)
 
-    task = asyncio.create_task(_validate_bg(queue, article_id))
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
-    return _sse_from_queue(queue)
+@router.get("/guide")
+async def get_guide() -> ApiResponse[PipelineGuide]:
+    """자료를 찾는 곳과 자동으로 검증하는 항목."""
+    return ApiResponse(success=True, data=pipeline_guide())
+
+
+@router.get("/runs")
+async def list_runs(
+    query: Annotated[PipelineRunQuery, Query()], service: Service
+) -> ApiResponse[Page[PipelineRunListItem]]:
+    """실행 기록을 거르고 한 쪽씩 돌려준다. 최근 것부터."""
+    return ApiResponse(success=True, data=await service.search_runs(query))
+
+
+@router.get("/runs/active")
+async def list_active_runs(service: Service) -> ApiResponse[list[PipelineRunResponse]]:
+    """도는 중이거나 검수를 기다리는 실행."""
+    runs = await service.get_open_runs()
+    return ApiResponse(success=True, data=[PipelineRunResponse.model_validate(r) for r in runs])
+
+
+@router.get("/runs/{run_id}")
+async def get_run(run_id: int, service: Service) -> ApiResponse[PipelineRunResponse]:
+    run = await service.get_run(run_id)
+    return ApiResponse(success=True, data=PipelineRunResponse.model_validate(run))
+
+
+@router.get("/runs/{run_id}/log")
+async def get_run_log(run_id: int, service: Service) -> ApiResponse[PipelineRunLog]:
+    """지난 진행을 한 번에. 화면을 새로 열었을 때 이것으로 되살리고 /events 로 이어 듣는다."""
+    run = await service.get_run(run_id)
+    events = await service.get_events(run_id)
+    return ApiResponse(
+        success=True,
+        data=PipelineRunLog(
+            run=PipelineRunResponse.model_validate(run),
+            events=[PipelineEventResponse.model_validate(event) for event in events],
+        ),
+    )
+
+
+@router.get("/runs/{run_id}/events")
+async def follow_run(
+    run_id: int,
+    service: Service,
+    runs: Runs,
+    after: Annotated[int, Query(ge=0)] = 0,
+    last_event_id: Annotated[int | None, Header()] = None,
+) -> EventSourceResponse:
+    """after 다음 이벤트부터 이어 듣는다. 실행이 멈추거나 끝나면 닫힌다."""
+    await service.get_run(run_id)
+    start = max(after, last_event_id or 0)
+    return EventSourceResponse(_stream(runs, run_id, start), ping=settings.sse_ping_seconds)
+
+
+@router.get("/runs/{run_id}/validations")
+async def get_validations(run_id: int, service: Service) -> ApiResponse[ValidationReport]:
+    rows = await service.get_validations(run_id)
+    return ApiResponse(success=True, data=ValidationReport.from_rows(rows))
+
+
+@router.post("/runs/{run_id}/approve")
+async def approve_gate(
+    run_id: int, service: Service, launch: Launch
+) -> ApiResponse[PipelineRunResult]:
+    return await launch.wait(await service.approve(run_id))
 
 
 @router.post("/runs/{run_id}/approve/stream")
-async def approve_gate_stream(run_id: int):
-    if run_id in _active_run_ids:
-        return JSONResponse(
-            status_code=409,
-            content={"success": False, "error": "이미 처리 중인 파이프라인입니다"},
-        )
+async def approve_gate_stream(run_id: int, service: Service, launch: Launch) -> EventSourceResponse:
+    return await launch.stream(await service.approve(run_id))
 
-    _active_run_ids.add(run_id)
-    queue: asyncio.Queue = asyncio.Queue()
 
-    task = asyncio.create_task(
-        _resume_pipeline_in_background(queue, run_id)
-    )
-    _background_tasks.add(task)
-    task.add_done_callback(_background_tasks.discard)
+@router.post("/runs/{run_id}/reject-and-revise/stream")
+async def revise_stream(
+    run_id: int, body: ReviseRequest, service: Service, launch: Launch
+) -> EventSourceResponse:
+    """검수에서 적은 수정 요청을 반영하고 다시 검수를 기다린다."""
+    return await launch.stream(await service.revise(run_id, body.feedback, body.sections))
 
-    return _sse_from_queue(queue)
+
+@router.post("/runs/{run_id}/retry/stream")
+async def resume_run_stream(run_id: int, service: Service, launch: Launch) -> EventSourceResponse:
+    """실패했거나 멈춘 스테이지부터 이어 간다."""
+    return await launch.stream(await service.resume(run_id))
+
+
+@router.post("/runs/{run_id}/reject")
+async def reject_gate(run_id: int, service: Service, runs: Runs) -> ApiResponse[CancelledRun]:
+    await service.check_waiting(run_id)
+    return await _cancel(runs, run_id)
+
+
+@router.post("/runs/{run_id}/cancel")
+async def cancel_run(run_id: int, service: Service, runs: Runs) -> ApiResponse[CancelledRun]:
+    await service.check_cancellable(run_id)
+    return await _cancel(runs, run_id)
+
+
+async def _cancel(runs: RunManager, run_id: int) -> ApiResponse[CancelledRun]:
+    if not await runs.cancel(run_id):
+        raise ConflictError("그 사이에 이미 끝난 실행입니다")
+    return ApiResponse(success=True, data=CancelledRun())

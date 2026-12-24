@@ -1,9 +1,11 @@
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from httpx import AsyncClient
 
-from app.dependencies import get_file_manager
+from app.dependencies import get_file_manager, get_obsidian_service
+from app.exceptions import InvalidStateError
+from tests.mocks import mock_file_manager
 
 
 def _override_fm(client: AsyncClient, mock_fm: MagicMock) -> None:
@@ -115,7 +117,7 @@ async def test_delete_article(client: AsyncClient) -> None:
 
 
 async def test_get_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = "# 테스트 콘텐츠\n\n본문입니다."
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm
 
@@ -131,7 +133,7 @@ async def test_get_content_success(client: AsyncClient) -> None:
 
 
 async def test_get_content_not_generated(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = None
     client._transport.app.dependency_overrides[get_file_manager] = lambda: mock_fm
 
@@ -141,7 +143,7 @@ async def test_get_content_not_generated(client: AsyncClient) -> None:
     article_id = create_resp.json()["data"]["id"]
 
     response = await client.get(f"/api/v1/articles/{article_id}/content")
-    assert response.status_code == 404
+    assert (response.status_code, response.text) == (204, "")
 
 
 async def test_get_content_article_not_found(client: AsyncClient) -> None:
@@ -172,8 +174,9 @@ async def test_delete_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_update_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.read_text.return_value = "기존 콘텐츠"
+    mock_fm.exists.return_value = False
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "콘텐츠 수정 테스트")
@@ -187,8 +190,7 @@ async def test_update_content_success(client: AsyncClient) -> None:
     assert body["success"] is True
     assert body["data"]["word_count"] > 0
 
-    mock_fm.backup_content.assert_called_once()
-    mock_fm.write_text.assert_called_once()
+    mock_fm.replace_content.assert_called_once()
 
 
 async def test_update_content_article_not_found(client: AsyncClient) -> None:
@@ -199,141 +201,11 @@ async def test_update_content_article_not_found(client: AsyncClient) -> None:
     assert response.status_code == 404
 
 
-async def test_update_content_empty_body(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "빈 콘텐츠 테스트")
-
-    response = await client.put(
-        f"/api/v1/articles/{article_id}/content",
-        json={"content": ""},
-    )
-    assert response.status_code == 400
-
-
-async def test_update_content_missing_content_key(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "키 누락 테스트")
-
-    response = await client.put(
-        f"/api/v1/articles/{article_id}/content",
-        json={"other": "value"},
-    )
-    assert response.status_code == 400
-
-
-# --- get_article_html (GET /{id}/html, lines 124-130) ---
-
-
-async def test_get_html_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
-    mock_fm.read_text.return_value = "<h1>제목</h1><p>본문</p>"
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "HTML 테스트")
-
-    response = await client.get(f"/api/v1/articles/{article_id}/html")
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-    assert "<h1>제목</h1>" in body["data"]
-
-
-async def test_get_html_not_generated(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
-    mock_fm.read_text.return_value = None
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "HTML 미생성 테스트")
-
-    response = await client.get(f"/api/v1/articles/{article_id}/html")
-    assert response.status_code == 404
-
-
-async def test_get_html_article_not_found(client: AsyncClient) -> None:
-    response = await client.get("/api/v1/articles/9999/html")
-    assert response.status_code == 404
-
-
-# --- get_publish_kit (GET /{id}/publish-kit, lines 140-168) ---
-
-
-async def test_get_publish_kit_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = {
-        "seo_keywords": ["AI", "머신러닝"],
-        "category": "기술",
-    }
-    mock_fm.read_text.side_effect = lambda slug, filename: {
-        "final.md": "# 제목\n\n본문 내용입니다.",
-        "tistory.html": "<h1>제목</h1>",
-    }.get(filename)
-    mock_fm.list_images.return_value = ["thumb.png", "diagram.svg"]
-    mock_fm.list_diagrams.return_value = ["flow.mmd"]
-
-    def _read_text_for_diagrams(slug: str, filename: str) -> str | None:
-        mapping = {
-            "final.md": "# 제목\n\n본문 내용입니다.",
-            "tistory.html": "<h1>제목</h1>",
-            "diagrams/flow.mmd": "graph TD\n  A-->B",
-        }
-        return mapping.get(filename)
-
-    mock_fm.read_text.side_effect = _read_text_for_diagrams
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "퍼블리시킷 테스트")
-
-    response = await client.get(f"/api/v1/articles/{article_id}/publish-kit")
-    assert response.status_code == 200
-    body = response.json()
-    assert body["success"] is True
-
-    kit = body["data"]
-    assert kit["tags"] == ["AI", "머신러닝"]
-    assert kit["markdown"] is not None
-    assert kit["html"] == "<h1>제목</h1>"
-    assert len(kit["images"]) == 2
-    assert kit["images"][0]["name"] == "thumb.png"
-    assert f"/api/v1/articles/{article_id}/images/thumb.png" in kit["images"][0]["url"]
-    assert len(kit["diagrams"]) == 1
-    assert kit["diagrams"][0]["name"] == "flow.mmd"
-    assert kit["word_count"] > 0
-    assert kit["status"] == "draft"
-
-
-async def test_get_publish_kit_no_meta(client: AsyncClient) -> None:
-    """meta.json이 없는 경우"""
-    mock_fm = MagicMock()
-    mock_fm.read_json.return_value = None
-    mock_fm.read_text.return_value = None
-    mock_fm.list_images.return_value = []
-    mock_fm.list_diagrams.return_value = []
-    _override_fm(client, mock_fm)
-
-    article_id = await _create_article(client, "메타 없는 퍼블리시킷")
-
-    response = await client.get(f"/api/v1/articles/{article_id}/publish-kit")
-    assert response.status_code == 200
-    kit = response.json()["data"]
-    assert kit["tags"] == []
-    assert kit["markdown"] is None
-    assert kit["word_count"] == 0
-
-
-async def test_get_publish_kit_article_not_found(client: AsyncClient) -> None:
-    response = await client.get("/api/v1/articles/9999/publish-kit")
-    assert response.status_code == 404
-
-
 # --- list_article_images (GET /{id}/images, lines 190-194) ---
 
 
 async def test_list_images_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_images.return_value = ["img1.png", "img2.jpg"]
     _override_fm(client, mock_fm)
 
@@ -347,7 +219,7 @@ async def test_list_images_success(client: AsyncClient) -> None:
 
 
 async def test_list_images_empty(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_images.return_value = []
     _override_fm(client, mock_fm)
 
@@ -367,12 +239,12 @@ async def test_list_images_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     images_dir = tmp_path / "images"
     images_dir.mkdir()
     image_file = images_dir / "test.png"
     image_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 100)
-    mock_fm.images_dir.return_value = images_dir
+    mock_fm.image_path.return_value = image_file
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "이미지 조회 테스트")
@@ -381,13 +253,12 @@ async def test_get_image_success(client: AsyncClient, tmp_path: Path) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
     assert response.headers["cache-control"] == "public, max-age=3600"
+    assert response.headers["content-security-policy"].startswith("sandbox")
 
 
-async def test_get_image_not_found(client: AsyncClient, tmp_path: Path) -> None:
-    mock_fm = MagicMock()
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-    mock_fm.images_dir.return_value = images_dir
+async def test_get_image_not_found(client: AsyncClient) -> None:
+    mock_fm = mock_file_manager()
+    mock_fm.image_path.return_value = None
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "이미지 미존재 테스트")
@@ -403,12 +274,10 @@ async def test_get_image_article_not_found(client: AsyncClient) -> None:
     assert response.status_code == 404
 
 
-async def test_get_image_path_traversal(client: AsyncClient, tmp_path: Path) -> None:
+async def test_get_image_path_traversal(client: AsyncClient) -> None:
     """경로 순회 공격 방어 확인"""
-    mock_fm = MagicMock()
-    images_dir = tmp_path / "images"
-    images_dir.mkdir()
-    mock_fm.images_dir.return_value = images_dir
+    mock_fm = mock_file_manager()
+    mock_fm.image_path.return_value = None
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "경로 순회 테스트")
@@ -423,7 +292,7 @@ async def test_get_image_path_traversal(client: AsyncClient, tmp_path: Path) -> 
 
 
 async def test_list_versions_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_versions.return_value = [
         {
             "version_id": "1716000000000",
@@ -445,7 +314,7 @@ async def test_list_versions_success(client: AsyncClient) -> None:
 
 
 async def test_list_versions_empty(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.list_versions.return_value = []
     _override_fm(client, mock_fm)
 
@@ -465,7 +334,7 @@ async def test_list_versions_article_not_found(client: AsyncClient) -> None:
 
 
 async def test_get_version_content_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.get_version_content.return_value = "# 이전 버전 콘텐츠"
     _override_fm(client, mock_fm)
 
@@ -480,7 +349,7 @@ async def test_get_version_content_success(client: AsyncClient) -> None:
 
 
 async def test_get_version_content_not_found(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.get_version_content.return_value = None
     _override_fm(client, mock_fm)
 
@@ -501,7 +370,7 @@ async def test_get_version_content_article_not_found(client: AsyncClient) -> Non
 
 
 async def test_restore_version_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = True
     mock_fm.read_text.return_value = "# 복원된 콘텐츠 내용"
     _override_fm(client, mock_fm)
@@ -519,7 +388,7 @@ async def test_restore_version_success(client: AsyncClient) -> None:
 
 
 async def test_restore_version_not_found(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = False
     _override_fm(client, mock_fm)
 
@@ -542,7 +411,7 @@ async def test_restore_version_no_content_after_restore(
     client: AsyncClient,
 ) -> None:
     """복원 후 final.md가 없는 경우 word_count=0"""
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     mock_fm.restore_version.return_value = True
     mock_fm.read_text.return_value = None
     _override_fm(client, mock_fm)
@@ -560,50 +429,34 @@ async def test_restore_version_no_content_after_restore(
 
 
 async def test_save_obsidian_success(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "옵시디언 저장 테스트")
 
     mock_obsidian = MagicMock()
-    mock_obsidian.save_article.return_value = {
-        "success": True,
-        "path": "/vault/test.md",
-    }
+    mock_obsidian.save_article.return_value = Path("/vault/test.md")
 
-    with patch(
-        "app.services.obsidian_service.ObsidianService",
-        return_value=mock_obsidian,
-    ):
-        response = await client.post(
-            f"/api/v1/articles/{article_id}/save-obsidian"
-        )
+    client._transport.app.dependency_overrides[get_obsidian_service] = lambda: mock_obsidian
+    response = await client.post(f"/api/v1/articles/{article_id}/save-obsidian")
 
     assert response.status_code == 200
     body = response.json()
     assert body["success"] is True
-    assert body["data"]["path"] == "/vault/test.md"
+    assert body["data"] == {"path": "/vault/test.md", "name": "test.md"}
 
 
 async def test_save_obsidian_failure(client: AsyncClient) -> None:
-    mock_fm = MagicMock()
+    mock_fm = mock_file_manager()
     _override_fm(client, mock_fm)
 
     article_id = await _create_article(client, "옵시디언 실패 테스트")
 
     mock_obsidian = MagicMock()
-    mock_obsidian.save_article.return_value = {
-        "success": False,
-        "error": "vault 경로를 찾을 수 없습니다",
-    }
+    mock_obsidian.save_article.side_effect = InvalidStateError("Obsidian 폴더가 없습니다")
 
-    with patch(
-        "app.services.obsidian_service.ObsidianService",
-        return_value=mock_obsidian,
-    ):
-        response = await client.post(
-            f"/api/v1/articles/{article_id}/save-obsidian"
-        )
+    client._transport.app.dependency_overrides[get_obsidian_service] = lambda: mock_obsidian
+    response = await client.post(f"/api/v1/articles/{article_id}/save-obsidian")
 
     assert response.status_code == 400
 

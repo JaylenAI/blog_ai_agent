@@ -1,305 +1,98 @@
-from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock, patch
+import json
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.images.image_generator import ImageGenerator, sanitize_svg, validate_image_file
-
-# --- validate_image_file ---
-
-
-def test_validate_image_file_not_exists(tmp_path: Path) -> None:
-    path = tmp_path / "no_such_file.svg"
-    assert validate_image_file(path) is False
-
-
-def test_validate_image_file_too_small(tmp_path: Path) -> None:
-    path = tmp_path / "tiny.svg"
-    path.write_text("x", encoding="utf-8")
-    assert validate_image_file(path) is False
-
-
-def test_validate_svg_valid(tmp_path: Path) -> None:
-    path = tmp_path / "good.svg"
-    content = "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50)
-    path.write_text(content, encoding="utf-8")
-    assert validate_image_file(path) is True
-
-
-def test_validate_svg_missing_tags(tmp_path: Path) -> None:
-    path = tmp_path / "bad.svg"
-    path.write_text("x" * 100, encoding="utf-8")
-    assert validate_image_file(path) is False
-
-
-def test_validate_png_valid(tmp_path: Path) -> None:
-    path = tmp_path / "good.png"
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 100)
-    assert validate_image_file(path) is True
-
-
-def test_validate_png_invalid_header(tmp_path: Path) -> None:
-    path = tmp_path / "bad.png"
-    path.write_bytes(b"NOT_A_PNG" + b"\x00" * 100)
-    assert validate_image_file(path) is False
-
-
-def test_validate_other_extension(tmp_path: Path) -> None:
-    path = tmp_path / "image.jpg"
-    path.write_bytes(b"\xff\xd8\xff" + b"\x00" * 100)
-    assert validate_image_file(path) is True
-
-
-def test_validate_other_extension_empty(tmp_path: Path) -> None:
-    path = tmp_path / "empty.jpg"
-    path.write_bytes(b"")
-    assert validate_image_file(path) is False
-
-
-# --- sanitize_svg ---
-
-
-def test_sanitize_svg_non_svg(tmp_path: Path) -> None:
-    path = tmp_path / "image.png"
-    path.write_bytes(b"\x89PNG")
-    sanitize_svg(path)
-
-
-def test_sanitize_svg_not_exists(tmp_path: Path) -> None:
-    path = tmp_path / "missing.svg"
-    sanitize_svg(path)
-
-
-def test_sanitize_svg_clean(tmp_path: Path) -> None:
-    path = tmp_path / "clean.svg"
-    content = "<svg><rect/></svg>"
-    path.write_text(content, encoding="utf-8")
-    sanitize_svg(path)
-    assert path.read_text(encoding="utf-8") == content
-
-
-def test_sanitize_svg_removes_script(tmp_path: Path) -> None:
-    path = tmp_path / "dirty.svg"
-    content = '<svg><script>alert("xss")</script><rect/></svg>'
-    path.write_text(content, encoding="utf-8")
-    sanitize_svg(path)
-    result = path.read_text(encoding="utf-8")
-    assert "<script" not in result
-    assert "<rect/>" in result
-
-
-def test_sanitize_svg_removes_event_handlers(tmp_path: Path) -> None:
-    path = tmp_path / "events.svg"
-    content = '<svg><rect onclick="evil()" onload="bad()"/></svg>'
-    path.write_text(content, encoding="utf-8")
-    sanitize_svg(path)
-    result = path.read_text(encoding="utf-8")
-    assert "onclick" not in result
-    assert "onload" not in result
-
-
-def test_sanitize_svg_removes_onerror_onmouseover(tmp_path: Path) -> None:
-    path = tmp_path / "more_events.svg"
-    content = '<svg><image onerror="x()" onmouseover="y()"/></svg>'
-    path.write_text(content, encoding="utf-8")
-    sanitize_svg(path)
-    result = path.read_text(encoding="utf-8")
-    assert "onerror" not in result
-    assert "onmouseover" not in result
-
-
-# --- ImageGenerator ---
-
-
-@pytest.fixture
-def mock_claude() -> AsyncMock:
-    claude = AsyncMock()
-    claude.run_json = AsyncMock(
-        return_value={
-            "images": [
-                {
-                    "filename": "arch.svg",
-                    "type": "svg",
-                    "description": "architecture diagram",
-                    "alt": "Architecture",
-                    "insert_after_heading": "Overview",
-                }
-            ]
-        }
-    )
-    claude.run = AsyncMock(return_value=MagicMock(text="done"))
-    return claude
-
-
-@pytest.fixture
-def mock_fm(tmp_path: Path) -> MagicMock:
-    fm = MagicMock()
-    fm.write_json = MagicMock()
-    fm.images_dir = MagicMock(return_value=tmp_path)
-    return fm
-
-
-@pytest.fixture
-def generator(mock_claude: AsyncMock, mock_fm: MagicMock) -> ImageGenerator:
-    with patch("app.images.image_generator.settings") as mock_settings:
-        mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
-        mock_settings.image_allowed_tools = "Write,Bash"
-        return ImageGenerator(mock_claude, mock_fm)
-
-
-async def test_plan_images(
-    generator: ImageGenerator, mock_claude: AsyncMock, mock_fm: MagicMock
-) -> None:
-    result = await generator.plan_images("test-slug", "content", "AI topic")
-
-    assert len(result) == 1
-    assert result[0]["filename"] == "arch.svg"
-    mock_claude.run_json.assert_awaited_once()
-    mock_fm.write_json.assert_called_once_with("test-slug", "image_plan.json", result)
-
-
-async def test_plan_images_truncates_to_max(
-    mock_claude: AsyncMock, mock_fm: MagicMock
-) -> None:
-    mock_claude.run_json.return_value = {
-        "images": [{"filename": f"img{i}.svg"} for i in range(10)]
-    }
-    with patch("app.images.image_generator.settings") as mock_settings:
-        mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 2
-        mock_settings.image_allowed_tools = "Write,Bash"
-        gen = ImageGenerator(mock_claude, mock_fm)
-
-    result = await gen.plan_images("slug", "content", "topic")
-    assert len(result) == 2
-
-
-async def test_generate_image_success(
-    generator: ImageGenerator, mock_fm: MagicMock, tmp_path: Path
-) -> None:
-    svg_file = tmp_path / "arch.svg"
-    svg_content = "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50)
-    svg_file.write_text(svg_content, encoding="utf-8")
-
-    spec = {
-        "filename": "arch.svg",
-        "type": "svg",
-        "description": "architecture",
-        "alt": "Architecture",
-        "insert_after_heading": "Overview",
-    }
-    result = await generator.generate_image("test-slug", spec, "topic")
-
-    assert result["success"] is True
-    assert result["filename"] == "arch.svg"
-    assert result["alt"] == "Architecture"
-    assert result["insert_after_heading"] == "Overview"
-
-
-async def test_generate_image_validation_fails(
-    generator: ImageGenerator, mock_fm: MagicMock, tmp_path: Path
-) -> None:
-    spec = {"filename": "missing.svg", "type": "svg", "alt": "Missing"}
-    result = await generator.generate_image("test-slug", spec, "topic")
-
-    assert result["success"] is False
-
-
-async def test_generate_image_runtime_error(
-    generator: ImageGenerator, mock_claude: AsyncMock, mock_fm: MagicMock
-) -> None:
-    mock_claude.run.side_effect = RuntimeError("Claude CLI crashed")
-
-    spec = {"filename": "fail.svg", "type": "svg", "alt": "Fail"}
-    result = await generator.generate_image("test-slug", spec, "topic")
-
-    assert result["success"] is False
-    assert result["error"] == "Claude CLI crashed"
-
-
-async def test_generate_image_timeout_error(
-    generator: ImageGenerator, mock_claude: AsyncMock, mock_fm: MagicMock
-) -> None:
-    mock_claude.run.side_effect = TimeoutError("timed out")
-
-    spec = {"filename": "timeout.svg", "type": "svg", "alt": "Timeout"}
-    result = await generator.generate_image("test-slug", spec, "topic")
-
-    assert result["success"] is False
-    assert "timed out" in result["error"]
-
-
-async def test_generate_image_default_values(
-    generator: ImageGenerator, mock_fm: MagicMock, tmp_path: Path
-) -> None:
-    """spec에 filename, type, alt 등이 없을 때 기본값 사용"""
-    svg_file = tmp_path / "image.svg"
-    svg_content = "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50)
-    svg_file.write_text(svg_content, encoding="utf-8")
-
-    result = await generator.generate_image("test-slug", {}, "topic")
-
-    assert result["filename"] == "image.svg"
-    assert result["type"] == "svg"
-
-
-async def test_generate_all_success(
-    generator: ImageGenerator,
-    mock_claude: AsyncMock,
-    mock_fm: MagicMock,
-    tmp_path: Path,
-) -> None:
-    svg_file = tmp_path / "arch.svg"
-    svg_content = "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50)
-    svg_file.write_text(svg_content, encoding="utf-8")
-
-    results = await generator.generate_all("test-slug", "content", "topic")
-
-    assert len(results) == 1
+from app.claude.client import ClaudeResponse
+from app.images.image_generator import ImageGenerator
+from app.images.svg_sanitizer import InvalidSvgError, extract_svg
+from app.utils.drafts import Drafts
+from app.utils.file_manager import FileManager
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9">{}</svg>'
+
+
+def _generator(tmp_path, *, plan: list[dict], svg: str) -> tuple[ImageGenerator, FileManager]:
+    claude = MagicMock()
+    claude.run_json = AsyncMock(return_value={"images": plan})
+    claude.run = AsyncMock(return_value=ClaudeResponse(text=svg))
+    files = FileManager(tmp_path)
+    return ImageGenerator(claude, files), files
+
+
+def _names(files: FileManager) -> list[str]:
+    return sorted(path.name for path in files.images_dir("a").glob("*"))
+
+
+async def test_server_chooses_the_path(tmp_path) -> None:
+    plan = [{"filename": "../../PWNED.svg"}, {"filename": "pwned.png"}, {"filename": "그림"}]
+    generator, files = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
+    drafts = Drafts(files, "a")
+    await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=3)
+    assert _names(files) == ["figure.svg", "pwned-2.svg", "pwned.svg"]
+    assert [path.name for path in tmp_path.iterdir()] == ["a"]
+
+
+async def test_plan_is_limited(tmp_path) -> None:
+    plan = [{"filename": f"{n}.svg"} for n in range(5)]
+    generator, files = _generator(tmp_path, plan=plan, svg=SVG.format("<rect/>"))
+    drafts = Drafts(files, "a")
+    assert len(await generator.plan_images("a", "본문", "주제", drafts=drafts, max_images=2)) == 2
+
+
+async def test_broken_svg_is_reported_not_saved(tmp_path) -> None:
+    generator, files = _generator(tmp_path, plan=[{"filename": "a.svg"}], svg="<svg><rect></svg>")
+    drafts = Drafts(files, "a")
+    results = await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
+    assert results[0]["success"] is False
+    assert _names(files) == []
+    assert json.loads(files.read_text("a", "image_results.json") or "")[0]["error"]
+
+
+async def test_resumed_run_draws_only_what_is_missing(tmp_path) -> None:
+    generator, files = _generator(tmp_path, plan=[{"filename": "a.svg"}], svg="그림이 없습니다")
+    drafts = Drafts(files, "a")
+    await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
+    generator._claude.run.return_value = ClaudeResponse(text=SVG.format("<rect/>"))
+    for _ in range(2):
+        results = await generator.generate_all("a", "본문", "주제", drafts=drafts, max_images=1)
     assert results[0]["success"] is True
-    assert mock_fm.write_json.call_count == 2  # plan + results
+    assert generator._claude.run_json.await_count == 1
+    assert generator._claude.run.await_count == 2
 
 
-async def test_generate_all_empty_plan(
-    mock_claude: AsyncMock, mock_fm: MagicMock
-) -> None:
-    mock_claude.run_json.return_value = {"images": []}
-    with patch("app.images.image_generator.settings") as mock_settings:
-        mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
-        mock_settings.image_allowed_tools = "Write,Bash"
-        gen = ImageGenerator(mock_claude, mock_fm)
+@pytest.mark.parametrize(
+    "unsafe",
+    [
+        "<script>x()</script>",
+        '<rect onclick="x()"/>',
+        "<rect onload='x()'/>",
+        '<a href="javascript:x()"><rect/></a>',
+        '<use href="http://a.com/x.svg#a"/>',
+        "<foreignObject><iframe/></foreignObject>",
+        "<style>@import url(http://a.com);</style>",
+        '<rect style="fill:url(http://a.com)"/>',
+        '<animate attributeName="href" to="javascript:x()"/>',
+        '<image href="http://a.com/a.png"/>',
+    ],
+)
+def test_unsafe_parts_are_removed(unsafe: str) -> None:
+    cleaned = extract_svg(SVG.format(f"<rect/>{unsafe}"))
+    for word in ("script", "onclick", "onload", "a.com", "iframe", "animate", "<image"):
+        assert word not in cleaned
 
-    results = await gen.generate_all("slug", "content", "topic")
-    assert results == []
 
-
-async def test_generate_all_mixed_results(
-    mock_claude: AsyncMock, mock_fm: MagicMock, tmp_path: Path
-) -> None:
-    mock_claude.run_json.return_value = {
-        "images": [
-            {"filename": "ok.svg", "type": "svg", "alt": "OK"},
-            {"filename": "fail.svg", "type": "svg", "alt": "Fail"},
-        ]
-    }
-    with patch("app.images.image_generator.settings") as mock_settings:
-        mock_settings.image_generation_timeout = 120
-        mock_settings.max_images_per_article = 4
-        mock_settings.image_allowed_tools = "Write,Bash"
-        gen = ImageGenerator(mock_claude, mock_fm)
-        gen._fm.images_dir = MagicMock(return_value=tmp_path)
-
-    ok_file = tmp_path / "ok.svg"
-    ok_file.write_text(
-        "<svg xmlns='http://www.w3.org/2000/svg'><rect/></svg>" + ("x" * 50),
-        encoding="utf-8",
+def test_drawing_parts_are_kept() -> None:
+    body = (
+        '<defs><linearGradient id="g"><stop offset="0"/></linearGradient></defs>'
+        '<rect fill="url(#g)"/><text>A &amp; B&nbsp;R&D &rarr;</text>'
     )
+    cleaned = extract_svg(f"설명\n```svg\n{SVG.format(body)}\n```")
+    assert 'fill="url(#g)"' in cleaned
+    assert "A &amp; B\xa0R&amp;D →" in cleaned
 
-    results = await gen.generate_all("slug", "content", "topic")
 
-    assert len(results) == 2
-    assert results[0]["success"] is True
-    assert results[1]["success"] is False
-    mock_fm.write_json.assert_any_call("slug", "image_results.json", results)
+@pytest.mark.parametrize("text", ["그림이 없습니다", "<svg><g/></svg>", "<svg><rect></svg>"])
+def test_unusable_answer_is_refused(text: str) -> None:
+    with pytest.raises(InvalidSvgError):
+        extract_svg(text)

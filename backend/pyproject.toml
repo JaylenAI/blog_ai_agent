@@ -1,6 +1,6 @@
 [project]
 name = "blog-ai-agent-backend"
-version = "0.1.1"
+version = "0.2.0"
 description = "Blog AI Agent 백엔드 — FastAPI + Claude Code CLI subprocess"
 requires-python = ">=3.12"
 license = { text = "MIT" }
@@ -29,14 +29,28 @@ line-length = 100
 select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
 ignore = ["B008", "UP046"]
 
+[tool.ruff.lint.isort]
+# 마이그레이션 폴더 이름이 alembic 이라 내 코드로 오해한다.
+known-third-party = ["alembic"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 addopts = "--cov=app --cov-report=term-missing --cov-fail-under=80"
+# 끝나지 않는 시험이 메모리를 다 쓰기 전에 멈추고, 멈춘 자리를 보여 준다.
+faulthandler_timeout = 60
+faulthandler_exit_on_timeout = true
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# DDL() 은 SQLAlchemy 가 인자의 형을 적어 두지 않은 함수다.
+untyped_calls_exclude = ["sqlalchemy"]
+
+[[tool.mypy.overrides]]
+# 형 정보를 함께 주지 않는 라이브러리
+module = "yaml"
+ignore_missing_imports = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["app"]

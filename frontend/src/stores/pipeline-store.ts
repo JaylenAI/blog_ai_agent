@@ -1,84 +1,65 @@
 import { create } from "zustand";
-import type {
-  PipelineEvent,
-  PipelineRun,
-  ValidationItem,
-  ValidationSummary,
-} from "../types/pipeline";
-import { PIPELINE } from "../constants/ui";
-
-export interface SectionProgress {
-  totalSections: number;
-  completedSections: number;
-  currentSection: number;
-  currentHeading: string;
-  status: "writing" | "done";
-}
+import {
+  EMPTY_RUN,
+  applyEvent,
+  type ArticleRun,
+} from "../services/pipeline/run-state";
+import type { ValidationState } from "../services/pipeline/validations";
+import type { PipelineEvent } from "../types/pipeline";
+import { useArticleStore } from "./article-store";
 
 interface PipelineState {
-  currentRun: PipelineRun | null;
-  events: PipelineEvent[];
-  validations: ValidationItem[];
-  validationSummary: ValidationSummary | null;
-  sectionProgress: SectionProgress | null;
-  isRunning: boolean;
-  error: string | null;
+  /** 글 id → 실행 상태 */
+  runs: Readonly<Record<number, ArticleRun>>;
+  /** 글 id → 검증 결과. 아직 읽지 않은 글은 없다. */
+  validations: Readonly<Record<number, ValidationState | undefined>>;
 
-  setCurrentRun: (run: PipelineRun | null) => void;
-  addEvent: (event: PipelineEvent) => void;
-  setEvents: (events: PipelineEvent[]) => void;
-  setValidations: (
-    items: ValidationItem[],
-    summary: ValidationSummary,
-  ) => void;
-  setSectionProgress: (progress: SectionProgress | null) => void;
-  setRunning: (running: boolean) => void;
-  setError: (error: string | null) => void;
+  setRun: (articleId: number, run: ArticleRun) => void;
+  patchRun: (articleId: number, patch: Partial<ArticleRun>) => void;
+  addEvent: (articleId: number, event: PipelineEvent) => void;
+  setValidation: (articleId: number, state: ValidationState) => void;
   reset: () => void;
 }
 
-const INITIAL: Pick<
-  PipelineState,
-  | "currentRun"
-  | "events"
-  | "validations"
-  | "validationSummary"
-  | "sectionProgress"
-  | "isRunning"
-  | "error"
-> = {
-  currentRun: null,
-  events: [],
-  validations: [],
-  validationSummary: null,
-  sectionProgress: null,
-  isRunning: false,
-  error: null,
+const INITIAL: Pick<PipelineState, "runs" | "validations"> = {
+  runs: {},
+  validations: {},
 };
 
 export const usePipelineStore = create<PipelineState>((set) => ({
   ...INITIAL,
 
-  setCurrentRun: (run) => set({ currentRun: run }),
-  addEvent: (event) =>
-    set((s) => {
-      const last = s.events[s.events.length - 1];
-      if (
-        last &&
-        last.event_type === event.event_type &&
-        last.stage === event.stage &&
-        last.message === event.message
-      ) {
-        return s;
-      }
-      const next = [...s.events, event];
-      return { events: next.length > PIPELINE.MAX_EVENTS ? next.slice(-PIPELINE.MAX_EVENTS) : next };
-    }),
-  setEvents: (events) => set({ events }),
-  setValidations: (items, summary) =>
-    set({ validations: items, validationSummary: summary }),
-  setSectionProgress: (progress) => set({ sectionProgress: progress }),
-  setRunning: (running) => set({ isRunning: running }),
-  setError: (error) => set({ error }),
+  setRun: (articleId, run) =>
+    set((s) => ({ runs: { ...s.runs, [articleId]: run } })),
+  patchRun: (articleId, patch) =>
+    set((s) => ({
+      runs: {
+        ...s.runs,
+        [articleId]: { ...(s.runs[articleId] ?? EMPTY_RUN), ...patch },
+      },
+    })),
+  addEvent: (articleId, event) =>
+    set((s) => ({
+      runs: {
+        ...s.runs,
+        [articleId]: applyEvent(s.runs[articleId] ?? EMPTY_RUN, event),
+      },
+    })),
+  setValidation: (articleId, state) =>
+    set((s) => ({ validations: { ...s.validations, [articleId]: state } })),
   reset: () => set(INITIAL),
 }));
+
+/** 지금 열어 둔 글의 실행 상태. 실행한 적이 없으면 EMPTY_RUN. */
+export function useActiveRun(): ArticleRun {
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  return usePipelineStore((s) =>
+    articleId === undefined ? EMPTY_RUN : (s.runs[articleId] ?? EMPTY_RUN),
+  );
+}
+
+export function useValidation(articleId: number | undefined): ValidationState | undefined {
+  return usePipelineStore((s) =>
+    articleId === undefined ? undefined : s.validations[articleId],
+  );
+}

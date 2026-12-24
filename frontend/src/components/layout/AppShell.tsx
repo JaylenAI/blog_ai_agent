@@ -1,219 +1,137 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useAppStore } from "../../stores/app-store";
-import { usePipelineStore } from "../../stores/pipeline-store";
-import { useArticles } from "../../hooks/use-articles";
-import { usePipelineSSE } from "../../hooks/use-pipeline-sse";
-import { useRestorePipeline } from "../../hooks/use-restore-pipeline";
-import { useIsMobile, useIsTablet } from "../../hooks/use-media-query";
-import { api } from "../../api/client";
+import { Suspense } from "react";
+import { useKeepFocus } from "../../hooks/use-keep-focus";
+import { useQuickOpenKey } from "../../hooks/use-quick-open-key";
+import { lazyPart } from "../../services/lazy-part";
+import { useArticleStore } from "../../stores/article-store";
+import { useActiveRun } from "../../stores/pipeline-store";
+import { useUIStore } from "../../stores/ui-store";
+import { Button } from "../common/Button";
+import { Dialog, DialogHeader } from "../common/Dialog";
+import { ErrorAdvice, ErrorBoundary, ReloadButton } from "../common/ErrorBoundary";
+import { Presence } from "../common/Presence";
+import { ToastContainer } from "../common/ToastContainer";
+import { Tooltip } from "../common/Tooltip";
+import { QuickOpen } from "../quick-open/QuickOpen";
+import { MainView } from "./MainView";
 import { Sidebar } from "./Sidebar";
 import { SidebarPanel } from "./SidebarPanel";
+import { SidePanel } from "./SidePanel";
 import { Topbar } from "./Topbar";
-import { Launcher } from "../editor/Launcher";
-import { ToastContainer } from "../common/ToastContainer";
-import { LoadingSpinner } from "../common/LoadingSpinner";
-import type { Article } from "../../types/article";
-import type { PipelineEvent } from "../../types/pipeline";
 
-const Editor = lazy(() =>
-  import("../editor/Editor").then((m) => ({ default: m.Editor })),
+const GateModal = lazyPart(
+  () => import("../gate/GateModal"),
+  (m) => m.GateModal,
 );
-const GateModal = lazy(() =>
-  import("../gate/GateModal").then((m) => ({ default: m.GateModal })),
+const RunPanel = lazyPart(
+  () => import("./RunPanel"),
+  (m) => m.RunPanel,
 );
-const RightPanel = lazy(() =>
-  import("./RightPanel").then((m) => ({ default: m.RightPanel })),
+const PublishKitModal = lazyPart(
+  () => import("../publish/PublishKitModal"),
+  (m) => m.PublishKitModal,
 );
-const PublishKitModal = lazy(() =>
-  import("../publish/PublishKitModal").then((m) => ({
-    default: m.PublishKitModal,
-  })),
-);
+
+const MAX_ERROR_CHARS = 200;
 
 export function AppShell() {
-  const {
-    sidebarOpen,
-    rightPanelOpen,
-    activeArticle,
-    gateModal,
-    setPipelineMode,
-    setActiveArticle,
-    addArticle,
-    closeGateModal,
-    setArticleContent,
-    addToast,
-  } = useAppStore();
-
-  const theme = useAppStore((s) => s.theme);
-  const density = useAppStore((s) => s.density);
-  const accentHue = useAppStore((s) => s.accentHue);
-  const publishKitOpen = useAppStore((s) => s.publishKitOpen);
-  const setPublishKitOpen = useAppStore((s) => s.setPublishKitOpen);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    root.setAttribute("data-theme", theme);
-    if (density !== "default") {
-      root.setAttribute("data-density", density);
-    } else {
-      root.removeAttribute("data-density");
-    }
-    root.style.setProperty("--accent", `oklch(55% 0.13 ${accentHue})`);
-    root.style.setProperty("--accent-soft", `oklch(55% 0.13 ${accentHue} / 0.10)`);
-    root.style.setProperty("--accent-strong", `oklch(45% 0.16 ${accentHue})`);
-  }, [theme, density, accentHue]);
-
-  const { setError } = usePipelineStore();
-  const { refetch } = useArticles();
-  const { startStream } = usePipelineSSE();
-  useRestorePipeline();
-
-  const [contentLoading, setContentLoading] = useState(false);
-  const contentFetchId = useRef(0);
-
-  useEffect(() => {
-    if (!activeArticle) return;
-    const fetchId = ++contentFetchId.current;
-    setContentLoading(true);
-    api.articles
-      .getContent(activeArticle.id)
-      .then((content) => {
-        if (fetchId !== contentFetchId.current) return;
-        setArticleContent(content);
-      })
-      .catch(() => {
-        if (fetchId !== contentFetchId.current) return;
-      })
-      .finally(() => {
-        if (fetchId === contentFetchId.current) setContentLoading(false);
-      });
-  }, [activeArticle, setArticleContent]);
-
-  const handleStart = useCallback(
-    async (topic: string, autoGateOne: boolean, formatId: string, length: "standard" | "long" = "standard") => {
-      setPipelineMode("research");
-
-      try {
-        const createRes = await api.articles.create(topic, undefined, formatId);
-        if (!createRes.success || !createRes.data) {
-          throw new Error(createRes.error ?? "글 생성 실패");
-        }
-        const article = createRes.data as Article;
-        addArticle(article);
-        setActiveArticle(article);
-
-        await startStream(
-          "/pipeline/start/stream",
-          {
-            body: JSON.stringify({
-              article_id: article.id,
-              auto_gate_one: autoGateOne,
-              format_id: formatId,
-              length,
-            }),
-          },
-          {
-            onEvent: async (event: PipelineEvent) => {
-              if (
-                event.event_type === "gate_pending" &&
-                event.stage === "gate_two"
-              ) {
-                const content = await api.articles.getContent(article.id);
-                if (content) setArticleContent(content);
-              }
-            },
-          },
-        );
-
-        void refetch();
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "알 수 없는 오류";
-        setError(msg);
-        setPipelineMode("idle");
-        addToast({ type: "error", message: `글 생성 실패: ${msg}` });
-      }
-    },
-    [
-      setPipelineMode,
-      setActiveArticle,
-      addArticle,
-      setError,
-      setArticleContent,
-      startStream,
-      refetch,
-      addToast,
-    ],
+  const writing = useArticleStore((s) => s.view === "write");
+  const main = useKeepFocus<HTMLElement>();
+  useQuickOpenKey();
+  return (
+    <div className="app">
+      <button type="button" className="btn primary skip-link" onClick={() => main.current?.focus()}>
+        본문으로 건너뛰기
+      </button>
+      <SidePanel side="sidebar" label="메뉴" className="sidebar">
+        <ErrorBoundary>
+          <Sidebar />
+        </ErrorBoundary>
+      </SidePanel>
+      <Topbar />
+      <main ref={main} className="main" tabIndex={-1}>
+        <RunError />
+        <MainView />
+      </main>
+      {writing && (
+        <SidePanel side="run" label="실행 정보" className="run-panel">
+          <ErrorBoundary>
+            <Suspense>
+              <RunPanel />
+            </Suspense>
+          </ErrorBoundary>
+        </SidePanel>
+      )}
+      <Overlays />
+      <ToastContainer />
+      <Tooltip />
+    </div>
   );
+}
 
-  const isRunning = usePipelineStore((s) => s.isRunning);
-  const error = usePipelineStore((s) => s.error);
+function RunError() {
+  const error = useActiveRun().error;
+  if (!error) return null;
+  return (
+    <div className="error-banner" role="alert">
+      {error.length > MAX_ERROR_CHARS ? `${error.slice(0, MAX_ERROR_CHARS)}…` : error}
+    </div>
+  );
+}
 
-  const isMobile = useIsMobile();
-  const isTablet = useIsTablet();
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+function Overlays() {
+  const gate = useArticleStore((s) => s.gateModal);
+  const closeGate = useArticleStore((s) => s.closeGateModal);
+  const articleId = useArticleStore((s) => s.activeArticle?.id);
+  const publishKitOpen = useUIStore((s) => s.publishKitOpen);
+  const setPublishKitOpen = useUIStore((s) => s.setPublishKitOpen);
 
-  useEffect(() => {
-    if (!isMobile) setMobileSidebarOpen(false);
-  }, [isMobile]);
+  const quickOpen = useUIStore((s) => s.quickOpen);
+  const setQuickOpen = useUIStore((s) => s.setQuickOpen);
+  const setSidebarPanel = useUIStore((s) => s.setSidebarPanel);
+  const closeAll = () => {
+    setQuickOpen(false);
+    setSidebarPanel(null);
+    setPublishKitOpen(false);
+    closeGate();
+  };
 
   return (
-    <div
-      className="app"
-      data-sidebar={sidebarOpen ? "open" : "collapsed"}
-      data-right={rightPanelOpen ? "shown" : "hidden"}
-    >
-      <Sidebar className={mobileSidebarOpen ? "open" : ""} />
-      {isMobile && mobileSidebarOpen && (
-        <div
-          className="sidebar-backdrop"
-          onClick={() => setMobileSidebarOpen(false)}
+    <ErrorBoundary
+      fallback={(error, reset) => (
+        <BrokenDialog
+          error={error}
+          onClose={() => {
+            closeAll();
+            reset();
+          }}
         />
       )}
-      <Topbar
-        hamburger={isMobile}
-        onHamburgerClick={() => setMobileSidebarOpen((v) => !v)}
-      />
-
-      <main className="main">
-        {error && <div className="error-banner">{error.length > 200 ? `${error.slice(0, 200)}…` : error}</div>}
-
-        <Suspense>
-          {activeArticle ? (
-            contentLoading ? (
-              <LoadingSpinner message="콘텐츠 불러오는 중..." />
-            ) : (
-              <Editor article={activeArticle} />
-            )
-          ) : (
-            <Launcher onStart={handleStart} disabled={isRunning} />
-          )}
-        </Suspense>
-      </main>
-
-      <Suspense>
-        <RightPanel className={isTablet && rightPanelOpen ? "open" : ""} />
-
-        {gateModal && (
-          <GateModal
-            gate={gateModal.gate}
-            runId={gateModal.runId}
-            onClose={closeGateModal}
-          />
-        )}
-      </Suspense>
-
+    >
       <SidebarPanel />
-
+      <Presence>{quickOpen && <QuickOpen onClose={() => setQuickOpen(false)} />}</Presence>
       <Suspense>
-        {activeArticle && publishKitOpen && (
-          <PublishKitModal
-            articleId={activeArticle.id}
-            onClose={() => setPublishKitOpen(false)}
-          />
-        )}
+        <Presence>
+          {articleId !== undefined && publishKitOpen && (
+            <PublishKitModal articleId={articleId} onClose={() => setPublishKitOpen(false)} />
+          )}
+        </Presence>
+        <Presence>{gate && <GateModal key={gate.runId} {...gate} onClose={closeGate} />}</Presence>
       </Suspense>
+    </ErrorBoundary>
+  );
+}
 
-      <ToastContainer />
-    </div>
+function BrokenDialog({ error, onClose }: { error: Error; onClose: () => void }) {
+  return (
+    <Dialog size="sm" onClose={onClose}>
+      <DialogHeader>창을 표시하지 못했습니다</DialogHeader>
+      <div className="dialog-body">
+        <ErrorAdvice error={error} />
+      </div>
+      <div className="dialog-foot">
+        <Button onClick={onClose}>닫기</Button>
+        <ReloadButton />
+      </div>
+    </Dialog>
   );
 }

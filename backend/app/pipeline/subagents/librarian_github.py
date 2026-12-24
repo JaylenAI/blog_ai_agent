@@ -1,5 +1,4 @@
-from app.claude.prompts.base import PromptTemplate
-from app.claude.prompts.researcher import GithubLibrarianPrompt
+from app.claude.prompts.researcher import GithubLibrarianPrompt, LibrarianPrompt
 from app.pipeline.subagents.base import LibrarianSubagent
 
 
@@ -12,5 +11,5 @@ class GithubLibrarian(LibrarianSubagent):
     def source_type(self) -> str:
         return "github"
 
-    def _get_prompt(self) -> PromptTemplate:
+    def _get_prompt(self) -> LibrarianPrompt:
         return GithubLibrarianPrompt()

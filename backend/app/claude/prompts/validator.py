@@ -7,12 +7,14 @@ from app.claude.prompts.base import PromptTemplate
 if TYPE_CHECKING:
     from app.formats.schema import FormatSpec
 
+H2_KEYWORDS_ITEM = "대섹션 제목에 키워드 포함"
+
 CLAUDE_VALIDATION_ITEMS = [
     ("style", "격식체 사용 (~합니다/~입니다)"),
     ("style", "자연스러운 섹션 간 흐름"),
     ("seo", "키워드 자연스러운 분포"),
     ("seo", "첫 단락 핵심 요약 (메타 설명용)"),
-    ("seo", "H2 소제목 키워드 포함"),
+    ("seo", H2_KEYWORDS_ITEM),
     ("aeo", "질문-답변 구조 포함"),
     ("aeo", "구조화된 정의/목록/비교"),
     ("aeo", "단계별 설명 포함"),
@@ -25,17 +27,15 @@ CLAUDE_VALIDATION_ITEMS = [
 
 
 class ValidatorPrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
-        format_spec: FormatSpec | None = kwargs.get("format_spec")
-
+    def render(
+        self, *, content: str, seo_keywords: str, section_numbers: str, format_spec: FormatSpec
+    ) -> str:
         items_text = "\n".join(
             f'  - category: "{cat}", item: "{item}"'
             for cat, item in CLAUDE_VALIDATION_ITEMS
         )
 
-        format_context = ""
-        if format_spec:
-            format_context = f"""
+        format_context = f"""
 [FORMAT CONTEXT]
 이 글은 "{format_spec.name}" ({format_spec.id}) 형식으로 작성되었습니다.
 {format_spec.prompt_instructions}
@@ -66,16 +66,22 @@ class ValidatorPrompt(PromptTemplate):
       "item": "항목명",
       "passed": true,
       "score": 0.0~1.0,
-      "message": "평가 결과 한 줄 설명"
+      "message": "평가 결과 한 줄 설명",
+      "sections": [2, 5]
     }}
   ]
 }}
+- sections: passed 가 false 일 때 고쳐야 할 섹션의 번호. 글 전체의 문제면 빈 배열
+- message: passed 가 false 면 무엇을 어떻게 고쳐야 하는지 구체적으로 적습니다
+
+[SECTION NUMBERS]
+{section_numbers}
 
 [SEO KEYWORDS]
-{kwargs["seo_keywords"]}
+{seo_keywords}
 
 [BLOG CONTENT]
-{kwargs["content"]}
+{content}
 
 [REQUEST]
 위 블로그 글을 모든 검증 항목에 대해 평가하세요.

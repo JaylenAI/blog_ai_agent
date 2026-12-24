@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from app.claude.prompts.base import PromptTemplate
+from app.config import settings
 
 ORACLE_CRITERIA = [
     ("style", "비유 적절성", "각 섹션의 비유가 주제에 맞고 신선한가"),
@@ -12,7 +13,7 @@ ORACLE_CRITERIA = [
 
 
 class OraclePrompt(PromptTemplate):
-    def render(self, **kwargs: str) -> str:
+    def render(self, *, content: str, seo_keywords: str, section_numbers: str) -> str:
         criteria_text = "\n".join(
             f"  {i+1}. [{cat}] {name}: {desc}"
             for i, (cat, name, desc) in enumerate(ORACLE_CRITERIA)
@@ -36,18 +37,24 @@ class OraclePrompt(PromptTemplate):
       "item": "기준명",
       "passed": true|false,
       "score": 0.0~1.0,
-      "message": "구체적 평가 근거 한 줄"
+      "message": "구체적 평가 근거 한 줄",
+      "sections": [2, 5]
     }}
   ]
 }}
+- sections: passed 가 false 일 때 고쳐야 할 섹션의 번호. 글 전체의 문제면 빈 배열
+- message: passed 가 false 면 무엇을 어떻게 고쳐야 하는지 구체적으로 적습니다
+
+[SECTION NUMBERS]
+{section_numbers}
 
 [SEO KEYWORDS]
-{kwargs.get("seo_keywords", "없음")}
+{seo_keywords}
 
 [BLOG CONTENT]
-{kwargs["content"]}
+{content}
 
 [REQUEST]
 각 기준에 대해 엄격하게 평가하세요.
-score 0.7 미만이면 passed=false로 판정합니다.
+score {settings.validation_pass_score} 미만이면 passed=false로 판정합니다.
 반드시 위 형식의 JSON만 응답하세요."""

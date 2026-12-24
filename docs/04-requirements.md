@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-21
 created: 2026-05-21
-updated: 2026-05-21
+updated: 2026-12-24
 aliases:
   - 요구사항
   - Phase 4
@@ -21,6 +21,8 @@ related:
 ---
 
 # Phase 4 · 요구사항 정의 및 시나리오 설계
+
+> 📌 **2026년 5월의 기획 문서입니다.** 그때 정한 내용을 그대로 둡니다. 지금 무엇이 되는지는 [[CURRENT_STATUS|현재 상태]]와 [[05-architecture/README|아키텍처]]를 보세요.
 
 > 💡 부록 E Phase 4 "무엇을 만들 것인가"를 구체적으로 정의하는 단계. 여기서 모호하면 개발 도중 방향이 바뀐다.
 

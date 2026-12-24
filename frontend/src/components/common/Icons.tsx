@@ -150,6 +150,21 @@ export const Icons = {
       }
     />
   ),
+  Copy: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <rect x="6" y="6" width="7.5" height="7.5" rx="1.5" />
+          <path d="M10 6V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v4.5A1.5 1.5 0 0 0 4 10h2" />
+        </>
+      }
+    />
+  ),
+  Download: (p: IconProps) => (
+    <Ic {...p} d={<path d="M8 2.5v7M5 7l3 3 3-3M3 13h10" />} />
+  ),
+  Bolt: (p: IconProps) => <Ic {...p} d={<path d="M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z" />} />,
   Share: (p: IconProps) => (
     <Ic
       {...p}
@@ -165,7 +180,7 @@ export const Icons = {
     />
   ),
   Check: (p: IconProps) => (
-    <Ic {...p} d={<polyline points="3 8 7 12 13 4" />} />
+    <Ic {...p} d={<polyline points="3 8 7 12 13 4" pathLength={1} />} />
   ),
   X: (p: IconProps) => (
     <Ic
@@ -250,6 +265,18 @@ export const Icons = {
       }
     />
   ),
+  Info: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <circle cx="8" cy="8" r="6" />
+          <line x1="8" y1="7.5" x2="8" y2="11" />
+          <line x1="8" y1="5" x2="8" y2="5.01" />
+        </>
+      }
+    />
+  ),
   CheckCircle: (p: IconProps) => (
     <Ic
       {...p}
@@ -296,6 +323,17 @@ export const Icons = {
         <>
           <circle cx="8" cy="8" r="3" />
           <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.5 3.5l1.4 1.4M11.1 11.1l1.4 1.4M3.5 12.5l1.4-1.4M11.1 4.9l1.4-1.4" />
+        </>
+      }
+    />
+  ),
+  Trash: (p: IconProps) => (
+    <Ic
+      {...p}
+      d={
+        <>
+          <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" />
+          <path d="M6.8 7v3.5M9.2 7v3.5" />
         </>
       }
     />

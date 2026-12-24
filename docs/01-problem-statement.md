@@ -6,7 +6,7 @@ tags:
   - status/active
 date: 2026-05-20
 created: 2026-05-20
-updated: 2026-05-20
+updated: 2026-12-24
 aliases:
   - 문제 정의
   - Phase 1
@@ -20,6 +20,8 @@ related:
 ---
 
 # Phase 1 · 문제 정의 및 기획 의도
+
+> 📌 **2026년 5월의 기획 문서입니다.** 그때 정한 내용을 그대로 둡니다. 지금 무엇이 되는지는 [[CURRENT_STATUS|현재 상태]]와 [[05-architecture/README|아키텍처]]를 보세요.
 
 > 💡 부록 E Phase 1 "왜 이걸 만드는가?"를 명확히 해야 개발 도중 방향을 잃지 않는다.
 
@@ -110,7 +112,7 @@ Claude Code에 "X 블로그 만들어줘" 입력
 - 정형화된 양식을 가지고 있음
 - 자동화에 거부감 없는 개발자
 
-**3차 (장기, [[15-roadmap|Phase 15 로드맵]] 참조)**: 오픈소스화
+**3차 (장기)**: 오픈소스화
 - 자신만의 STYLE.md를 정의 가능한 사용자
 - 다른 플랫폼(Velog/Hashnode) 어댑터 기여 가능자
 
@@ -180,7 +182,7 @@ MVP 성공 기준:
 |------|-------------|
 | **개인 기술 성장** | Claude Agent SDK / Multi-stage / MCP / Playwright 풀스택 경험 |
 | **포트폴리오 차별화** | "1인이 만든 production-grade AI Agent" — 면접 STAR 사례 |
-| **커뮤니티 기여** | 향후 오픈소스화 ([[15-roadmap]]) — 한국 블로거 자동화 인프라 |
+| **커뮤니티 기여** | 향후 오픈소스화 — 한국 블로거 자동화 인프라 |
 
 ---
 
@@ -196,7 +198,7 @@ MVP 성공 기준:
 | Tistory 에디터 구조 변경 | 🟡 중간 | 셀렉터 다중화 + 월 1회 회귀 테스트 + Velog 대안 |
 | 카카오 OAuth 강화로 자동화 차단 | 🟡 중간 | 항상 수동 로그인 유지. 우회 시도 X |
 | 사용자(본인) 권태 / 동기 상실 | 🟡 중간 | 매 Phase 작은 데모 가능한 결과물 (수직 슬라이스) |
-| Claude Code 구독료 인상 / API 변경 | 🟢 낮음 | LangGraph + OSS LLM으로 마이그레이션 경로 [[15-roadmap]] |
+| Claude Code 구독료 인상 / API 변경 | 🟢 낮음 | LangGraph + OSS LLM으로 마이그레이션 |
 
 ---
 

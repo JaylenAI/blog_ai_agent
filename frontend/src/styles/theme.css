@@ -1,0 +1,45 @@
+/* 어두운 테마. 이름과 뜻은 tokens.css 와 같다. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #18181A;
+  --bg-elev: #1F1F22;
+  --bg-sub: #232326;
+  --bg-hover: #2B2B2F;
+  --bg-active: #34343A;
+  --border: #2D2D31;
+  --border-strong: #3A3A3F;
+
+  --text: #ECECEA;
+  --text-soft: #C9C9C5;
+  --text-muted: #A8A8A3;
+  --text-faint: #9F9F9A;
+
+  --accent: oklch(76% 0.12 255);
+  --accent-soft: oklch(76% 0.12 255 / 0.16);
+  --accent-strong: oklch(82% 0.1 255);
+  --success: oklch(78% 0.13 150);
+  --success-soft: oklch(78% 0.13 150 / 0.15);
+  --success-fill: oklch(72% 0.13 150);
+  --warn: oklch(82% 0.13 75);
+  --warn-soft: oklch(82% 0.13 75 / 0.15);
+  --warn-fill: oklch(80% 0.14 75);
+  --danger: oklch(79% 0.11 25);
+  --danger-soft: oklch(76% 0.13 25 / 0.16);
+  --danger-fill: oklch(72% 0.15 25);
+
+  --on-fill: #16161A;
+
+  --code-keyword: oklch(80% 0.12 300);
+  --code-string: oklch(80% 0.12 150);
+  --code-number: oklch(82% 0.1 55);
+  --code-name: oklch(80% 0.1 255);
+
+  --cover-from: oklch(28% 0.04 255 / 0.5);
+  --cover-to: oklch(26% 0.03 320 / 0.5);
+
+  --scrim: rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.4);
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
+}

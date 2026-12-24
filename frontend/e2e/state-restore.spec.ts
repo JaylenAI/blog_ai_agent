@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockFormatsAPI } from "./fixtures";
+import { MOCK_ARTICLE, mockArticleAPIs, mockFormatsAPI, mockRunsAPI } from "./fixtures";
 
 test.describe("페이지 새로고침 상태 복원", () => {
   test.beforeEach(async ({ page }) => {
@@ -13,18 +13,12 @@ test.describe("페이지 새로고침 상태 복원", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
-          data: { items: [], total: 0, page: 1, limit: 20 },
+          data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
         }),
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ success: true, data: null }),
-      }),
-    );
+    await mockRunsAPI(page);
 
     await page.goto("/");
 
@@ -41,28 +35,22 @@ test.describe("페이지 새로고침 상태 복원", () => {
         contentType: "application/json",
         body: JSON.stringify({
           success: true,
-          data: { items: [], total: 0, page: 1, limit: 20 },
+          data: { items: [], total: 0, page: 1, limit: 20, indexing: false },
         }),
       }),
     );
 
-    await page.route("**/api/v1/pipeline/runs/active", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          success: true,
-          data: {
-            id: 1,
-            article_id: 1,
-            current_stage: "gate_one",
-            status: "paused",
-            started_at: "2026-05-21T00:00:00",
-            completed_at: null,
-          },
-        }),
-      }),
-    );
+    await mockRunsAPI(page, [
+      {
+        id: 1,
+        article_id: 1,
+        kind: "article",
+        current_stage: "gate_one",
+        status: "paused",
+        started_at: "2026-05-21T00:00:00",
+        completed_at: null,
+      },
+    ]);
 
     await page.route("**/api/v1/articles/1", (route) =>
       route.fulfill({
@@ -86,7 +74,32 @@ test.describe("페이지 새로고침 상태 복원", () => {
     await page.goto("/");
 
     await expect(
-      page.locator('text=GATE 1').first(),
+      page.getByRole("dialog", { name: "아웃라인 검수" }),
     ).toBeVisible({ timeout: 10000 });
+  });
+
+  test("새로고침해도 연 글과 창이 그대로다", async ({ page }) => {
+    await mockArticleAPIs(page);
+    await page.route("**/api/v1/articles/1", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ success: true, data: MOCK_ARTICLE }),
+      }),
+    );
+    await page.route("**/api/v1/articles/1/content", (route) =>
+      route.fulfill({ status: 200, contentType: "text/markdown", body: "## 첫 절" }),
+    );
+
+    await page.goto("/?article=1&panel=stages");
+    const panel = page.getByRole("dialog", { name: "글 작성 단계" });
+    await expect(panel).toBeVisible();
+    await page.reload();
+    await expect(panel).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(page).toHaveURL(/\?article=1$/);
+    await expect(page.getByRole("heading", { name: MOCK_ARTICLE.title })).toBeVisible();
   });
 });

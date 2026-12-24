@@ -5,7 +5,7 @@ tags:
   - phase/all
 date: 2026-05-20
 created: 2026-05-20
-updated: 2026-05-23
+updated: 2026-12-24
 aliases:
   - 문서 인덱스
   - Documentation Index
@@ -15,7 +15,7 @@ status: active
 # 📚 Blog AI Agent — Documentation Index
 
 > 이 디렉토리는 [Blog AI Agent](../README.md) 프로젝트의 모든 기획/설계/운영 문서를 담는다. 
-> 부록 E의 16 Phase 프로세스를 그대로 매핑했다. 옵시디언 vault로도 작동.
+> 옵시디언 vault로도 열린다.
 
 ---
 
@@ -32,22 +32,19 @@ status: active
 | 06 | [06-ux-design.md](06-ux-design.md) | Phase 6 — UX/UI 설계 (3-pane 워크스페이스) | ✅ 완료 | 🟡 |
 | 07 | [07-project-setup.md](07-project-setup.md) | Phase 7 — Git/UV/환경 셋업 | ✅ 완료 | 🔥 |
 | 08 | [08-milestones.md](08-milestones.md) | Phase 8 — 마일스톤 + Gantt | ✅ 완료 | 🔥 |
-| 09 | [09-manual-test-scenarios.md](09-manual-test-scenarios.md) | Phase 9 — 수동 테스트 시나리오 | ✅ 완료 | 🟡 |
-| 10 | 10-qa-test-plan | Phase 10 — QA + 양식 검증 | 📋 코드 완료, 문서 미작성 | 🟡 |
-| 11 | 11-deployment | Phase 11 — 배포 가이드 | 📋 코드 완료, 문서 미작성 | 🟡 |
-| 12 | 12-demo-scenarios | Phase 12 — 데모 시나리오 | ⏳ M7에서 작성 | 🟢 |
-| 13 | 13-success-metrics | Phase 13 — KPI (속도/품질/비용) | ⏳ M7에서 작성 | 🔥 |
-| 14 | 14-documentation-index | Phase 14 — 산출물 정리 | ⏳ M8에서 작성 | 🟡 |
-| 15 | 15-roadmap | Phase 15 — 추후 방향성 | ⏳ M8에서 작성 | 🟡 |
-| 16 | 16-retrospective | Phase 16 — 회고 템플릿 | 🟢 사용 후 채움 | 🟢 |
+| 09 | [09-manual-test-scenarios.md](09-manual-test-scenarios.md) | Phase 9 — 사람이 직접 확인하는 순서 | ✅ 완료 | 🟡 |
+| - | [CURRENT_STATUS.md](CURRENT_STATUS.md) | 지금 되는 것과 안 되는 것 | 늘 최신 | 🔥 |
 
-**범례**: 🔥 필수 / 🟡 중요 / 🟢 권장 · ✅ 완료 / 🔄 진행 중 / ⏳ 예정
+00 ~ 04, 06, 08 은 2026년 5월의 기획 기록이다. 05, 07, 09 와 CURRENT_STATUS 는 지금 코드에 맞춰 둔다.
+
+**범례**: 🔥 필수 / 🟡 중요
+
 
 ---
 
 ## 🧭 카테고리별 문서
 
-부록 E 16 Phase를 의미상 4개 카테고리로 묶으면 다음과 같다.
+문서를 세 갈래로 묶으면 다음과 같다.
 
 ### 🤔 WHY — 왜 만드는가?
 - [[00-elevator-pitch]] · 한 줄 정의 + 5기준 점수표
@@ -58,53 +55,21 @@ status: active
 - [[03-team-and-roles]] · 역할 분담 (1인이지만 모자 분리)
 - [[04-requirements]] · MoSCoW + 비기능 + 사용자 시나리오
 - [[05-architecture/README|05-architecture]] · 시스템 설계 (7개 하위)
-- [[06-ux-design]] · CLI 상호작용 흐름
-- [[07-project-setup]] · 환경 셋업
+- [[06-ux-design]] · 화면 설계
 
 ### 🔨 BUILD — 어떻게 짓는가?
-- [[08-milestones]] · 6 Phase 마일스톤 + Gantt
-- [[09-development-guide]] · 수직 슬라이스 + 커밋 컨벤션
-- [[10-qa-test-plan]] · 양식 검증 + 자동/수동 테스트
-- [[11-deployment]] · Tistory Playwright 배포
-
-### 📊 MEASURE — 어떻게 검증/개선하는가?
-- [[12-demo-scenarios]] · 데모용 주제 3개
-- [[13-success-metrics]] · 속도/품질/비용 KPI
-- [[14-documentation-index]] · 산출물 정리
-- [[15-roadmap]] · 단기/중기/장기 확장
-- [[16-retrospective]] · 4L 회고 (사용 후)
+- [[07-project-setup]] · 띄우고 고치는 방법
+- [[08-milestones]] · 마일스톤
+- [[09-manual-test-scenarios]] · 직접 확인하는 순서
 
 ---
 
-## 📐 표준 / 결정 문서
+## 📐 표준
 
-핵심 양식과 의사결정을 별도 디렉토리로 관리.
-
-### 🎨 [style-guide/](style-guide/) — 양식 표준 (가장 중요)
-
-| 문서 | 내용 | 상태 |
-|------|------|------|
-| [blog-style.md](style-guide/blog-style.md) | **STYLE.md 풀버전** + SEO/AEO/GEO 3대 최적화 통합. Validator 기준 | ✅ 완료 |
-| tone-guide.md | 한국어 격식체 톤 가이드 + 금지 표현 | 🔄 작성 예정 |
-| thumbnail-design.md | HTML/CSS 썸네일 디자인 시스템 | 🔄 작성 예정 |
-| diagram-conventions.md | Mermaid 스타일 규칙 (색상, 폰트, 레이아웃) | 🔄 작성 예정 |
-| seo-checklist.md | SEO/AEO/GEO 체크리스트 (Validator 참조용) | 🔄 작성 예정 |
-
-### ⚖️ [adr/](adr/) — Architecture Decision Records
-
-| ADR | 결정 사항 | 상태 |
-|-----|--------|------|
-| 001 | Claude Code CLI subprocess 채택 (vs LangGraph/CrewAI) | 🔄 작성 예정 |
-| 002 | Tistory 유지 + Velog 백업 (배포 정책) | 🔄 작성 예정 |
-| 003 | Mermaid + HTML 썸네일 채택 (vs DALL-E/FLUX) | 🔄 작성 예정 |
-| 004 | WebSearch 내장만 사용 (vs Tavily) | 🔄 작성 예정 |
-| 005 | HTML/CSS + Playwright 썸네일 방식 | 🔄 작성 예정 |
-
-### 🗣️ meetings/ — 의사결정 회의록
-
-| 회의록 | 주제 | 상태 |
-|--------|------|------|
-| 2026-05-20-kickoff.md | Kickoff — 전체 기획 + 핵심 결정 | 🔄 작성 예정 |
+| 문서 | 내용 |
+|------|------|
+| [style-guide/blog-style.md](style-guide/blog-style.md) | 블로그 양식 표준. SEO · AEO · GEO 규칙을 함께 담는다. 검증의 기준 |
+| [blog-published/](blog-published/) | 이 양식으로 쓴 글 |
 
 ---
 
@@ -114,7 +79,7 @@ status: active
 
 ```
 옵시디언 → "Open another vault" → "Open folder as vault"
-경로: ~/Desktop/blog_ai_agent/docs/
+경로: <저장소>/docs/
 ```
 
 ### 2. 진입점
@@ -126,7 +91,7 @@ status: active
 모든 문서에 다음 형태로 링크:
 ```markdown
 [[00-elevator-pitch|🎯 엘리베이터 피치]]
-[[05-architecture/system-overview|시스템 개요]]
+[[05-architecture/README|시스템 개요]]
 ```
 
 ### 4. 태그 규칙 (사용자 글로벌 컨벤션 준수)
@@ -134,10 +99,9 @@ status: active
 ```yaml
 tags:
   - project/blog-ai-agent     # 항상
-  - phase/0 ~ phase/16        # 해당 Phase
+  - phase/0 ~ phase/9         # 해당 Phase
   - docs/{type}               # docs 분류
   - style-guide               # 양식 관련 시
-  - adr                       # 의사결정 시
 ```
 
 ### 5. YAML frontmatter 표준

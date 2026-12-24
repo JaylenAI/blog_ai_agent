@@ -8,15 +8,15 @@ on:
 
 jobs:
   backend-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
@@ -28,20 +28,27 @@ jobs:
         working-directory: backend
         run: uv run ruff check app/ tests/
 
-      - name: Test
+      - name: Type check
+        if: ${{ !cancelled() }}
         working-directory: backend
-        run: uv run pytest tests/ -x -q
+        run: uv run mypy app
+
+      # 문체 검사가 걸려도 시험 결과까지 한 번에 본다.
+      - name: Test
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: uv run pytest tests/ -q
 
   frontend-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: "10"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "pnpm"
@@ -54,6 +61,10 @@ jobs:
       - name: Typecheck
         working-directory: frontend
         run: pnpm typecheck
+
+      - name: Typecheck tests
+        working-directory: frontend
+        run: pnpm typecheck:test
 
       - name: Lint
         working-directory: frontend
@@ -68,20 +79,33 @@ jobs:
         run: pnpm build
 
   frontend-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: frontend-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: "10"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "latest"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # 화면을 진짜 백엔드에 대고 누르는 시험이 있다. CLI 만 가짜를 쓴다.
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
 
       - name: Install dependencies
         working-directory: frontend
@@ -95,9 +119,45 @@ jobs:
         working-directory: frontend
         run: pnpm test:e2e
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
+
+  docker:
+    name: Docker (build + run)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start
+        run: docker compose up -d --build --wait
+
+      # 화면이 쓰는 길(nginx)로 묻는다. 로그인만 빼고 모두 갖춰져 있어야 한다.
+      - name: Check the tools inside the image
+        run: |
+          curl -fsS http://127.0.0.1/api/v1/health/detailed | tee health.json
+          jq -e '.data.checks
+            | .database.status == "ok"
+              and .browser.status == "ok"
+              and .mermaid_cli.status == "ok"
+              and (.claude_cli.message | contains("claude auth login"))' health.json
+
+      - name: Draw a diagram
+        run: |
+          docker compose exec -T backend python - <<'PY'
+          import asyncio, tempfile
+          from pathlib import Path
+          from app.images.mermaid_renderer import render_mermaid
+
+          with tempfile.TemporaryDirectory() as folder:
+              source = Path(folder) / "a.mmd"
+              source.write_text("flowchart LR\n  A[요청] --> B[처리]", encoding="utf-8")
+              assert asyncio.run(render_mermaid(source, source.with_suffix(".png")))
+          PY
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
